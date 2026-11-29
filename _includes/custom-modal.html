@@ -145,18 +145,19 @@
   .modal {
     display: none;
     position: fixed;
+    background-color: rgba(255, 255, 255, 0.5);
     z-index: 1000;
     left: 0;
     top: 0;
     width: 100%;
     height: 100%;
     overflow: auto;
-    background-color: rgba(0,0,0,0.7);
     animation: fadeIn 0.3s;
   }
-  
+  body.dark-mode .modal{
+     background-color: rgba(0,0,0,0.7);
+  }
   .custom-modal-content {
-    background-color: #1e1e1e;
     margin: 10% auto;
     padding: 2rem;
     border-radius: 8px;
@@ -166,6 +167,11 @@
     border: 1px solid rgba(0,211,169,0.2);
     position: relative;
     animation: slideIn 0.4s;
+    background-color: #fff;
+  }
+   
+  body.dark-mode .custom-modal-content{
+      background-color: #1e1e1e;
   }
   
   .close-modal {
@@ -195,10 +201,9 @@
     margin-left: 0;
     margin-bottom: 1rem;
   }
-  
   .create-button {
     background-color: var(--brand-color-primary);
-    color: #1a1a1a;
+    color: #fff !important;
     border: none;
     padding: 0.75rem 2rem;
     border-radius: 4px;
@@ -217,10 +222,12 @@
   body.modal-open {
     overflow: hidden;
   }
-  
-  .custom-modal-header, .custom-modal-body, .custom-modal-body p {
-    color: #f0f0f0;
-  }
+
+body.dark-mode .custom-modal-header,
+body.dark-mode .custom-modal-body,
+body.dark-mode .custom-modal-body p {
+  color: #f0f0f0;
+}
   @keyframes fadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
