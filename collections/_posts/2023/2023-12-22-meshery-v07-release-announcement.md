@@ -74,7 +74,7 @@ Learn more about [Notification Center](https://docs.meshery.io/guides/events-man
 
 Meshery's Screenshot Service captures screenshots of your infrastructure changes on every commit and visually displays the changes on your pull requests. This enables you to easily review changes and ensure that your infrastructure is deployed as expected. 
 
-Read more about [Meshery Screenshot Service](https://github.com/meshery-extensions/kanvas-snapshot).
+Read more about [Meshery Screenshot Service](https://docs.meshery.io/guides/infrastructure-management/gitops-with-meshery/#render-a-snapshot-on-pull-requests).
 
 ### Capabilities Registry and Meshery Models
 
