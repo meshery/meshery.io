@@ -219,9 +219,9 @@ collection: models
         {% for component in page.components %}
         <div style="text-align: center; width: 150px;">
           <img class="logo-dark-light"
-            src="{{site.baseurl}}/{{ component.colorIcon }}"
-            data-logo-for-light="{{site.baseurl}}/{{ component.colorIcon }}"
-            data-logo-for-dark="{{site.baseurl}}/{{ component.whiteIcon | default: component.colorIcon }}"
+            src="{{ component.colorIcon | relative_url }}"
+            data-logo-for-light="{{ component.colorIcon | relative_url }}"
+            data-logo-for-dark="{{ component.whiteIcon | default: component.colorIcon | relative_url }}"
             onerror="this.src='{{ '/assets/images/meshery-color.svg' | relative_url }}'"
             style="width: 100px; height: 100px; object-fit: contain;" loading="lazy" alt="{{ component.name }}" />
           <p><strong>{{ component.name }}</strong></p>
