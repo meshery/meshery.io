@@ -54,7 +54,8 @@
     }
   }
 
-  &:active .card-inner {
+  &:active .card-inner,
+  a:active > & > .card-inner {
     transform: translateY(1%) scale(0.98);
     box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.15);
     transition: transform 0.1s ease, box-shadow 0.1s ease;
@@ -96,8 +97,12 @@ a:has(> .card) {
   text-decoration: none;
 
   &:focus-visible {
-    outline: 3px solid var(--brand-color-primary, #00b39f);
+    outline: 3px solid var(--color-secondary-dark);
     outline-offset: 4px;
+
+    .catalog-container & {
+      outline-color: var(--color-white);
+    }
 
     .card-inner {
       transform: translateY(-2%);
