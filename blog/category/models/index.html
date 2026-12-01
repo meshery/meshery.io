@@ -122,25 +122,61 @@
             document.documentElement.classList.add("banner-dismissed");
           }
     
-        if (localStorage.getItem("mode") === "light-mode") {
-          body.classList.remove("dark-mode");
-    
-          let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-          allLogos.forEach(e => e.src = e.dataset.logoForLight);
+        const THEME_KEY = "mode";
+        const systemThemeQuery = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)");
+
+        function getSavedTheme() {
+          try {
+            const saved = localStorage.getItem(THEME_KEY);
+            return saved === "light-mode" || saved === "dark-mode" ? saved : null;
+          } catch {
+            return null;
+          }
         }
 
-        // Automatically set logos based on initial theme
-        document.addEventListener('DOMContentLoaded', () => {
-          let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-          allLogos.forEach(e => {
-            e.src = body.classList.contains("dark-mode") ? e.dataset.logoForDark : e.dataset.logoForLight;
+        function getResolvedTheme() {
+          return getSavedTheme() || (systemThemeQuery && systemThemeQuery.matches ? "light-mode" : "dark-mode");
+        }
+
+        function applyTheme(mode, { persist = false, emit = true } = {}) {
+          const isDark = mode === "dark-mode";
+          body.classList.toggle("dark-mode", isDark);
+
+          document.querySelectorAll("#logo-dark-light, .logo-dark-light").forEach((logo) => {
+            const src = isDark ? logo.dataset.logoForDark : logo.dataset.logoForLight;
+            if (src) logo.src = src;
           });
 
-          // emit the theme event
-          document.dispatchEvent(new CustomEvent("themeChange",{
-			      detail : {value : localStorage.getItem("mode")},
-			      bubbles: true ,
-		      }))
+          if (persist) {
+            try {
+              localStorage.setItem(THEME_KEY, mode);
+            } catch { /* storage unavailable */ }
+          }
+
+          if (emit) {
+            document.dispatchEvent(new CustomEvent("themeChange", {
+              detail: { value: mode },
+              bubbles: true,
+            }));
+          }
+        }
+
+        window.__applyTheme = applyTheme;
+
+        // Apply before paint to avoid flashing the wrong theme; sync full DOM on load.
+        applyTheme(getResolvedTheme(), { emit: false });
+        document.addEventListener("DOMContentLoaded", () => applyTheme(getResolvedTheme()));
+
+        if (systemThemeQuery && systemThemeQuery.addEventListener) {
+          systemThemeQuery.addEventListener("change", () => {
+            if (!getSavedTheme()) applyTheme(getResolvedTheme());
+          });
+        }
+
+        window.addEventListener("storage", (event) => {
+          if (event.key === THEME_KEY || event.key === null) {
+            applyTheme(getResolvedTheme());
+          }
         });
 
 
@@ -949,47 +985,15 @@
 
 
 <script type="text/javascript">
-	let toggleBtn = document.getElementById("mode-toggle-btn")
-	toggleBtn.onclick = setMode;
-
-	if (localStorage.getItem("mode") === null) {
-    	localStorage.setItem("mode", "dark-mode");
-    }
-
-	const isDark = document.body.classList.contains("dark-mode");
-	const currentMode = localStorage.getItem("mode");
-	if (isDark ^ (currentMode === "dark-mode")) {
-		setMode();
-	} else {
-		// Body already matches the stored theme, so setMode() is not called here.
-		// Sync every theme-aware logo to the current theme so logos that render
-		// after the header script (such as #l5-logo) show the correct image on
-		// load instead of waiting for a manual toggle.
-		document.querySelectorAll("#logo-dark-light, .logo-dark-light").forEach(e => {
-			e.src = document.body.classList.contains("dark-mode") ? e.dataset.logoForDark : e.dataset.logoForLight;
-		});
+	const toggleBtn = document.getElementById("mode-toggle-btn");
+	if (toggleBtn) {
+		toggleBtn.onclick = () => {
+			const nextMode = document.body.classList.contains("dark-mode") ? "light-mode" : "dark-mode";
+			if (window.__applyTheme) {
+				window.__applyTheme(nextMode, { persist: true });
+			}
+		};
 	}
-
-	function setMode() {
-		document.body.classList.toggle("dark-mode")
-
-		let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-		if (document.body.classList.contains("dark-mode")) {
-			allLogos.forEach(e => e.src = e.dataset.logoForDark)
-		} else {
-			allLogos.forEach(e => e.src = e.dataset.logoForLight)
-		}
-		if (document.body.classList.contains("dark-mode")) {
-			localStorage.setItem("mode", "dark-mode")
-		} else {
-			localStorage.setItem("mode", "light-mode")
-		}
-		document.dispatchEvent(new CustomEvent("themeChange",{
-			detail : {value : localStorage.getItem("mode")},
-			bubbles: true ,
-		}))
-	}
-
 </script>
 
 
