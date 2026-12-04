@@ -1763,6 +1763,8 @@ div.highlight pre.highlight code {
 .tab button {
   padding: 0.5em;
   color: var(--color-secondary-dark);
+  background-color: transparent;
+  border: none;
 }
 .tab button:hover {
   background-color: transparent;
@@ -1770,7 +1772,7 @@ div.highlight pre.highlight code {
 }
 .tab button.active {
   background-color: #00d3a9;
-  color: white;
+  color: #212529;
   border-radius: 0.5rem;
 }
 
@@ -1951,6 +1953,7 @@ body.dark-mode .dark-mode-contrast {
 .blog-post h2 {
   text-align: left;
   text-transform: none;
+  overflow-wrap: anywhere;
 }
 .blog-post h2 a {
   color: var(--color-secondary-medium);
@@ -2799,7 +2802,7 @@ footer .legal-line a {
 }
 
 .leaderboard-filter::placeholder {
-  color: var(--color-grey-light);
+  color: var(--color-secondary-light);
 }
 
 .leaderboard-filter:focus-visible {
@@ -2982,7 +2985,7 @@ body.dark-mode .period-select {
 
 .podium-stat-label {
   font-size: 0.72rem;
-  color: var(--color-grey-light);
+  color: var(--color-secondary-light);
 }
 
 .podium-stat-value {
@@ -7188,8 +7191,10 @@ iframe {
 }
 .talks-and-presentations .modal-window > div {
   position: absolute;
-  top: 50%;
+  top: 54%;
   left: 50%;
+  flex-direction: column;
+  overflow-wrap: normal;
   width: fit-content;
   height: fit-content;
   transform: translate(-50%, -50%);
@@ -7345,10 +7350,17 @@ iframe {
     height: 100%;
     margin-top: 2rem;
   }
+  .talks-and-presentations .modal-window > div {
+    max-width: calc(100vw - 2rem);
+    box-sizing: border-box;
+  }
   .talks-and-presentations iframe {
-    height: 150px;
-    width: auto;
+    height: 170px;
+    width: 100%;
+    max-width: 100%;
     margin: 0;
+    padding: 10px;
+    box-sizing: border-box;
   }
 }
 @media screen and (max-width: 450px) {
