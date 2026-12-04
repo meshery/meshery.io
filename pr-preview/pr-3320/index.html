@@ -5,7 +5,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Google Tag Manager -->
-    
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
     j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
@@ -124,25 +123,61 @@
             document.documentElement.classList.add("banner-dismissed");
           }
     
-        if (localStorage.getItem("mode") === "light-mode") {
-          body.classList.remove("dark-mode");
-    
-          let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-          allLogos.forEach(e => e.src = e.dataset.logoForLight);
+        const THEME_KEY = "mode";
+        const systemThemeQuery = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)");
+
+        function getSavedTheme() {
+          try {
+            const saved = localStorage.getItem(THEME_KEY);
+            return saved === "light-mode" || saved === "dark-mode" ? saved : null;
+          } catch {
+            return null;
+          }
         }
 
-        // Automatically set logos based on initial theme
-        document.addEventListener('DOMContentLoaded', () => {
-          let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-          allLogos.forEach(e => {
-            e.src = body.classList.contains("dark-mode") ? e.dataset.logoForDark : e.dataset.logoForLight;
+        function getResolvedTheme() {
+          return getSavedTheme() || (systemThemeQuery && systemThemeQuery.matches ? "light-mode" : "dark-mode");
+        }
+
+        function applyTheme(mode, { persist = false, emit = true } = {}) {
+          const isDark = mode === "dark-mode";
+          body.classList.toggle("dark-mode", isDark);
+
+          document.querySelectorAll("#logo-dark-light, .logo-dark-light").forEach((logo) => {
+            const src = isDark ? logo.dataset.logoForDark : logo.dataset.logoForLight;
+            if (src) logo.src = src;
           });
 
-          // emit the theme event
-          document.dispatchEvent(new CustomEvent("themeChange",{
-			      detail : {value : localStorage.getItem("mode")},
-			      bubbles: true ,
-		      }))
+          if (persist) {
+            try {
+              localStorage.setItem(THEME_KEY, mode);
+            } catch { /* storage unavailable */ }
+          }
+
+          if (emit) {
+            document.dispatchEvent(new CustomEvent("themeChange", {
+              detail: { value: mode },
+              bubbles: true,
+            }));
+          }
+        }
+
+        window.__applyTheme = applyTheme;
+
+        // Apply before paint to avoid flashing the wrong theme; sync full DOM on load.
+        applyTheme(getResolvedTheme(), { emit: false });
+        document.addEventListener("DOMContentLoaded", () => applyTheme(getResolvedTheme()));
+
+        if (systemThemeQuery && systemThemeQuery.addEventListener) {
+          systemThemeQuery.addEventListener("change", () => {
+            if (!getSavedTheme()) applyTheme(getResolvedTheme());
+          });
+        }
+
+        window.addEventListener("storage", (event) => {
+          if (event.key === THEME_KEY || event.key === null) {
+            applyTheme(getResolvedTheme());
+          }
         });
 
 
@@ -921,6 +956,51 @@
         <div class="catalog-grid">
             
                
+                <div class="column column-lg patternCard designs responsive-card" filter="Agentic Cloud Cost Monitoring System " type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: block;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/agentic-cloud-cost-monitoring-system-00f28ecf-33cc-428b-be2a-4f9f9ee55d64.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">Agentic Cloud Cost Monitoring System </h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/00f28ecf-33cc-428b-be2a-4f9f9ee55d64-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/00f28ecf-33cc-428b-be2a-4f9f9ee55d64-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/00f28ecf-33cc-428b-be2a-4f9f9ee55d64-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId00f28ecf-33cc-428b-be2a-4f9f9ee55d64" class="pat">
+            
+            
+   
+            
+              MESHERY428b
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="vault-0.30.1.tgz" type="deployment"
                 patternType="designs"
                 technology='["kubernetes"]' status=""
@@ -1011,10 +1091,55 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="SmartNote Design" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: block;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/smartnote-design-03397972-6da4-4196-a52f-161203c79ef8.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">SmartNote Design</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/03397972-6da4-4196-a52f-161203c79ef8-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/03397972-6da4-4196-a52f-161203c79ef8-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/03397972-6da4-4196-a52f-161203c79ef8-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId03397972-6da4-4196-a52f-161203c79ef8" class="pat">
+            
+            
+   
+            
+              MESHERY4196
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="example project" type="deployment"
                 patternType="designs"
                 technology='["aws-ec2-controller"]' status=""
-                style="display: block;">
+                style="display: none;">
                 
 
 <a href="/pr-preview/pr-3320/catalog/deployment/example-project-045bdba0-bc55-4bf8-8e54-1ae05ebd671c.html">
@@ -1059,7 +1184,7 @@
                 <div class="column column-lg patternCard designs responsive-card" filter="Dapr " type="deployment"
                 patternType="designs"
                 technology='["dapr"]' status=""
-                style="display: block;">
+                style="display: none;">
                 
 
 <a href="/pr-preview/pr-3320/catalog/deployment/dapr-04cf78e7-6041-45f7-bca5-999d5d7d6a19.html">
@@ -1268,6 +1393,51 @@
    
             
               MESHERY4bf8
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="SeekHostel-copy" type="deployment"
+                patternType="designs"
+                technology='["aws-api-gateway-operator"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/seekhostel-copy-0af60a5c-f58a-4160-b48d-4ad49dda732d.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">SeekHostel-copy</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/0af60a5c-f58a-4160-b48d-4ad49dda732d-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/0af60a5c-f58a-4160-b48d-4ad49dda732d-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/0af60a5c-f58a-4160-b48d-4ad49dda732d-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId0af60a5c-f58a-4160-b48d-4ad49dda732d" class="pat">
+            
+            
+   
+            
+              MESHERY4160
             
           </span>
         </h6>
@@ -1988,6 +2158,51 @@
    
             
               MESHERY4170
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="Cloud-Native Web Service Stack" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/cloud-native-web-service-stack-133a7ef9-0fa9-48a9-818f-589510933915.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">Cloud-Native Web Service Stack</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/133a7ef9-0fa9-48a9-818f-589510933915-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/133a7ef9-0fa9-48a9-818f-589510933915-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/133a7ef9-0fa9-48a9-818f-589510933915-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId133a7ef9-0fa9-48a9-818f-589510933915" class="pat">
+            
+            
+   
+            
+              MESHERY48a9
             
           </span>
         </h6>
@@ -3711,6 +3926,96 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="Meshery Playground - Web App (Copy)" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/meshery-playground-web-app-copy-2e9f4e28-b9c2-4be6-9cb1-a93615470675.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">Meshery Playground - Web App (Copy)</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/2e9f4e28-b9c2-4be6-9cb1-a93615470675-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/2e9f4e28-b9c2-4be6-9cb1-a93615470675-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/2e9f4e28-b9c2-4be6-9cb1-a93615470675-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId2e9f4e28-b9c2-4be6-9cb1-a93615470675" class="pat">
+            
+            
+   
+            
+              MESHERY4be6
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="my-first-design" type="deployment"
+                patternType="designs"
+                technology='["postgres-with-operator"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/my-first-design-2f73884e-e86b-4148-b6e5-73f308f31713.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">my-first-design</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/2f73884e-e86b-4148-b6e5-73f308f31713-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/2f73884e-e86b-4148-b6e5-73f308f31713-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/2f73884e-e86b-4148-b6e5-73f308f31713-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId2f73884e-e86b-4148-b6e5-73f308f31713" class="pat">
+            
+            
+   
+            
+              MESHERY4148
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="VPC-WORKFLOW-DESIGN" type="deployment"
                 patternType="designs"
                 technology='["aws-ec2-controller","kubernetes"]' status=""
@@ -3923,6 +4228,51 @@
    
             
               MESHERY4f4c
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="Gemma 7B SageMaker Inference Endpoint" type="deployment"
+                patternType="designs"
+                technology='["aws-sagemaker-controller"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/gemma-7b-sagemaker-inference-endpoint-303a263a-13ec-49c1-a4a7-a617cc76bc6b.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">Gemma 7B SageMaker Inference Endpoint</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/303a263a-13ec-49c1-a4a7-a617cc76bc6b-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/303a263a-13ec-49c1-a4a7-a617cc76bc6b-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/303a263a-13ec-49c1-a4a7-a617cc76bc6b-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId303a263a-13ec-49c1-a4a7-a617cc76bc6b" class="pat">
+            
+            
+   
+            
+              MESHERY49c1
             
           </span>
         </h6>
@@ -5601,6 +5951,51 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="kubernetes-orchestration-management" type="deployment"
+                patternType="designs"
+                technology='["flux"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/kubernetes-orchestration-management-463898cd-548f-4139-a89a-1662023ea54b.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">kubernetes-orchestration-management</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/463898cd-548f-4139-a89a-1662023ea54b-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/463898cd-548f-4139-a89a-1662023ea54b-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/463898cd-548f-4139-a89a-1662023ea54b-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId463898cd-548f-4139-a89a-1662023ea54b" class="pat">
+            
+            
+   
+            
+              MESHERY4139
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="MongoDB with the Mongo Express admin UI" type="deployment"
                 patternType="designs"
                 technology='["kubernetes"]' status=""
@@ -6861,6 +7256,51 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="Agentic Rag Architecture" type="deployment"
+                patternType="designs"
+                technology='["meshery-core"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/agentic-rag-architecture-5cf1b2a1-ec5b-4660-b620-ef288c5b1aea.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">Agentic Rag Architecture</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/5cf1b2a1-ec5b-4660-b620-ef288c5b1aea-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/5cf1b2a1-ec5b-4660-b620-ef288c5b1aea-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/5cf1b2a1-ec5b-4660-b620-ef288c5b1aea-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId5cf1b2a1-ec5b-4660-b620-ef288c5b1aea" class="pat">
+            
+            
+   
+            
+              MESHERY4660
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="Hierarchical Parent Wallet Relationship" type="deployment"
                 patternType="designs"
                 technology='["istio-base"]' status=""
@@ -7523,6 +7963,51 @@
    
             
               MESHERY404f
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="NGINX behind a Kubernetes ClusterIP Service" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/nginx-behind-a-kubernetes-clusterip-service-6a32b9ad-60e2-4bf8-bb1d-474f5107697f.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">NGINX behind a Kubernetes ClusterIP Service</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/6a32b9ad-60e2-4bf8-bb1d-474f5107697f-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/6a32b9ad-60e2-4bf8-bb1d-474f5107697f-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/6a32b9ad-60e2-4bf8-bb1d-474f5107697f-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId6a32b9ad-60e2-4bf8-bb1d-474f5107697f" class="pat">
+            
+            
+   
+            
+              MESHERY4bf8
             
           </span>
         </h6>
@@ -9516,6 +10001,51 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="aws efs" type="deployment"
+                patternType="designs"
+                technology='["aws-efs-controller"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/aws-efs-8e09b604-e558-4b12-9b0b-f0c92f55e935.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">aws efs</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/8e09b604-e558-4b12-9b0b-f0c92f55e935-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/8e09b604-e558-4b12-9b0b-f0c92f55e935-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/8e09b604-e558-4b12-9b0b-f0c92f55e935-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId8e09b604-e558-4b12-9b0b-f0c92f55e935" class="pat">
+            
+            
+   
+            
+              MESHERY4b12
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="aws-infra" type="deployment"
                 patternType="designs"
                 technology='["aws-ec2-controller"]' status=""
@@ -9638,6 +10168,51 @@
    
             
               MESHERY4ce5
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="AETHER" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/aether-933ead3b-8991-4274-bf96-4f12191f03d3.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">AETHER</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/933ead3b-8991-4274-bf96-4f12191f03d3-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/933ead3b-8991-4274-bf96-4f12191f03d3-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/933ead3b-8991-4274-bf96-4f12191f03d3-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId933ead3b-8991-4274-bf96-4f12191f03d3" class="pat">
+            
+            
+   
+            
+              MESHERY4274
             
           </span>
         </h6>
@@ -10056,6 +10631,51 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="STRATOS v2 : Geo-Distributed AI Workload Platform" type="deployment"
+                patternType="designs"
+                technology='["gcp"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/stratos-v2-geo-distributed-ai-workload-platform-9df3db05-520e-437e-8944-1027a4f819a6.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">STRATOS v2 : Geo-Distributed AI Workload Platform</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/9df3db05-520e-437e-8944-1027a4f819a6-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/9df3db05-520e-437e-8944-1027a4f819a6-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/9df3db05-520e-437e-8944-1027a4f819a6-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patId9df3db05-520e-437e-8944-1027a4f819a6" class="pat">
+            
+            
+   
+            
+              MESHERY437e
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="pv-pvc-edge-non-binding-reference-relationship" type="deployment"
                 patternType="designs"
                 technology='["kubernetes"]' status=""
@@ -10326,6 +10946,51 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="STRATOS : Geo-Distributed AI Workload Platform" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/stratos-geo-distributed-ai-workload-platform-a21a4879-4f80-4ab2-a101-6e340af0cc80.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">STRATOS : Geo-Distributed AI Workload Platform</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/a21a4879-4f80-4ab2-a101-6e340af0cc80-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/a21a4879-4f80-4ab2-a101-6e340af0cc80-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/a21a4879-4f80-4ab2-a101-6e340af0cc80-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIda21a4879-4f80-4ab2-a101-6e340af0cc80" class="pat">
+            
+            
+   
+            
+              MESHERY4ab2
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="Keycloak SSO with OAuth2 Proxy design" type="deployment"
                 patternType="designs"
                 technology='["grafana-agent-operator","nginx-ingress"]' status=""
@@ -10403,6 +11068,51 @@
    
             
               MESHERY4c80
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="AWS Architecture Starter Template" type="deployment"
+                patternType="designs"
+                technology='["aws-ec2-controller"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/aws-architecture-starter-template-a3be228c-f7fe-4b12-9aa7-9fa00e14bc1a.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">AWS Architecture Starter Template</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/a3be228c-f7fe-4b12-9aa7-9fa00e14bc1a-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/a3be228c-f7fe-4b12-9aa7-9fa00e14bc1a-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/a3be228c-f7fe-4b12-9aa7-9fa00e14bc1a-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIda3be228c-f7fe-4b12-9aa7-9fa00e14bc1a" class="pat">
+            
+            
+   
+            
+              MESHERY4b12
             
           </span>
         </h6>
@@ -10956,6 +11666,51 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="Cloud-Native Web Application" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/cloud-native-web-application-acc1975a-f2af-49aa-b090-d246d3d72522.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">Cloud-Native Web Application</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/acc1975a-f2af-49aa-b090-d246d3d72522-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/acc1975a-f2af-49aa-b090-d246d3d72522-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/acc1975a-f2af-49aa-b090-d246d3d72522-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIdacc1975a-f2af-49aa-b090-d246d3d72522" class="pat">
+            
+            
+   
+            
+              MESHERY49aa
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="Untitled Design" type="deployment"
                 patternType="designs"
                 technology='["amd-gpu"]' status=""
@@ -11033,6 +11788,51 @@
    
             
               MESHERY4e21
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="HA NGINX Gateway Architecture" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/ha-nginx-gateway-architecture-b21d177a-9807-4ed1-9d6e-4b20166d2685.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">HA NGINX Gateway Architecture</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/b21d177a-9807-4ed1-9d6e-4b20166d2685-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/b21d177a-9807-4ed1-9d6e-4b20166d2685-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/b21d177a-9807-4ed1-9d6e-4b20166d2685-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIdb21d177a-9807-4ed1-9d6e-4b20166d2685" class="pat">
+            
+            
+   
+            
+              MESHERY4ed1
             
           </span>
         </h6>
@@ -12711,6 +13511,51 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="ml-api-nginx-deployment" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/ml-api-nginx-deployment-d9eb8548-8578-4f67-b76e-32a97ab77b0f.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">ml-api-nginx-deployment</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/d9eb8548-8578-4f67-b76e-32a97ab77b0f-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/d9eb8548-8578-4f67-b76e-32a97ab77b0f-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/d9eb8548-8578-4f67-b76e-32a97ab77b0f-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIdd9eb8548-8578-4f67-b76e-32a97ab77b0f" class="pat">
+            
+            
+   
+            
+              MESHERY4f67
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="Azure Microservices Architecture with AKS design" type="deployment"
                 patternType="designs"
                 technology='["azure-architecture","azure-cache","azure-container-registry","azure-insights","azure-key-vault","azure-kubernetes-configuration","azure-managed-identity","azure-service-bus","nginx-ingress"]' status=""
@@ -12846,6 +13691,51 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="Stateless NGINX Web App with ConfigMap and Ingress" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/stateless-nginx-web-app-with-configmap-and-ingress-dd585eb5-5576-4f63-9012-2a4daa4317c3.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">Stateless NGINX Web App with ConfigMap and Ingress</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/dd585eb5-5576-4f63-9012-2a4daa4317c3-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/dd585eb5-5576-4f63-9012-2a4daa4317c3-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/dd585eb5-5576-4f63-9012-2a4daa4317c3-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIddd585eb5-5576-4f63-9012-2a4daa4317c3" class="pat">
+            
+            
+   
+            
+              MESHERY4f63
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="Kubernetes Web App Architecture" type="deployment"
                 patternType="designs"
                 technology='["kubernetes"]' status=""
@@ -12878,6 +13768,51 @@
    
             
               MESHERY4fec
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="adaptive-load-balancer-demo" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/adaptive-load-balancer-demo-dee5d935-b8ae-473a-ab45-99c8650b31ce.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">adaptive-load-balancer-demo</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/dee5d935-b8ae-473a-ab45-99c8650b31ce-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/dee5d935-b8ae-473a-ab45-99c8650b31ce-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/dee5d935-b8ae-473a-ab45-99c8650b31ce-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIddee5d935-b8ae-473a-ab45-99c8650b31ce" class="pat">
+            
+            
+   
+            
+              MESHERY473a
             
           </span>
         </h6>
@@ -13836,6 +14771,51 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="go-api-starter" type="deployment"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/go-api-starter-ebeb4690-e9d4-4b18-9c03-4c7cd49d6b88.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">go-api-starter</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/ebeb4690-e9d4-4b18-9c03-4c7cd49d6b88-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/ebeb4690-e9d4-4b18-9c03-4c7cd49d6b88-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/ebeb4690-e9d4-4b18-9c03-4c7cd49d6b88-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIdebeb4690-e9d4-4b18-9c03-4c7cd49d6b88" class="pat">
+            
+            
+   
+            
+              MESHERY4b18
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="Network(Service -> Endpoint)" type="deployment"
                 patternType="designs"
                 technology='["kubernetes"]' status=""
@@ -13958,6 +14938,51 @@
    
             
               MESHERY446c
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="Atharva - WordPress Kubernetes Architecture" type="deployment"
+                patternType="designs"
+                technology='["kubernetes-secret-generator"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/deployment/atharva-wordpress-kubernetes-architecture-efb9258a-773e-4fce-8f62-a444299eaf1f.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> DEPLOYMENT</small>
+        </div>
+        <h4 class="pattern-name">Atharva - WordPress Kubernetes Architecture</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/efb9258a-773e-4fce-8f62-a444299eaf1f-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/efb9258a-773e-4fce-8f62-a444299eaf1f-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/efb9258a-773e-4fce-8f62-a444299eaf1f-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIdefb9258a-773e-4fce-8f62-a444299eaf1f" class="pat">
+            
+            
+   
+            
+              MESHERY4fce
             
           </span>
         </h6>
@@ -17706,6 +18731,51 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="Meshery Ingress TLS with cert-manager" type="security"
+                patternType="designs"
+                technology='["cert-manager""cert-manager"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/security/meshery-ingress-tls-with-cert-manager-b304db7a-0d0d-4a4b-8e1d-cf6d578229d7.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> SECURITY</small>
+        </div>
+        <h4 class="pattern-name">Meshery Ingress TLS with cert-manager</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/b304db7a-0d0d-4a4b-8e1d-cf6d578229d7-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/b304db7a-0d0d-4a4b-8e1d-cf6d578229d7-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/b304db7a-0d0d-4a4b-8e1d-cf6d578229d7-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIdb304db7a-0d0d-4a4b-8e1d-cf6d578229d7" class="pat">
+            
+            
+   
+            
+              MESHERY4a4b
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="GlusterFS Service" type="security"
                 patternType="designs"
                 technology='["kubernetes"]' status=""
@@ -19596,6 +20666,96 @@
 
         </div>
            
+                <div class="column column-lg patternCard designs responsive-card" filter="WordPress on Kubernetes with MySQL" type="workloads"
+                patternType="designs"
+                technology='["wordpress-operator"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/workloads/wordpress-on-kubernetes-with-mysql-bc1cc8eb-1171-4532-a62f-cb9d247b4c22.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> WORKLOADS</small>
+        </div>
+        <h4 class="pattern-name">WordPress on Kubernetes with MySQL</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/bc1cc8eb-1171-4532-a62f-cb9d247b4c22-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/bc1cc8eb-1171-4532-a62f-cb9d247b4c22-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/bc1cc8eb-1171-4532-a62f-cb9d247b4c22-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIdbc1cc8eb-1171-4532-a62f-cb9d247b4c22" class="pat">
+            
+            
+   
+            
+              MESHERY4532
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="TierGate API Gateway Architecture" type="workloads"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/workloads/tiergate-api-gateway-architecture-c266e87c-48c4-48f7-9b01-b26de6c5c6ed.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> WORKLOADS</small>
+        </div>
+        <h4 class="pattern-name">TierGate API Gateway Architecture</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/c266e87c-48c4-48f7-9b01-b26de6c5c6ed-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/c266e87c-48c4-48f7-9b01-b26de6c5c6ed-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/c266e87c-48c4-48f7-9b01-b26de6c5c6ed-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIdc266e87c-48c4-48f7-9b01-b26de6c5c6ed" class="pat">
+            
+            
+   
+            
+              MESHERY48f7
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
                 <div class="column column-lg patternCard designs responsive-card" filter="Kubernetes Cluster Architecture" type="workloads"
                 patternType="designs"
                 technology='["kubernetes"]' status=""
@@ -19673,6 +20833,51 @@
    
             
               MESHERY4ec6
+            
+          </span>
+        </h6>
+      </div> 
+      <div class="back">
+        
+      </div>
+    </div>
+  </div>  
+</a>
+
+        </div>
+           
+                <div class="column column-lg patternCard designs responsive-card" filter="AI-ML-Inference-Architecture" type="workloads"
+                patternType="designs"
+                technology='["kubernetes"]' status=""
+                style="display: none;">
+                
+
+<a href="/pr-preview/pr-3320/catalog/workloads/ai-ml-inference-architecture-cdf6d862-3b26-4441-8319-ec5f70af2c5b.html">
+<div class= "card link">  
+    <div class="card-inner">
+      <div class="front">
+        <div class="chip" style=" background-color: var(--brand-color-primary);">
+          <small class="pattern-type"> WORKLOADS</small>
+        </div>
+        <h4 class="pattern-name">AI-ML-Inference-Architecture</h4>
+        <div class="pattern-image-container">
+          <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
+          <img class= "pattern-image" alt="" 
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/cdf6d862-3b26-4441-8319-ec5f70af2c5b-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/cdf6d862-3b26-4441-8319-ec5f70af2c5b-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/cdf6d862-3b26-4441-8319-ec5f70af2c5b-light.png"
+          onerror="this.src='/pr-preview/pr-3320/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          loading="lazy"
+          decoding="async"/>
+        </div>
+        <h6 class="pattern-id">
+          
+          <span id="patIdcdf6d862-3b26-4441-8319-ec5f70af2c5b" class="pat">
+            
+            
+   
+            
+              MESHERY4441
             
           </span>
         </h6>
@@ -19915,7 +21120,7 @@
 
         <div class="stats-bar">
             <div class="stat-item">
-                <p class="stat-number">422</p>
+                <p class="stat-number">448</p>
                 <p class="stat-label">Designs</p>
             </div>
             <div class="stat-item">
@@ -19941,8 +21146,11 @@
         <div class="image flex" style="flex-flow: column wrap;">
             <div align="center" style="margin-top: 3rem;">
                 <div style="display: flex;">
-                    <img src="/pr-preview/pr-3320/assets/images/features/workspace.gif" class="screenshot"
-                        alt="Multi-cluster Kubernetes Manager" loading="lazy" />
+                    <a style="width: auto;" href="/pr-preview/pr-3320/assets/images/features/workspace.gif" data-fancybox="images"
+                        data-caption="Workspaces for collaborative configuration management">
+                        <img src="/pr-preview/pr-3320/assets/images/features/workspace.gif" class="screenshot"
+                            alt="Workspaces for collaborative configuration management" loading="lazy" />
+                    </a>
                     <span>
                 <!-- <p style="font-size: 1rem;margin:0rem;padding:0rem;color:#666;font-style: italic;">(excerpt: patterns
                             in-action)</p> -->
@@ -19965,7 +21173,11 @@
         <div class="image flex" style="flex-flow: column wrap;">
             <div align="center" style="margin-top: 3rem;">
                 <div style="display: flex;">
-                    <img src="/pr-preview/pr-3320/assets/images/features/environments.gif" class="screenshot" alt="Multi-cluster Kubernetes Manager" loading="lazy" />
+                    <a style="width: auto;" href="/pr-preview/pr-3320/assets/images/features/environments.gif" data-fancybox="images"
+                        data-caption="Manage resources with Environments">
+                        <img src="/pr-preview/pr-3320/assets/images/features/environments.gif" class="screenshot"
+                            alt="Manage resources with Environments" loading="lazy" />
+                    </a>
                 </div>
             </div>
         </div>
@@ -20007,8 +21219,11 @@
         <div class="image flex" style="flex-flow: column wrap;">
             <div align="center" style="margin-top: 3rem;">
                 <div style="display: flex;">
-                    <img src="/pr-preview/pr-3320/assets/images/screens/multi-cluster-management.gif" class="screenshot" style="max-height: 50vh;"
-                        alt="Multi-cluster Kubernetes Manager" loading="lazy" />
+                    <a style="width: auto;" href="/pr-preview/pr-3320/assets/images/screens/multi-cluster-management.gif" data-fancybox="images"
+                        data-caption="Multi-cluster Kubernetes Manager">
+                        <img src="/pr-preview/pr-3320/assets/images/screens/multi-cluster-management.gif" class="screenshot" style="max-height: 50vh;"
+                            alt="Multi-cluster Kubernetes Manager" loading="lazy" />
+                    </a>
                     <span>
                 <!-- <p style="font-size: 1rem;margin:0rem;padding:0rem;color:#666;font-style: italic;">(excerpt: patterns
                             in-action)</p> -->
@@ -21500,47 +22715,15 @@ mesheryctl system start"
 </script>
 
 <script type="text/javascript">
-	let toggleBtn = document.getElementById("mode-toggle-btn")
-	toggleBtn.onclick = setMode;
-
-	if (localStorage.getItem("mode") === null) {
-    	localStorage.setItem("mode", "dark-mode");
-    }
-
-	const isDark = document.body.classList.contains("dark-mode");
-	const currentMode = localStorage.getItem("mode");
-	if (isDark ^ (currentMode === "dark-mode")) {
-		setMode();
-	} else {
-		// Body already matches the stored theme, so setMode() is not called here.
-		// Sync every theme-aware logo to the current theme so logos that render
-		// after the header script (such as #l5-logo) show the correct image on
-		// load instead of waiting for a manual toggle.
-		document.querySelectorAll("#logo-dark-light, .logo-dark-light").forEach(e => {
-			e.src = document.body.classList.contains("dark-mode") ? e.dataset.logoForDark : e.dataset.logoForLight;
-		});
+	const toggleBtn = document.getElementById("mode-toggle-btn");
+	if (toggleBtn) {
+		toggleBtn.onclick = () => {
+			const nextMode = document.body.classList.contains("dark-mode") ? "light-mode" : "dark-mode";
+			if (window.__applyTheme) {
+				window.__applyTheme(nextMode, { persist: true });
+			}
+		};
 	}
-
-	function setMode() {
-		document.body.classList.toggle("dark-mode")
-
-		let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-		if (document.body.classList.contains("dark-mode")) {
-			allLogos.forEach(e => e.src = e.dataset.logoForDark)
-		} else {
-			allLogos.forEach(e => e.src = e.dataset.logoForLight)
-		}
-		if (document.body.classList.contains("dark-mode")) {
-			localStorage.setItem("mode", "dark-mode")
-		} else {
-			localStorage.setItem("mode", "light-mode")
-		}
-		document.dispatchEvent(new CustomEvent("themeChange",{
-			detail : {value : localStorage.getItem("mode")},
-			bubbles: true ,
-		}))
-	}
-
 </script>
 
 
