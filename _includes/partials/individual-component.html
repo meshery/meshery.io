@@ -89,18 +89,7 @@
             <p>MODELS</p>
             <div>
               {% for item in pattern.compatibility %}
-              {% assign item_slug = item | slugify %}
-              {% if item_slug == "istio" %}
-                {% assign model_slug = "istio-base" %}
-              {% elsif item_slug == "istio-rate-limit-operator" %}
-                {% assign model_slug = "istio-ratelimit-operator" %}
-              {% else %}
-                {% assign model_slug = item_slug %}
-              {% endif %}
-              <a href="{{ '/catalog/models/' | append: model_slug | relative_url }}">
-                {{ item | capitalize }}
-              </a>
-              {% unless forloop.last %}, {% endunless %}
+              {% include partials/compatibility-model.html item=item mode="text" %}{% unless forloop.last %}, {% endunless %}
               {% endfor %}
             </div>
           </li>

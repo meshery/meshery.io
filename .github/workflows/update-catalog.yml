@@ -120,11 +120,8 @@ jobs:
       #         >&2 echo "$(<err.txt)"
       #       fi
 
-      #       echo "$userInfo" > info.json
-
-      #       userFullName="$(jq -r .first_name info.json) $(jq -r .last_name info.json)"
-      #       userAvatarURL="$(jq -r .avatar_url info.json)"
-
+      #       userFullName="$(jq -r '.first_name // empty' <<< "$userInfo") $(jq -r '.last_name // empty' <<< "$userInfo")"
+      #       userAvatarURL="$(jq -r '.avatar_url // empty' <<< "$userInfo")"
       #       echo "---
       #     layout: item
       #     name: $filterName

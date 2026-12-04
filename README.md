@@ -122,6 +122,17 @@ Before contributing, please review the [Contribution Flow](https://github.com/me
   ```
   _Note: The Makefile prefers Docker (if available and the daemon is running) and will run Jekyll inside the official jekyll container. If Docker isn't running, the Makefile will only serve locally if required gems are already installed; otherwise it will prompt to start Docker or run `bundle install --path vendor/bundle`._
 
+#### Windows Notes
+On Windows (such as when using Git Bash), `make` is not included by default and running `make site` may result in `bash: make: command not found`. Windows contributors can use either of these options:
+
+- **Option 1: Run Jekyll directly (no `make` required)**
+  ```bash
+  $ bundle install --path vendor/bundle
+  $ bundle exec jekyll serve --drafts --incremental --livereload --config _config_dev.yml
+  ```
+- **Option 2: Install `make` on Windows**
+  Install `make` using a package manager such as [Chocolatey](https://chocolatey.org/) (`choco install make`), [Scoop](https://scoop.sh/) (`scoop install make`), or Winget (`winget install GnuWin32.Make`). Once installed and in your PATH, you can run `make site` normally.
+
 ### 4. Lint your changes
 
 - Install the dependencies (requires Node.js 20 or newer) and run the linters before committing
@@ -138,18 +149,6 @@ Before contributing, please review the [Contribution Flow](https://github.com/me
   _On Windows, run `make lint` and `make lint-fix` from Git Bash or WSL, since the Makefile uses POSIX shell syntax._
 
 ### 5. Create a Pull Request
-#### Windows Notes
-On Windows (such as when using Git Bash), `make` is not included by default and running `make site` may result in `bash: make: command not found`. Windows contributors can use either of these options:
-
-- **Option 1: Run Jekyll directly (no `make` required)**
-  ```bash
-  $ bundle install --path vendor/bundle
-  $ bundle exec jekyll serve --drafts --incremental --livereload --config _config_dev.yml
-  ```
-- **Option 2: Install `make` on Windows**
-  Install `make` using a package manager such as [Chocolatey](https://chocolatey.org/) (`choco install make`), [Scoop](https://scoop.sh/) (`scoop install make`), or Winget (`winget install GnuWin32.Make`). Once installed and in your PATH, you can run `make site` normally.
-
-### 4. Create a Pull Request
 
 - After making changes, don't forget to commit with the sign-off flag (-s)
   ```bash

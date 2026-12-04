@@ -81,7 +81,7 @@ All exam scores are reported on a percentage basis, with a passing threshold of 
 
 The new certification program compliments Meshery's existing practice of [recognizing users and contributors](/blog/2023/09/2023-9-2-meshery-badge-program/) in their journey with Meshery. New certification badges now join the ranks of recognition program are a tangible way for us to recognize and honor the exceptional efforts put forth by our contributors and the milestones achieved by our users. These badges are a representation of your participation and milestones that you achieve together and in solidarity with the Meshery community. Badges are how users demonstrate their prowess with the projects and how contributors identify their ownership, dedication, and skills. There are several badges each representing a specific user achievement or contributor skill.
 
-Recognition badges come in different flavors and now include a new category for certfications:
+Recognition badges come in different flavors and now include a new category for certifications:
 
 * **Achievement Badges**: User-focused (e.g., "Shipped" for first deployment).  
 * **Project Badges**: Contribution-focused (e.g., "Meshery Catalog").  
