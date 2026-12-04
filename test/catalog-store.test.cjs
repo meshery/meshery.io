@@ -12,7 +12,11 @@ const catalogStore = fs.readFileSync(
   'utf8'
 );
 const catalogScript = catalogStore.match(/<script>\s*([\s\S]*?)\s*<\/script>/)[1];
-const liquid = new Liquid({ strictFilters: true });
+const liquid = new Liquid({
+  root: path.join(__dirname, '..', '_includes'),
+  extname: '.html',
+  strictFilters: true,
+});
 liquid.registerFilter('relative_url', (url) => url);
 liquid.registerFilter('where_exp', (items, variable, expression) => items.filter((item) => (
   liquid.parseAndRenderSync(`{% if ${expression} %}true{% endif %}`, { [variable]: item }) === 'true'
@@ -69,6 +73,7 @@ function runCatalog(cards, sortBy) {
     'cstore-more': more,
     'cstore-empty': element(),
     'cstore-active': element(),
+    'cstore-cats': element(),
     'cstore-techs': element(),
     'cstore-tech-search': element({ value: '' }),
     'cstore-clear': element(),
@@ -117,6 +122,13 @@ function renderCatalogCards(designs) {
   )].map(([, name, alt, heading]) => card(name, heading.trim(), alt));
 }
 
+function renderEligibleDesignCount(designs) {
+  return liquid.parseAndRenderSync(
+    '{% include catalog-design-count.html %}',
+    { site: { catalog: designs } }
+  ).trim().length;
+}
+
 const designs = [
   { name: '\tOnline Polling Application ', patternId: 'online', type: 'example', compatibility: [], url: '/' },
   { name: 'Alpha Zoo', patternId: 'alpha-zoo', type: 'example', compatibility: [], url: '/' },
@@ -144,6 +156,28 @@ test('Catalog cards render normalized design titles', () => {
   assert.deepEqual(
     cards.map((item) => item.alt),
     expectedTitles.map((title) => `Snapshot of the ${title} design`)
+  );
+});
+
+test('landing page count matches the storefront eligibility rules', () => {
+  const catalog = [
+    { name: 'A valid design', patternId: 'valid', type: 'example', compatibility: [], url: '/' },
+    { name: 'Another valid design', patternId: 'valid-2', type: 'example', compatibility: [], url: '/' },
+    { name: 'Design without a pattern ID', type: 'example', compatibility: [], url: '/' },
+    { name: 'Coming soon design', patternId: 'coming-soon', Status: 'ComingSoon', type: 'example', compatibility: [], url: '/' },
+    { name: 'Untitled Design fixture', patternId: 'untitled', type: 'example', compatibility: [], url: '/' },
+    { name: 'E2E TEST fixture', patternId: 'e2e', type: 'example', compatibility: [], url: '/' },
+    { name: 'Publishing Test fixture', patternId: 'publishing', type: 'example', compatibility: [], url: '/' },
+  ];
+
+  const renderedCards = renderCatalogCards(catalog);
+  const landingPageCount = renderEligibleDesignCount(catalog);
+
+  assert.equal(landingPageCount, 2);
+  assert.equal(landingPageCount, renderedCards.length);
+  assert.deepEqual(
+    renderedCards.map((item) => item.heading),
+    ['A valid design', 'Another valid design']
   );
 });
 
