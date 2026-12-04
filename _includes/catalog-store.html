@@ -52,7 +52,8 @@
 
       <ul class="cstore-grid" id="cstore-grid">
       {% for d in designs %}
-        {%- capture design_eligible -%}{%- include catalog-design-eligibility.html design=d -%}{%- endcapture -%}
+        {% assign design = d %}
+        {%- capture design_eligible -%}{%- include catalog-design-eligibility.html -%}{%- endcapture -%}
         {% if design_eligible == "1" %}
         {% assign desc = d.patternInfo | url_decode | strip_html | strip_newlines | strip %}
         {% assign techs = d.compatibility | join: "|" | downcase %}

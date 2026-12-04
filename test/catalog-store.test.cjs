@@ -16,6 +16,7 @@ const liquid = new Liquid({
   root: path.join(__dirname, '..', '_includes'),
   extname: '.html',
   strictFilters: true,
+  jekyllInclude: true,
 });
 liquid.registerFilter('relative_url', (url) => url);
 liquid.registerFilter('where_exp', (items, variable, expression) => items.filter((item) => (
@@ -26,11 +27,15 @@ function element(properties = {}) {
   const listeners = {};
   return {
     _listeners: listeners,
+    attributes: {},
     children: [],
     dataset: {},
     hidden: false,
     style: {},
     ...properties,
+    setAttribute(name, value) {
+      this.attributes[name] = value;
+    },
     addEventListener(event, listener) {
       listeners[event] = listener;
     },
@@ -92,6 +97,9 @@ function runCatalog(cards, sortBy) {
     createElement() {
       return element();
     },
+    createTextNode(text) {
+      return { nodeType: 3, textContent: text };
+    },
   };
   const location = { search: `?sort=${sortBy}`, pathname: '/catalog' };
   const context = {
@@ -104,12 +112,12 @@ function runCatalog(cards, sortBy) {
   };
 
   vm.runInNewContext(catalogScript, context);
-  return { grid, sort };
+  return { categoryBox: elements['cstore-cats'], grid, sort };
 }
 
-function card(name, heading, alt) {
+function card(name, heading, alt, type = '') {
   return element({
-    dataset: { created: '2026-01-01', name, tech: '', text: '', type: '' },
+    dataset: { created: '2026-01-01', name, tech: '', text: '', type },
     heading,
     alt,
   });
@@ -118,15 +126,16 @@ function card(name, heading, alt) {
 function renderCatalogCards(designs) {
   const output = liquid.parseAndRenderSync(catalogStore, { site: { catalog: designs } });
   return [...output.matchAll(
-    /<li class="cstore-card" data-name="([^"]*)"[^>]*>[\s\S]*?<img alt="([^"]*)"[\s\S]*?<h3 class="cstore-name">([\s\S]*?)<\/h3>/g
-  )].map(([, name, alt, heading]) => card(name, heading.trim(), alt));
+    /<li class="cstore-card" data-name="([^"]*)" data-type="([^"]*)"[^>]*>[\s\S]*?<img alt="([^"]*)"[\s\S]*?<h3 class="cstore-name">([\s\S]*?)<\/h3>/g
+  )].map(([, name, type, alt, heading]) => card(name, heading.trim(), alt, type));
 }
 
 function renderEligibleDesignCount(designs) {
-  return liquid.parseAndRenderSync(
-    '{% include catalog-design-count.html %}',
+  const output = liquid.parseAndRenderSync(
+    '{% capture eligible_design_count %}{% include catalog-design-count.html %}{% endcapture %}{% assign total_designs = eligible_design_count | strip | size %}{{ total_designs }}',
     { site: { catalog: designs } }
-  ).trim().length;
+  );
+  return Number(output.trim());
 }
 
 const designs = [
@@ -171,14 +180,61 @@ test('landing page count matches the storefront eligibility rules', () => {
   ];
 
   const renderedCards = renderCatalogCards(catalog);
+  const rawCountOutput = liquid.parseAndRenderSync(
+    '{% include catalog-design-count.html %}',
+    { site: { catalog: catalog } }
+  );
   const landingPageCount = renderEligibleDesignCount(catalog);
 
+  assert.equal(rawCountOutput, '11');
   assert.equal(landingPageCount, 2);
   assert.equal(landingPageCount, renderedCards.length);
   assert.deepEqual(
     renderedCards.map((item) => item.heading),
     ['A valid design', 'Another valid design']
   );
+});
+
+test('Catalog builds category checkboxes and counts from eligible typed cards', () => {
+  const typedCatalog = [
+    { name: 'Deployment One', patternId: 'dep-1', type: 'deployment', compatibility: [], url: '/' },
+    { name: 'Deployment Two', patternId: 'dep-2', type: 'deployment', compatibility: [], url: '/' },
+    { name: 'Traffic Control', patternId: 'traf-1', type: 'traffic-management', compatibility: [], url: '/' },
+    { name: 'Hidden Deployment', type: 'deployment', compatibility: [], url: '/' },
+  ];
+
+  const cards = renderCatalogCards(typedCatalog);
+  const { categoryBox } = runCatalog(cards, 'newest');
+
+  const categories = categoryBox.children.map((label) => {
+    const checkbox = label.children[0];
+    const titleSpan = label.children[2];
+    const countSpan = label.children[3];
+    return {
+      name: checkbox.name,
+      type: checkbox.type,
+      value: checkbox.value,
+      title: titleSpan.textContent,
+      countAttr: countSpan.attributes['data-count-cat'],
+    };
+  });
+
+  assert.deepEqual(categories, [
+    {
+      name: 'category',
+      type: 'checkbox',
+      value: 'deployment',
+      title: 'Deployment',
+      countAttr: 'deployment',
+    },
+    {
+      name: 'category',
+      type: 'checkbox',
+      value: 'traffic-management',
+      title: 'Traffic management',
+      countAttr: 'traffic-management',
+    },
+  ]);
 });
 
 test('Catalog name sorting uses normalized displayed design titles', () => {

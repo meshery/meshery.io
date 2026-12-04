@@ -1,8 +1,8 @@
-{%- assign design_name = include.design.name | downcase -%}
+{%- assign design_name = design.name | downcase -%}
 {%- assign hidden_name_fragments = "untitled design|e2e test|publishing test" | split: "|" -%}
 {%- assign design_is_eligible = true -%}
-{%- unless include.design.patternId -%}{%- assign design_is_eligible = false -%}{%- endunless -%}
-{%- if include.design.Status == "ComingSoon" -%}{%- assign design_is_eligible = false -%}{%- endif -%}
+{%- unless design.patternId -%}{%- assign design_is_eligible = false -%}{%- endunless -%}
+{%- if design.Status == "ComingSoon" -%}{%- assign design_is_eligible = false -%}{%- endif -%}
 {%- for fragment in hidden_name_fragments -%}
   {%- if design_name contains fragment -%}{%- assign design_is_eligible = false -%}{%- endif -%}
 {%- endfor -%}
