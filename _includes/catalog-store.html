@@ -71,7 +71,7 @@
           {% assign clean_name = clean_name | slice: 0, clean_name_length | strip %}
         {% endif %}
         <li class="cstore-card" data-name="{{ clean_name | escape }}" data-type="{{ d.type | escape }}" data-tech="{{ techs | escape }}" data-created="{{ d.createdAt }}" data-text="{{ d.name | append: ' ' | append: desc | append: ' ' | append: d.userName | append: ' ' | append: techs | downcase | escape }}">
-          <a class="cstore-card-link" href="{{ d.url | relative_url }}">
+          <a class="cstore-card-link" href="{{ d.url | relative_url }}" ontouchstart="">
             <div class="cstore-thumb">
               <img alt="Snapshot of the {{ clean_name | escape }} design" loading="lazy" decoding="async"
                 src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{ d.patternId }}-light.png"
@@ -147,8 +147,10 @@
 .cstore-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.25rem}
 .cstore-card{margin:0;padding:0}
 .cstore-card-link{display:flex;flex-direction:column;height:100%;background:var(--cs-card);border:1px solid var(--cs-border);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
-.cstore-card-link:hover,.cstore-card-link:focus-visible{transform:translateY(-4px);border-color:var(--cs-accent);box-shadow:0 12px 24px rgba(0,0,0,.12);outline:none}
-.cstore-card-link:focus-visible{box-shadow:0 0 0 3px rgba(0,179,159,.5)}
+:where(.cstore-pointer-hover) .cstore-card-link:hover{transform:translateY(-4px);border-color:var(--cs-accent);box-shadow:0 12px 24px rgba(0,0,0,.12)}
+.cstore-card-link:focus-visible{transform:translateY(-4px);border-color:var(--cs-accent);outline:3px solid var(--cs-text);outline-offset:4px}
+.cstore-card-link:active{transform:translateY(1%) scale(.98);border-color:var(--cs-text);box-shadow:0 2px 4px rgba(0,0,0,.15);transition-duration:.1s}
+@media (prefers-reduced-motion: reduce){.cstore-card-link{transition:none}.cstore-card-link:hover,.cstore-card-link:focus-visible,.cstore-card-link:active{transform:none}}
 .cstore-thumb{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,#eef9f7,#dff3ef);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .dark-mode .cstore-thumb,.dark .cstore-thumb{background:linear-gradient(135deg,#1b2f2c,#122421)}
 .cstore-thumb img{width:100%;height:100%;object-fit:cover}
@@ -172,6 +174,14 @@
   var PAGE = 24;
   var grid = document.getElementById("cstore-grid");
   if (!grid) return;
+
+  function updateCardHover(event) {
+    var canHover = event.pointerType === "mouse" || (event.pointerType === "pen" && event.buttons === 0);
+    grid.classList.toggle("cstore-pointer-hover", canHover);
+  }
+  grid.addEventListener("pointermove", updateCardHover, { passive: true });
+  grid.addEventListener("pointerdown", updateCardHover, { passive: true });
+
   var cards = Array.prototype.slice.call(grid.querySelectorAll(".cstore-card"));
   var search = document.getElementById("cstore-search");
   var sortSel = document.getElementById("cstore-sort");
