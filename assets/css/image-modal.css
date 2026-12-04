@@ -1,0 +1,80 @@
+/* image-modal.css
+ * Styles for the image lightbox modal.
+ * Fixes: https://github.com/meshery/meshery.io/issues/3055
+ */
+
+#image-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+}
+
+#image-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  cursor: zoom-out;
+}
+
+#image-modal-content {
+  position: relative;
+  z-index: 1;
+  max-width: 90vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: image-modal-fade 0.18s ease;
+}
+
+@keyframes image-modal-fade {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+#image-modal-img {
+  max-width: 90vw;
+  max-height: 80vh;
+  object-fit: contain;
+  border-radius: 4px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+  display: block;
+}
+
+#image-modal-caption {
+  color: #ddd;
+  font-size: 0.875rem;
+  margin-top: 0.75rem;
+  text-align: center;
+  max-width: 80vw;
+}
+
+#image-modal-close {
+  position: absolute;
+  top: -2.5rem;
+  right: 0;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0.25rem;
+  opacity: 0.8;
+  transition: opacity 0.15s;
+}
+
+#image-modal-close:hover,
+#image-modal-close:focus {
+  opacity: 1;
+  outline: 2px solid #00b39f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #image-modal-content {
+    animation: none;
+  }
+}
