@@ -126,6 +126,10 @@ command_exists() {
 ############################
 
 OSARCHITECTURE="$(uname -m)"
+# Release assets name 64-bit ARM Linux "arm64", but uname -m reports "aarch64"
+if [ "${OSARCHITECTURE}" = "aarch64" ] ; then
+  OSARCHITECTURE="arm64"
+fi
 OS="$(uname)"
 
 if [ "x${OS}" = "xDarwin" ] ; then
