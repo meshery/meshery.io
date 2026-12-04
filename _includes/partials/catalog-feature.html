@@ -202,10 +202,13 @@
   >.
 </p>
 
-{% include catalog-help-modal.html %} {% assign filters = site.filters %} {%
-assign models = site.models | concat: site.custom-models %} {% assign designs = site.catalog %} {% assign
-total_filters = filters | size %} {% assign total_designs = designs | size %} {%
-assign total_models = models | size %}
+{% include catalog-help-modal.html %}
+{% assign filters = site.filters %}
+{% assign models = site.models | concat: site.custom-models %}
+{% capture eligible_design_count %}{% include catalog-design-count.html %}{% endcapture %}
+{% assign total_designs = eligible_design_count | strip | size %}
+{% assign total_filters = filters | size %}
+{% assign total_models = models | size %}
 
 <div class="feature-container">
   <div>

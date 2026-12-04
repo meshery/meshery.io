@@ -4,9 +4,7 @@
   category and technology, sort, and load more results client side.
   Entries that look like placeholders or test fixtures are hidden by name.
 {%- endcomment -%}
-{% assign designs = site.catalog | where_exp: "d", "d.patternId" | where_exp: "d", "d.Status != 'ComingSoon'" %}
-{% assign junk_names = "untitled design|e2e test|publishing test" | split: "|" %}
-{% assign categories = designs | map: "type" | uniq | sort %}
+{% assign designs = site.catalog %}
 
 <section class="cstore" aria-labelledby="cstore-title">
   <div class="cstore-hero">
@@ -27,11 +25,7 @@
       </div>
       <fieldset class="cstore-group">
         <legend>Category</legend>
-        <div id="cstore-cats">
-        {% for c in categories %}
-          <label class="cstore-check"><input type="checkbox" name="category" value="{{ c | escape }}"> <span>{{ c | replace: "-", " " | capitalize }}</span> <span class="cstore-count" data-count-cat="{{ c | escape }}"></span></label>
-        {% endfor %}
-        </div>
+        <div id="cstore-cats"></div>
       </fieldset>
       <fieldset class="cstore-group">
         <legend>Technology</legend>
@@ -58,10 +52,9 @@
 
       <ul class="cstore-grid" id="cstore-grid">
       {% for d in designs %}
-        {% assign lname = d.name | downcase %}
-        {% assign junk = false %}
-        {% for j in junk_names %}{% if lname contains j %}{% assign junk = true %}{% endif %}{% endfor %}
-        {% unless junk %}
+        {% assign design = d %}
+        {%- capture design_eligible -%}{%- include catalog-design-eligibility.html -%}{%- endcapture -%}
+        {% if design_eligible == "1" %}
         {% assign desc = d.patternInfo | url_decode | strip_html | strip_newlines | strip %}
         {% assign techs = d.compatibility | join: "|" | downcase %}
         {% assign clean_name = d.name | strip %}
@@ -89,7 +82,7 @@
             </div>
           </a>
         </li>
-        {% endunless %}
+        {% endif %}
       {% endfor %}
       </ul>
 
@@ -191,8 +184,26 @@
   var active = document.getElementById("cstore-active");
   var techBox = document.getElementById("cstore-techs");
   var techSearch = document.getElementById("cstore-tech-search");
+  var categoryBox = document.getElementById("cstore-cats");
   var shown = PAGE;
   var state = { q: "", cats: [], techs: [] };
+
+  // Build categories from the same eligible cards used by search and filters.
+  var categoryCounts = {};
+  cards.forEach(function (c) {
+    if (c.dataset.type) categoryCounts[c.dataset.type] = (categoryCounts[c.dataset.type] || 0) + 1;
+  });
+  Object.keys(categoryCounts).sort().forEach(function (cat) {
+    var l = document.createElement("label");
+    l.className = "cstore-check";
+    var i = document.createElement("input");
+    i.type = "checkbox"; i.name = "category"; i.value = cat;
+    var s = document.createElement("span");
+    s.textContent = cat.replace(/-/g, " ").replace(/^\w/, function (letter) { return letter.toUpperCase(); });
+    var n = document.createElement("span"); n.className = "cstore-count"; n.setAttribute("data-count-cat", cat);
+    l.appendChild(i); l.appendChild(document.createTextNode(" ")); l.appendChild(s); l.appendChild(n);
+    categoryBox.appendChild(l);
+  });
 
   // Build technology list with counts.
   var techCounts = {};
