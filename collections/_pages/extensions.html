@@ -349,15 +349,6 @@ published: true
   categoryCheckboxes.forEach(function (box) {
     box.addEventListener("change", applyExtensionFilters);
   });
-  document.addEventListener("DOMContentLoaded", function () {
-    categoryCheckboxes.forEach(function (box) {
-      box.checked = false;
-    });
-
-    sortSelect.value = "asc";
-    applySort(sortSelect.value);
-    applyExtensionFilters();
-  });
 </script>
 <script>
   (function () {
@@ -407,6 +398,17 @@ published: true
       button.setAttribute("data-order", order);
     }
   })();
+
+  document.addEventListener("DOMContentLoaded", () => {
+
+    categoryCheckboxes.forEach((box) => {
+      box.checked = false;
+    });
+
+    sortSelect.value = "asc";
+    applySort(sortSelect.value);
+    applyExtensionFilters();
+  });
 </script>
 <script src="{{ site.baseurl }}/assets/js/filter-panel.js"></script>
 <script>
