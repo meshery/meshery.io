@@ -48,7 +48,7 @@ For further information, refer to the [Meshery Docs](https://docs.meshery.io).
 
 ## Join the Meshery community!
 
-<a name="contributing"></a><a name="community"></a>
+<a name="community"></a>
 Our projects are community-built and welcome collaboration. 👍 Be sure to see the <a href="https://meshery.io/community/newcomers">Newcomers' Guide</a> for a tour of resources available to you and jump into our <a href="https://slack.meshery.io">Slack</a> to engage!
 
 <p style="clear:both;">
