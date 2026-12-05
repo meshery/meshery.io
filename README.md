@@ -120,14 +120,14 @@ Before contributing, please review the [Contribution Flow](https://github.com/me
   ```bash
   $ make site
   ```
-  _Note: The Makefile prefers Docker (if available and the daemon is running) and will run Jekyll inside the official jekyll container. If Docker isn't running, the Makefile will only serve locally if required gems are already installed; otherwise it will prompt to start Docker or run `bundle install --path vendor/bundle`._
+  _Note: The Makefile prefers Docker (if available and the daemon is running) and will run Jekyll inside the official jekyll container. If Docker isn't running, the Makefile will only serve locally if required gems are already installed; otherwise it will prompt to start Docker or run `bundle config set --local path vendor/bundle && bundle install`._
 
 #### Windows Notes
 On Windows (such as when using Git Bash), `make` is not included by default and running `make site` may result in `bash: make: command not found`. Windows contributors can use either of these options:
 
 - **Option 1: Run Jekyll directly (no `make` required)**
   ```bash
-  $ bundle config set --local path 'vendor/bundle'
+  $ bundle config set --local path vendor/bundle
   $ bundle install
   $ bundle exec jekyll serve --drafts --incremental --livereload --config _config_dev.yml
   ```
