@@ -127,7 +127,8 @@ On Windows (such as when using Git Bash), `make` is not included by default and 
 
 - **Option 1: Run Jekyll directly (no `make` required)**
   ```bash
-  $ bundle install --path vendor/bundle
+  $ bundle config set --local path 'vendor/bundle'
+  $ bundle install
   $ bundle exec jekyll serve --drafts --incremental --livereload --config _config_dev.yml
   ```
 - **Option 2: Install `make` on Windows**
