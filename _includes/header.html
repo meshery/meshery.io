@@ -5,9 +5,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Google Tag Manager -->
-    {% if page.patternInfo %}
-    <meta name="description" content="{{ page.patternInfo | url_decode }}" />
-    {% endif %}
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
     j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
@@ -62,7 +59,9 @@
       </script>
     <link
       rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.11.2/css/all.css"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.11.2/css/all.min.css"
+      integrity="sha384-KA6wR/X5RY4zFAHpv/CnoG2UW1uogYfdnP67Uv7eULvTveboZJg0qUpmJZb5VqzN"
+      crossorigin="anonymous"
     />
     <link rel="stylesheet" href="{{ site.baseurl }}/css/subscribe.css" />
 
@@ -76,13 +75,14 @@
     <meta name="twitter:creator" content="@mesheryio" />
     <meta name="author" content="Meshery Authors">
     {% if page.featured-image %}
+    {% assign page_og_image = page.featured-image.dark | default: page.featured-image %}
     <meta
       name="twitter:image"
-      content="https://raw.githubusercontent.com/meshery/meshery.io/master/{{ page.featured-image }}"
+      content="https://raw.githubusercontent.com/meshery/meshery.io/master/{{ page_og_image }}"
     />
-    <meta name="image" property="og:image" content="https://raw.githubusercontent.com/meshery/meshery.io/master/{{page.featured-image}}" />
+    <meta name="image" property="og:image" content="https://raw.githubusercontent.com/meshery/meshery.io/master/{{ page_og_image }}" />
     <meta property="og:type" content="website">
-    <meta name="og:image" content="https://raw.githubusercontent.com/meshery/meshery.io/master/{{page.featured-image}}" />
+    <meta name="og:image" content="https://raw.githubusercontent.com/meshery/meshery.io/master/{{ page_og_image }}" />
     {% else %}
     <meta
       name="twitter:image"
@@ -95,46 +95,108 @@
   </head>
  
     <body style="overflow-x: hidden" class="dark-mode">
+      <a href="#main-content" class="skip-to-content">Skip to main content</a>
 
       <script>
         
         window.siteBaseUrl = "{{ site.baseurl }}";
 
         const body = document.body;
+
+        const BANNER_KEY = "sitewideBannerDismissed";
+
+        function isBannerDismissed() {
+            try {
+              return localStorage.getItem(BANNER_KEY) === "true";
+            } catch {
+              return false;
+            }
+          }
+
+        if (isBannerDismissed()) {
+            document.documentElement.classList.add("banner-dismissed");
+          }
     
-        if (localStorage.getItem("mode") === "light-mode") {
-          body.classList.remove("dark-mode");
-    
-          let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-          allLogos.forEach(e => e.src = e.dataset.logoForLight);
+        const THEME_KEY = "mode";
+        const systemThemeQuery = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)");
+
+        function getSavedTheme() {
+          try {
+            const saved = localStorage.getItem(THEME_KEY);
+            return saved === "light-mode" || saved === "dark-mode" ? saved : null;
+          } catch {
+            return null;
+          }
         }
-    
-        // Automatically set logos based on initial theme
-        document.addEventListener('DOMContentLoaded', () => {
-          let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-          allLogos.forEach(e => {
-            e.src = body.classList.contains("dark-mode") ? e.dataset.logoForDark : e.dataset.logoForLight;
+
+        function getResolvedTheme() {
+          return getSavedTheme() || (systemThemeQuery && systemThemeQuery.matches ? "light-mode" : "dark-mode");
+        }
+
+        function applyTheme(mode, { persist = false, emit = true } = {}) {
+          const isDark = mode === "dark-mode";
+          body.classList.toggle("dark-mode", isDark);
+
+          document.querySelectorAll("#logo-dark-light, .logo-dark-light").forEach((logo) => {
+            const src = isDark ? logo.dataset.logoForDark : logo.dataset.logoForLight;
+            if (src) logo.src = src;
           });
-          
-          // emit the theme event 
-          document.dispatchEvent(new CustomEvent("themeChange",{
-			      detail : {value : localStorage.getItem("mode")},
-			      bubbles: true ,
-		      }))
+
+          if (persist) {
+            try {
+              localStorage.setItem(THEME_KEY, mode);
+            } catch { /* storage unavailable */ }
+          }
+
+          if (emit) {
+            document.dispatchEvent(new CustomEvent("themeChange", {
+              detail: { value: mode },
+              bubbles: true,
+            }));
+          }
+        }
+
+        window.__applyTheme = applyTheme;
+
+        // Apply before paint to avoid flashing the wrong theme; sync full DOM on load.
+        applyTheme(getResolvedTheme(), { emit: false });
+        document.addEventListener("DOMContentLoaded", () => applyTheme(getResolvedTheme()));
+
+        if (systemThemeQuery && systemThemeQuery.addEventListener) {
+          systemThemeQuery.addEventListener("change", () => {
+            if (!getSavedTheme()) applyTheme(getResolvedTheme());
+          });
+        }
+
+        window.addEventListener("storage", (event) => {
+          if (event.key === THEME_KEY || event.key === null) {
+            applyTheme(getResolvedTheme());
+          }
         });
 
 
         document.addEventListener("DOMContentLoaded", function() {
           // $('.sitewide-banner').animate({top: 0});
           const banner = document.querySelector(".sitewide-banner");
-          if (!banner) {
+          if (!banner || isBannerDismissed()) {
             return;
           }
           setTimeout(function() {
             banner.classList.remove("hidden");
             
           }, 0); // Add a delay of 1 second before showing the banner
+
+        const closeBtn = banner.querySelector(".banner-close");
+          if (closeBtn) {
+            closeBtn.addEventListener("click", function () {
+              banner.classList.add("dismissed");
+              try {
+                localStorage.setItem(BANNER_KEY, "true");
+              } catch { }
+            });
+          };
         });
+
       </script>
 
     {% if page.title != "Meshery | The Kubernetes and Cloud Native Manager" and page.title != "Programs" %}
@@ -146,10 +208,13 @@
 
 <!-- Sitewide Banner -->
 <div class="sitewide-banner hidden">
-  <p>Meshery is now a CNCF Incubating project.</p>
+  <p>Meshery is a CNCF Incubating project.</p>
   <p>
     <a href="https://www.cncf.io/blog/2026/10/07/meshery-becomes-a-cncf-incubating-project/">Read the announcement</a>
   </p>
+  <button class="banner-close" type="button" aria-label="close announcement button">
+    &times;
+  </button>
 </div>
 <header id="mainHeader" class="filledHeader">
   {% else %}
@@ -159,7 +224,7 @@
     <div class="container nav-container">
   
       <div class="project-name">
-        <a href="{{ site.baseurl }}/">
+        <a href="{{ site.baseurl }}/" {% if page.layout == "home" %}data-homepage-logo{% endif %}>
           <img src="{{ site.baseurl }}/assets/images/logos/meshery-logo.png" alt="Meshery Logo" />&nbsp;
           <img src="{{ site.baseurl }}/assets/images/logos/meshery-logo-text.png"
             data-logo-for-dark="{{ site.baseurl }}/assets/images/logos/meshery-logo-text.png"

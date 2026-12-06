@@ -4,9 +4,7 @@
   category and technology, sort, and load more results client side.
   Entries that look like placeholders or test fixtures are hidden by name.
 {%- endcomment -%}
-{% assign designs = site.catalog | where_exp: "d", "d.patternId" | where_exp: "d", "d.Status != 'ComingSoon'" %}
-{% assign junk_names = "untitled design|e2e test|publishing test" | split: "|" %}
-{% assign categories = designs | map: "type" | uniq | sort %}
+{% assign designs = site.catalog %}
 
 <section class="cstore" aria-labelledby="cstore-title">
   <div class="cstore-hero">
@@ -27,11 +25,7 @@
       </div>
       <fieldset class="cstore-group">
         <legend>Category</legend>
-        <div id="cstore-cats">
-        {% for c in categories %}
-          <label class="cstore-check"><input type="checkbox" name="category" value="{{ c | escape }}"> <span>{{ c | replace: "-", " " | capitalize }}</span> <span class="cstore-count" data-count-cat="{{ c | escape }}"></span></label>
-        {% endfor %}
-        </div>
+        <div id="cstore-cats"></div>
       </fieldset>
       <fieldset class="cstore-group">
         <legend>Technology</legend>
@@ -58,22 +52,27 @@
 
       <ul class="cstore-grid" id="cstore-grid">
       {% for d in designs %}
-        {% assign lname = d.name | downcase %}
-        {% assign junk = false %}
-        {% for j in junk_names %}{% if lname contains j %}{% assign junk = true %}{% endif %}{% endfor %}
-        {% unless junk %}
+        {% assign design = d %}
+        {%- capture design_eligible -%}{%- include catalog-design-eligibility.html -%}{%- endcapture -%}
+        {% if design_eligible == "1" %}
         {% assign desc = d.patternInfo | url_decode | strip_html | strip_newlines | strip %}
         {% assign techs = d.compatibility | join: "|" | downcase %}
-        <li class="cstore-card" data-name="{{ d.name | escape }}" data-type="{{ d.type | escape }}" data-tech="{{ techs | escape }}" data-created="{{ d.createdAt }}" data-text="{{ d.name | append: ' ' | append: desc | append: ' ' | append: d.userName | append: ' ' | append: techs | downcase | escape }}">
-          <a class="cstore-card-link" href="{{ d.url | relative_url }}">
+        {% assign clean_name = d.name | strip %}
+        {% assign clean_name_suffix = clean_name | slice: -4, 4 %}
+        {% if clean_name_suffix == ".tgz" %}
+          {% assign clean_name_length = clean_name | size | minus: 4 %}
+          {% assign clean_name = clean_name | slice: 0, clean_name_length | strip %}
+        {% endif %}
+        <li class="cstore-card" data-name="{{ clean_name | escape }}" data-type="{{ d.type | escape }}" data-tech="{{ techs | escape }}" data-created="{{ d.createdAt }}" data-text="{{ d.name | append: ' ' | append: desc | append: ' ' | append: d.userName | append: ' ' | append: techs | downcase | escape }}">
+          <a class="cstore-card-link" href="{{ d.url | relative_url }}" ontouchstart="">
             <div class="cstore-thumb">
-              <img alt="Snapshot of the {{ d.name | escape }} design" loading="lazy"
-                src="https://raw.githubusercontent.com/meshery-extensions/meshery-extensions-packages/master/action-assets/design-assets/{{ d.patternId }}-light.png"
+              <img alt="Snapshot of the {{ clean_name | escape }} design" loading="lazy" decoding="async"
+                src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{ d.patternId }}-light.png"
                 onerror="this.onerror=null;this.src='{{ '/assets/images/brand/meshery-logo.svg' | relative_url }}';this.parentNode.classList.add('cstore-thumb-fallback')">
               <span class="cstore-badge">{{ d.type | replace: "-", " " }}</span>
             </div>
             <div class="cstore-body">
-              <h3 class="cstore-name">{{ d.name | replace: ".tgz", "" | escape }}</h3>
+              <h3 class="cstore-name">{{ clean_name | escape }}</h3>
               <p class="cstore-desc">{% if desc != "" %}{{ desc | truncate: 120 | escape }}{% else %}No description provided yet.{% endif %}</p>
               <ul class="cstore-chips" aria-label="Technologies">
                 {% for t in d.compatibility limit: 3 %}<li>{{ t | escape }}</li>{% endfor %}
@@ -83,7 +82,7 @@
             </div>
           </a>
         </li>
-        {% endunless %}
+        {% endif %}
       {% endfor %}
       </ul>
 
@@ -108,14 +107,15 @@
 .cstore-search-icon{position:absolute;left:16px;top:50%;width:22px;height:22px;transform:translateY(-50%);fill:var(--cs-muted)}
 #cstore-search{width:100%;box-sizing:border-box;padding:16px 18px 16px 50px;font-size:1.05rem;border:2px solid var(--cs-border);border-radius:999px;background:var(--cs-card);color:var(--cs-text)}
 #cstore-search:focus,.cstore-tech-search:focus,#cstore-sort:focus{outline:none;border-color:var(--cs-accent);box-shadow:0 0 0 3px rgba(0,179,159,.25)}
-.cstore-layout{display:grid;grid-template-columns:250px 1fr;gap:2rem}
+.cstore-layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:2rem}
+.cstore-main{min-width:0}
 @media(max-width:860px){.cstore-layout{grid-template-columns:1fr}}
 .cstore-filters{position:sticky;top:90px;align-self:start;background:var(--cs-card);border:1px solid var(--cs-border);border-radius:12px;padding:1rem;max-height:calc(100vh - 110px);overflow:auto}
 @media(max-width:860px){.cstore-filters{position:static;max-height:none}}
 .cstore-filters-head{display:flex;justify-content:space-between;align-items:center}
 .cstore-filters h2{font-size:1.1rem;margin:0;color:var(--cs-text)}
 .cstore-clear{background:none;border:0;color:var(--cs-accent);cursor:pointer;font-weight:600;padding:4px}
-.cstore-group{border:0;margin:1rem 0 0;padding:0}
+.cstore-group{border:0;margin:1rem 0 0;padding:0;width:100%;min-width:0;box-sizing:border-box}
 .cstore-group legend{font-weight:700;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;color:var(--cs-muted);margin-bottom:.5rem}
 .cstore-check{display:flex;align-items:center;gap:.5rem;padding:4px 0;cursor:pointer;color:var(--cs-text);font-size:.95rem;text-transform:none}
 .cstore .cstore-check,.cstore .cstore-check span{text-indent:0!important;padding-left:0}
@@ -123,9 +123,14 @@
 .cstore-check[hidden]{display:none}
 .cstore-tech-icon{width:20px;height:20px;flex:none;object-fit:contain}
 .cstore-count{margin-left:auto;color:var(--cs-muted);font-size:.8rem}
-.cstore-tech-search{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--cs-border);border-radius:8px;background:var(--cs-bg);color:var(--cs-text);margin-bottom:.5rem;height:40px}
-.cstore-techs{max-height:300px;overflow:auto}
+.cstore-tech-search{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--cs-border);border-radius:8px;background:var(--cs-bg);color:var(--cs-text);margin-bottom:.5rem;height:40px}.cstore-techs{width:100%;min-width:0;max-height:300px;overflow-x:auto;overflow-y:auto}
 .cstore-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:.5rem}
+.cstore-techs{display:grid;grid-template-columns:max-content;padding-right:8px;box-sizing:border-box}
+.cstore-techs .cstore-check:not([hidden]){display:flex}
+.cstore-techs .cstore-check{width:auto;min-width:0;max-width:none;box-sizing:border-box;align-items:center}
+.cstore-techs .cstore-check>span:not(.cstore-count){white-space:nowrap;overflow-wrap:normal}
+.cstore-techs .cstore-count{margin-left:auto;flex-shrink:0}
+#cstore-cats{overflow:visible;max-height:none}
 .cstore-status{margin:0;color:var(--cs-muted)}
 .cstore-sort{display:flex;align-items:center;gap:.5rem;color:var(--cs-muted)}
 .cstore-sort label{margin-top:0}
@@ -135,8 +140,10 @@
 .cstore-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.25rem}
 .cstore-card{margin:0;padding:0}
 .cstore-card-link{display:flex;flex-direction:column;height:100%;background:var(--cs-card);border:1px solid var(--cs-border);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
-.cstore-card-link:hover,.cstore-card-link:focus-visible{transform:translateY(-4px);border-color:var(--cs-accent);box-shadow:0 12px 24px rgba(0,0,0,.12);outline:none}
-.cstore-card-link:focus-visible{box-shadow:0 0 0 3px rgba(0,179,159,.5)}
+:where(.cstore-pointer-hover) .cstore-card-link:hover{transform:translateY(-4px);border-color:var(--cs-accent);box-shadow:0 12px 24px rgba(0,0,0,.12)}
+.cstore-card-link:focus-visible{transform:translateY(-4px);border-color:var(--cs-accent);outline:3px solid var(--cs-text);outline-offset:4px}
+.cstore-card-link:active{transform:translateY(1%) scale(.98);border-color:var(--cs-text);box-shadow:0 2px 4px rgba(0,0,0,.15);transition-duration:.1s}
+@media (prefers-reduced-motion: reduce){.cstore-card-link{transition:none}.cstore-card-link:hover,.cstore-card-link:focus-visible,.cstore-card-link:active{transform:none}}
 .cstore-thumb{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,#eef9f7,#dff3ef);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .dark-mode .cstore-thumb,.dark .cstore-thumb{background:linear-gradient(135deg,#1b2f2c,#122421)}
 .cstore-thumb img{width:100%;height:100%;object-fit:cover}
@@ -160,6 +167,14 @@
   var PAGE = 24;
   var grid = document.getElementById("cstore-grid");
   if (!grid) return;
+
+  function updateCardHover(event) {
+    var canHover = event.pointerType === "mouse" || (event.pointerType === "pen" && event.buttons === 0);
+    grid.classList.toggle("cstore-pointer-hover", canHover);
+  }
+  grid.addEventListener("pointermove", updateCardHover, { passive: true });
+  grid.addEventListener("pointerdown", updateCardHover, { passive: true });
+
   var cards = Array.prototype.slice.call(grid.querySelectorAll(".cstore-card"));
   var search = document.getElementById("cstore-search");
   var sortSel = document.getElementById("cstore-sort");
@@ -169,8 +184,26 @@
   var active = document.getElementById("cstore-active");
   var techBox = document.getElementById("cstore-techs");
   var techSearch = document.getElementById("cstore-tech-search");
+  var categoryBox = document.getElementById("cstore-cats");
   var shown = PAGE;
   var state = { q: "", cats: [], techs: [] };
+
+  // Build categories from the same eligible cards used by search and filters.
+  var categoryCounts = {};
+  cards.forEach(function (c) {
+    if (c.dataset.type) categoryCounts[c.dataset.type] = (categoryCounts[c.dataset.type] || 0) + 1;
+  });
+  Object.keys(categoryCounts).sort().forEach(function (cat) {
+    var l = document.createElement("label");
+    l.className = "cstore-check";
+    var i = document.createElement("input");
+    i.type = "checkbox"; i.name = "category"; i.value = cat;
+    var s = document.createElement("span");
+    s.textContent = cat.replace(/-/g, " ").replace(/^\w/, function (letter) { return letter.toUpperCase(); });
+    var n = document.createElement("span"); n.className = "cstore-count"; n.setAttribute("data-count-cat", cat);
+    l.appendChild(i); l.appendChild(document.createTextNode(" ")); l.appendChild(s); l.appendChild(n);
+    categoryBox.appendChild(l);
+  });
 
   // Build technology list with counts.
   var techCounts = {};
@@ -239,8 +272,8 @@
 
   function sorter(a, b) {
     switch (sortSel.value) {
-      case "az": return a.dataset.name.localeCompare(b.dataset.name);
-      case "za": return b.dataset.name.localeCompare(a.dataset.name);
+      case "az": return (a.dataset.name || "").trim().localeCompare((b.dataset.name || "").trim(), undefined, { sensitivity: "base" });
+      case "za": return (b.dataset.name || "").trim().localeCompare((a.dataset.name || "").trim(), undefined, { sensitivity: "base" });
       case "oldest": return (a.dataset.created || "").localeCompare(b.dataset.created || "");
       default: return (b.dataset.created || "").localeCompare(a.dataset.created || "");
     }

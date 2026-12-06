@@ -95,7 +95,7 @@
           <dd>
             Ideal when you already have a design (e.g., Docker Compose, Helm Charts, Kubernetes Manifests)
             and want to bring it into Meshery. Use the "Import" option in the Designs panel to upload a file or provide a URL.
-            <a href="https://docs.meshery.io/extensions/import-export-designs#import-methods" target="_blank">Learn more about importing designs</a>
+            <a href="https://docs.meshery.io/guides/configuration-management/import-export-designs/#import-a-design" target="_blank">Learn more about importing designs</a>
           </dd>
           <dt>Publish your design to catalog:</dt>
           <dd>
@@ -145,18 +145,19 @@
   .modal {
     display: none;
     position: fixed;
+    background-color: rgba(255, 255, 255, 0.5);
     z-index: 1000;
     left: 0;
     top: 0;
     width: 100%;
     height: 100%;
     overflow: auto;
-    background-color: rgba(0,0,0,0.7);
     animation: fadeIn 0.3s;
   }
-  
+  body.dark-mode .modal{
+     background-color: rgba(0,0,0,0.7);
+  }
   .custom-modal-content {
-    background-color: #1e1e1e;
     margin: 10% auto;
     padding: 2rem;
     border-radius: 8px;
@@ -166,19 +167,26 @@
     border: 1px solid rgba(0,211,169,0.2);
     position: relative;
     animation: slideIn 0.4s;
+    background-color: #fff;
+  }
+   
+  body.dark-mode .custom-modal-content{
+      background-color: #1e1e1e;
   }
   
   .close-modal {
-    color: #aaa;
+    color: #555;
     float: right;
     font-size: 28px;
     font-weight: bold;
     cursor: pointer;
     transition: color 0.2s;
   }
-  
+  body.dark-mode .close-modal{
+    color: #aaa;
+  }
   .close-modal:hover {
-    color: #00d3a9;
+    color: var(--brand-color-primary);
   }
   
   .custom-modal-body {
@@ -186,19 +194,22 @@
   }
   
   .custom-modal-body dt {
-    color: #00d3a9;
-    font-weight: bold;
-    margin-top: 1rem;
+   color: var(--brand-color-tertiary);
+   font-weight: bold;
+   margin-top: 1rem;
+  }
+
+  body.dark-mode .custom-modal-body dt {
+   color: var(--brand-color-primary);
   }
   
   .custom-modal-body dd {
     margin-left: 0;
     margin-bottom: 1rem;
   }
-  
   .create-button {
-    background-color: #00d3a9;
-    color: #1a1a1a;
+    background-color: var(--brand-color-primary);
+    color: var(--color-on-brand) !important;
     border: none;
     padding: 0.75rem 2rem;
     border-radius: 4px;
@@ -210,15 +221,17 @@
   }
   
   .create-button:hover {
-    background-color: #00b890;
-    color: #fff;
+    background-color: var(--brand-color-secondary);
+    color:var(--color-on-brand);
   }
   
   body.modal-open {
     overflow: hidden;
   }
-  
-  .custom-modal-header, .custom-modal-body, .custom-modal-body p {
+
+  body.dark-mode .custom-modal-header,
+  body.dark-mode .custom-modal-body,
+  body.dark-mode .custom-modal-body p {
     color: #f0f0f0;
   }
   @keyframes fadeIn {

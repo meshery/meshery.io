@@ -9,7 +9,7 @@ categories:
   - milestones
 layout: post
 featured-image: /assets/images/posts/2023/2023-12-22-v07-release/meshery-v07-release-announcement.webp
-redirect_from: /blog/meshery-v07-release-announcement
+redirect_from: /blog/meshery-v07-release-announcement/
 ---
 v0.7.0 is the latest and most significant release of Meshery, the CNCF’s cloud native manager. Included in this release is GitOps-enablement, a complete GraphQL API (in addition to the REST API), completely new CLI commands, a number of new resources with an internal capabilities registry, 200+ new integrations, and much more is now generally available.
 
@@ -74,7 +74,7 @@ Learn more about [Notification Center](https://docs.meshery.io/guides/events-man
 
 Meshery's Screenshot Service captures screenshots of your infrastructure changes on every commit and visually displays the changes on your pull requests. This enables you to easily review changes and ensure that your infrastructure is deployed as expected. 
 
-Read more about [Meshery Screenshot Service](https://docs.meshery.io/extensions/snapshot).
+Read more about [Meshery Screenshot Service](https://docs.meshery.io/guides/infrastructure-management/gitops-with-meshery/#render-a-snapshot-on-pull-requests).
 
 ### Capabilities Registry and Meshery Models
 

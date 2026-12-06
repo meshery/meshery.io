@@ -9,7 +9,8 @@ categories:
   - governance
   - extensions
 featured-image: /assets/images/posts/2025/meshery-extensions-org/meshery-extensions-github-dark.png
-permalink: /blog/2025/meshery-ecosystem-expansion
+featured-image-light: /assets/images/posts/2025/meshery-extensions-org/meshery-extensions-github-light.png
+permalink: /blog/2025/meshery-ecosystem-expansion/
 ---
 Meshery's [high project velocity](/blog/sixth-highest-velocity-cncf-project) necessitates a revision in its governance and organizational structure to align with the scale of its growing complexity and community contributions. To best serve its expansive ecosystem, Meshery maintainers have opted to partition its numerous GitHub repositories into two distinct organizations: [Meshery](https://github.com/meshery) for the core platform and [Meshery Extensions](https://github.com/meshery-extensions) for [extensions](https://meshery.io/extensions).
 
@@ -107,7 +108,7 @@ The mechanics of managing two organizations involve distinct development, testin
 
 * **Comprehensive Guides**: Documentation covers core platform usage, extension development, and integration ([Meshery Docs](https://docs.meshery.io)). The Newcomers’ Guide and MeshMates program aid onboarding ([Meshery Community](https://meshery.io/community)).  
 * **Catalog and Templates**: Meshery’s catalog of design templates includes extension configurations, promoting best practices ([See Meshery Catalog](https://meshery.io/catalog)).  
-* **Community Resources**: Weekly meetings, Slack channels, and the [community handbook](https://docs.meshery.io/community/handbook) provide ongoing support.
+* **Community Resources**: Weekly meetings, Slack channels, and the [community handbook](https://layer5.io/community/handbook/) provide ongoing support.
 
 ## Reflections on Other Projects
 
