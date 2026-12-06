@@ -77,7 +77,7 @@ Come [say hello](https://meshery.io/calendar)! to our maintainers, contributors,
 
 ### Ready for a Challenge? Try a Tutorial
 
-We challenge you to dive in hands-on! How about deploying [Apache Cassandra](https://docs.meshery.io/guides/tutorials/deploy-apache-cassandra-with-statefulset) with Meshery, or exploring [Kubernetes CronJobs](https://docs.meshery.io/guides/tutorials/exploring-kubernetes-cronjobs)?
+We challenge you to dive in hands-on! How about deploying [Apache Cassandra](https://docs.layer5.io/kanvas/tutorials/kubernetes/deploy-apache-cassandra-with-statefulset/) with Meshery, or exploring [Kubernetes CronJobs](https://docs.layer5.io/kanvas/tutorials/kubernetes/exploring-kubernetes-cronjobs/)?
 
 [Check out these easy tutorials](https://docs.meshery.io/guides/tutorials) and join the growing list of Meshery enthusiasts.
 
