@@ -69,7 +69,7 @@ Find out more about the <a href="https://meshery.io/community">Meshery community
 <picture align="right">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/images/logos/slack-dark-128.png"  width="110px" align="right" style="margin-left:10px;margin-top:10px;">
   <source media="(prefers-color-scheme: light)" srcset="./assets/images/logos/slack-128.png" width="110px" align="right" style="margin-left:10px;padding-top:5px;">
-  <img alt="Shows an illustrated light mode meshery logo in light color mode and a dark mode meshery logo dark color mode." src="./assets/images/logos/slack-128.png" width="110px" align="right" style="margin-left:10px;padding-top:13px;">
+  <img alt="Join the Meshery community on Slack" src="./assets/images/logos/slack-128.png" width="110px" align="right" style="margin-left:10px;padding-top:13px;">
 </picture>
 </a>
 
@@ -82,7 +82,6 @@ Find out more about the <a href="https://meshery.io/community">Meshery community
 ✔️ <em><strong>Watch</strong></em> community <a href="https://www.youtube.com/@mesheryio?sub_confirmation=1">meeting recordings</a>.<br />
 ✔️ <em><strong>Access</strong></em> the <b>Community Drive</b>-by completing a community <a href="https://meshery.io/newcomer">Member Form</a>.<br />
 ✔️ <em><strong>Discuss</strong></em> in the <a href="https://discuss.meshery.io">Community Forum</a>.<br />
-✔️ <em><strong>RSVP</strong></em> to the <a href="https://community.cncf.io/meshery-community/">CNCF Meshery Community</a> meetings.<br />
 </p>
 <p align="center">
 <i>Not sure where to start?</i> Grab an open issue with the <a href="https://github.com/issues?q=is%3Aopen%20is%3Aissue%20archived%3Afalse%20(org%3Ameshery%20OR%20org%3Aservice-mesh-performance%20OR%20org%3Aservice-mesh-patterns%20OR%20org%3Ameshery-extensions)%20label%3A%22help%20wanted%22">help-wanted label</a>.
@@ -120,14 +119,15 @@ Before contributing, please review the [Contribution Flow](https://github.com/me
   ```bash
   $ make site
   ```
-  _Note: The Makefile prefers Docker (if available and the daemon is running) and will run Jekyll inside the official jekyll container. If Docker isn't running, the Makefile will only serve locally if required gems are already installed; otherwise it will prompt to start Docker or run `bundle install --path vendor/bundle`._
+  _Note: The Makefile prefers Docker (if available and the daemon is running) and will run Jekyll inside the official jekyll container. If Docker isn't running, the Makefile will only serve locally if required gems are already installed; otherwise it will prompt to start Docker or run `bundle config set --local path vendor/bundle && bundle install`._
 
 #### Windows Notes
 On Windows (such as when using Git Bash), `make` is not included by default and running `make site` may result in `bash: make: command not found`. Windows contributors can use either of these options:
 
 - **Option 1: Run Jekyll directly (no `make` required)**
   ```bash
-  $ bundle install --path vendor/bundle
+  $ bundle config set --local path vendor/bundle
+  $ bundle install
   $ bundle exec jekyll serve --drafts --incremental --livereload --config _config_dev.yml
   ```
 - **Option 2: Install `make` on Windows**
@@ -147,6 +147,11 @@ On Windows (such as when using Git Bash), `make` is not included by default and 
   _Note: `make lint` compares your branch against `upstream/master` (or `origin/master` if you have no `upstream` remote), so run `git fetch upstream` (or `git fetch origin`) first. ESLint checks only changed JavaScript files, and errors fail the check. Prettier checks only CSS/SCSS files under `_sass/` and `css/`: newly added files must be formatted, and errors fail the check. Existing files in those folders only show a non-blocking formatting warning (Prettier errors such as syntax errors still fail) and are never modified by `make lint-fix`._
 
   _On Windows, run `make lint` and `make lint-fix` from Git Bash or WSL, since the Makefile uses POSIX shell syntax._
+
+- Run the JavaScript unit tests (`test/`) when your change touches JavaScript; they are not executed by CI
+```bash
+  $ npm test
+```
 
 ### 5. Create a Pull Request
 
