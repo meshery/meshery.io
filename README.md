@@ -147,6 +147,11 @@ On Windows (such as when using Git Bash), `make` is not included by default and 
 
   _On Windows, run `make lint` and `make lint-fix` from Git Bash or WSL, since the Makefile uses POSIX shell syntax._
 
+- Run the JavaScript unit tests (`test/`) when your change touches JavaScript; they are not executed by CI
+```bash
+  $ npm test
+```
+
 ### 5. Create a Pull Request
 
 - After making changes, don't forget to commit with the sign-off flag (-s)
