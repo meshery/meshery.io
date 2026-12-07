@@ -398,6 +398,10 @@ div.highlight {
     background: var(--background-light);
 }
 
+.getting-started .toggle.hideDiv:not(.showDiv) {
+  display: none;
+}
+
 .showDiv {
     pointer-events: all;
     padding: 15px;
@@ -419,12 +423,12 @@ div.highlight {
     display: none;
 }
 
-#bounce {
+.bounce {
     height: 60px;
     width: 60px;
 }
 // responsive getting started section
-#bounce:hover {
+.bounce:hover {
     transition: transform 350ms;
     -ms-transform: scale(1.3) translateZ(0); /* IE 9 */
     -webkit-transform: scale(1.3) translateZ(0); /* Safari 3-8 */
@@ -538,13 +542,21 @@ div.highlight {
 }
 
 .platform-option {
-    border-radius: 10px;
-    transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  border-radius: 10px;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 }
 
-.platform-option.selected {
-    background: rgba(0, 179, 159, 0.12);
-    box-shadow: inset 0 0 0 1px rgba(0, 179, 159, 0.6);
+.platform-option[aria-expanded="true"] {
+  background: rgba(0, 179, 159, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(0, 179, 159, 0.6);
 }
 
 @media screen and (max-width: 650px) {
@@ -622,10 +634,10 @@ div.highlight {
     margin-left: -45px;
   }
   
-  /* Show the tooltip text when you mouse over the tooltip container */
-  .tooltip:hover .tooltiptext {
-    visibility: visible;
-  }
+.platform-option:focus-visible .tooltiptext,
+.tooltip:hover .tooltiptext {
+  visibility: visible;
+}
 
 @media screen and (max-width: 850px) {
     .tooltip{
