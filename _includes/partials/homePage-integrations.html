@@ -29,21 +29,45 @@
 	let allDataShown = false;
 
 
+	function hasControlOrBackslash(url) {
+		for (let i = 0; i < url.length; i += 1) {
+			const code = url.charCodeAt(i);
+			if (code <= 0x1f || code === 0x7f || code === 0x5c) return true;
+		}
+		return false;
+	}
+
 	function isSafeHref(url) {
 		if (typeof url !== "string") return false;
 		const trimmed = url.trim();
-		if (!trimmed) return false;
-		if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+		if (!trimmed || hasControlOrBackslash(trimmed)) return false;
+		if (trimmed.startsWith("/")) {
+			return !trimmed.startsWith("//");
+		}
+		if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+			const lc = trimmed.toLowerCase();
+			if (!lc.startsWith("https://") && !lc.startsWith("http://")) return false;
+			try {
+				const parsed = new URL(trimmed);
+				return parsed.protocol === "https:" || parsed.protocol === "http:";
+			} catch {
+				return false;
+			}
+		}
 		try {
-			const parsed = new URL(trimmed);
-			return parsed.protocol === "https:" || parsed.protocol === "http:";
+			return new URL(trimmed, "https://meshery.invalid/").origin === "https://meshery.invalid";
 		} catch {
 			return false;
 		}
 	}
 
 	function resolveHref(permalink) {
-		if (!isSafeHref(permalink)) return "#";
+		if (!isSafeHref(permalink)) {
+			if (typeof permalink === "string" && permalink.trim() && typeof console !== "undefined" && typeof console.warn === "function") {
+				console.warn("Blocked unsafe integration permalink:", permalink);
+			}
+			return "#";
+		}
 		const trimmed = permalink.trim();
 		return trimmed.startsWith("/") ? `${window.siteBaseUrl || ""}${trimmed}` : trimmed;
 	}
@@ -64,7 +88,15 @@
 			front.className = "card-front";
 
 			const img = document.createElement("img");
-			img.src = isSafeHref(item && item.color) ? item.color.trim() : "";
+			const color = item && item.color;
+			if (isSafeHref(color)) {
+				img.src = color.trim();
+			} else {
+				if (typeof color === "string" && color.trim() && typeof console !== "undefined" && typeof console.warn === "function") {
+					console.warn("Blocked unsafe integration icon URL:", color);
+				}
+				img.src = "";
+			}
 			img.loading = "lazy";
 			img.alt = (item && item.name) || "";
 			img.style.width = "100%";

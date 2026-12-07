@@ -19,7 +19,7 @@
       {%if pattern.filters.type == "wasm filter" %}
       <img
         class="image-class"
-        src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | uri_escape}}.png"
+        src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | append: '' | uri_escape}}.png"
         onerror="this.src='{{ '/assets/images/webassembly_logo.svg' | relative_url }}'"
         loading="lazy"
         decoding="async"
@@ -30,9 +30,9 @@
       {%else%}
       <img
         class="image-class"
-        data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | uri_escape}}-light.png"
-        data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | uri_escape}}-dark.png"
-        src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | uri_escape}}-light.png"
+        data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | append: '' | uri_escape}}-light.png"
+        data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | append: '' | uri_escape}}-dark.png"
+        src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | append: '' | uri_escape}}-light.png"
         onerror="this.src='{{site.baseurl}}/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '50%'"
         loading="lazy"
         decoding="async"
@@ -50,7 +50,7 @@
     <div class="modal-info">
       <h2 class="modal-h2">
         {% assign type_slug = pattern.type | slugify %}
-        {% assign id_encoded = pattern.patternId | uri_escape %}
+        {% assign id_encoded = pattern.patternId | append: '' | uri_escape %}
         {% if pattern.filterInfo %}
         {% assign pattern_href = '/catalog/' | append: type_slug | append: '/' | append: id_encoded | append: '.html' %}
         {% else %}

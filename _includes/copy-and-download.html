@@ -9,7 +9,7 @@
       <div class="btn-grp">
         {% if type.patternId %}
         <a class="cstore-cta-primary"
-          href="https://playground.meshery.io/extension/meshmap?mode=design&type=catalog&id={{type.patternId | uri_escape | escape}}&name={{type.name | uri_escape | escape}}"
+          href="https://playground.meshery.io/extension/meshmap?mode=design&type=catalog&id={{type.patternId | append: '' | uri_escape | escape}}&name={{type.name | append: '' | uri_escape | escape}}"
           target="_blank" rel="noopener noreferrer">
           Open in Playground
         </a>
@@ -19,8 +19,8 @@
         {% if pattern.filterInfo %}
         {% assign download_path = '/catalog/' | append: type.downloadLink %}
         {% else %}
-        {% assign encoded_id = type.patternId | uri_escape %}
-        {% assign encoded_ver = type.publishedVersion | uri_escape %}
+        {% assign encoded_id = type.patternId | append: '' | uri_escape %}
+        {% assign encoded_ver = type.publishedVersion | append: '' | uri_escape %}
         {% assign download_path = '/catalog/' | append: encoded_id | append: '/' | append: encoded_ver | append: '/design.yml' %}
         {% endif %}
         <a class="cstore-cta-secondary" id="resourceDownloadBtn" data-patternId="{{ type.patternId | escape }}"
@@ -30,12 +30,19 @@
 
         <div class="btn-tooltip-grp">
           {% capture safe_copy_url %}{% include safe-url.html url=type.URL %}{% endcapture %}
+          {% assign safe_copy_url = safe_copy_url | strip %}
+          {% if safe_copy_url != "" %}
           <a class="btn tooltip-modal" data-clipboard-target="#copy-url" data-clipboard-text="{{ safe_copy_url | escape }}"
             onmouseout="resetCopyText(this)">
             <button class="import import-brand-tertiary copy-url-btn" style="width: 7rem;">
               Copy URL
             </button>
           </a>
+          {% else %}
+          <button type="button" class="import-disabled copy-url-btn" style="width: 7rem;" disabled>
+            Copy URL
+          </button>
+          {% endif %}
         </div>
 
 

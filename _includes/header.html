@@ -48,13 +48,14 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css?family=Open+Sans"
     />
+    {%- capture esc_closing -%}<\/{%- endcapture -%}
     <script type="application/ld+json">
       {
         "@context": "http://schema.org",
         "@type": "WebSite",
-        "url": {{ site.url | jsonify }},
-        "name": {{ site.title | jsonify }},
-        "description": {{ site.description | jsonify }}
+        "url": {{ site.url | jsonify | replace: '</', esc_closing }},
+        "name": {{ site.title | jsonify | replace: '</', esc_closing }},
+        "description": {{ site.description | jsonify | replace: '</', esc_closing }}
       }
       </script>
     <link

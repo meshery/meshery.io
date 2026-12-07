@@ -28,7 +28,19 @@ function createLiquid() {
   engine.registerFilter('url_decode', (str) =>
     decodeURIComponent(String(str || '').replace(/\+/g, ' '))
   );
-  engine.registerFilter('uri_escape', (str) => encodeURIComponent(String(str ?? '')));
+  const safeUriAscii = new Set(
+    "!#$&'()*+,-./0123456789:;=?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz~".split('')
+  );
+  engine.registerFilter('uri_escape', (str) =>
+    String(str ?? '').replace(/%[0-9A-Fa-f]{2}|[^]/gu, (token) => {
+      if (token.length === 3 && token[0] === '%') return token;
+      const code = token.codePointAt(0);
+      if (code < 0x80 && safeUriAscii.has(token)) return token;
+      return Array.from(Buffer.from(token, 'utf8'), (b) => `%${b.toString(16).toUpperCase().padStart(2, '0')}`).join('');
+    })
+  );
+  engine.registerTag('seo', { parse() {}, render() { return ''; } });
+  engine.registerTag('feed_meta', { parse() {}, render() { return ''; } });
   engine.registerFilter('slugify', (str) =>
     String(str ?? '')
       .toLowerCase()
@@ -121,6 +133,13 @@ test('safe-url include allows only http(s) and single-slash relative URLs', () =
     ['  JaVaScRiPt:alert(1)', ''],
     ['data:text/html,<script>alert(1)</script>', ''],
     ['//evil.example/phish', ''],
+    ['/\tevil.example/phish', ''],
+    ['/\nevil.example/phish', ''],
+    ['/\\evil.example/phish', ''],
+    ['/path\\sub', ''],
+    ['/ok/path\x00', ''],
+    ['/ok/path\x7f', ''],
+    ['https://docs.meshery.io/\tguides', ''],
     ['', ''],
   ];
 
@@ -168,7 +187,8 @@ test('discussion includes escape XSS payloads, URI-encode links, and reset stale
     assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/);
     assert.match(html, /&lt;script&gt;alert\(91234\)&lt;\/script&gt;Topic/);
     assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
-    assert.match(html, /https:\/\/discuss\.meshery\.io\/t\/bad%20slug%3F%3Cscript%3E\/42%22%20onclick%3D%22alert\(1\)/);
+    assert.match(html, /https:\/\/discuss\.meshery\.io\/t\/bad%20slug\?%3Cscript%3E\/42%22%20onclick=%22alert\(1\)/);
+    assert.match(html, /https:\/\/discuss\.meshery\.io\/t\/orphan-topic\/99/);
 
     const orphanBlock = html.slice(html.indexOf('Safe Topic'));
     assert.doesNotMatch(orphanBlock, /onerror=alert\(1\)/);
@@ -274,7 +294,7 @@ test('individual-component and copy-and-download escape userName, type, version,
       patternId: "pat'1",
       name: 'My "Design"',
       type: 'deployment<script>',
-      userId: 'user/1',
+      userId: 'user/1"<>',
       userName: '<img src=x onerror=alert(1)>',
       publishedVersion: '1.0<svg>',
       patternInfo: 'Safe%20info',
@@ -289,29 +309,141 @@ test('individual-component and copy-and-download escape userName, type, version,
   assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/);
   assert.doesNotMatch(html, /<div class="category-tag">deployment<script><\/div>/);
   assert.doesNotMatch(html, /<div class="category-tag">1\.0<svg><\/div>/);
-  assert.doesNotMatch(html, /data-clipboard-text="javascript:alert\(1\)"/);
+  const copyTooltipMatch = html.match(/<div class="btn-tooltip-grp">([\s\S]*?)<\/div>/);
+  assert.ok(copyTooltipMatch);
+  assert.doesNotMatch(copyTooltipMatch[1], /data-clipboard-text/);
+  assert.doesNotMatch(copyTooltipMatch[1], /data-clipboard-target/);
+  assert.match(copyTooltipMatch[1], /<button[^>]*disabled[^>]*>\s*Copy URL\s*<\/button>/);
+  assert.match(html, /id="resourceDownloadBtn"[^>]*href="\/catalog\/pat(?:%27|&#39;)1\/1\.0%3Csvg%3E\/design\.yml"/);
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
-  assert.match(html, /href="\/catalog\/pat(?:%27|&#39;)1\/1\.0%3Csvg%3E\/design\.yml"/);
-  assert.match(html, /user%2F1/);
+  assert.match(html, /href="https:\/\/cloud\.meshery\.io\/user\/user\/1%22%3C%3E"/);
+
+  const copyDownloadTpl = readRepoFile('_includes', 'copy-and-download.html');
+  const safeHtml = liquid.parseAndRenderSync(copyDownloadTpl, {
+    pattern: {
+      patternId: 123,
+      name: 'Safe Design',
+      publishedVersion: '0.0.1',
+      downloadLink: '123/design.yml',
+      URL: 'https://meshery.io/catalog/123/design.yml',
+      filterInfo: false,
+    },
+    site: { baseurl: '' },
+  });
+  assert.match(safeHtml, /data-clipboard-text="https:\/\/meshery\.io\/catalog\/123\/design\.yml"/);
+  assert.doesNotMatch(safeHtml, /<button[^>]*disabled/);
 });
 
-test('header.html JSON-LD safely serializes site title and description via jsonify', () => {
-  const tpl = readRepoFile('_includes', 'header.html');
-  const jsonLdMatch = tpl.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
-  assert.ok(jsonLdMatch);
-
-  const rendered = liquid.parseAndRenderSync(jsonLdMatch[1], {
+test('header.html JSON-LD safely serializes site url, title, and description and neutralizes </script>', () => {
+  // Normalize legacy parenthesized conditions in header.html only for liquidjs,
+  // which rejects parentheses around non-range expressions while Ruby Liquid allows them.
+  const tpl = readRepoFile('_includes', 'header.html').replace(
+    "(page_title_lc contains 'lfx') or (page_title_lc contains 'google summer of code')",
+    "page_title_lc contains 'lfx' or page_title_lc contains 'google summer of code'"
+  );
+  const rendered = liquid.parseAndRenderSync(tpl, {
+    page: { title: 'Test Page', url: '/test', layout: 'default' },
     site: {
-      url: 'https://meshery.io',
-      title: 'Meshery "Cloud" <Native>',
-      description: 'Line 1 "quoted"\nLine 2',
+      baseurl: '',
+      url: 'https://meshery.io/</script>',
+      title: 'Meshery "Cloud" </script><script>alert(1)</script>',
+      description: 'Line 1 "quoted"\n</script>Line 2',
+      data: { navigation: [] },
     },
   });
 
-  const parsed = JSON.parse(rendered);
-  assert.equal(parsed.url, 'https://meshery.io');
-  assert.equal(parsed.name, 'Meshery "Cloud" <Native>');
-  assert.equal(parsed.description, 'Line 1 "quoted"\nLine 2');
+  const jsonLdMatch = rendered.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(jsonLdMatch);
+  assert.doesNotMatch(jsonLdMatch[1], /<\/script>/i);
+
+  const parsed = JSON.parse(jsonLdMatch[1]);
+  assert.equal(parsed.url, 'https://meshery.io/</script>');
+  assert.equal(parsed.name, 'Meshery "Cloud" </script><script>alert(1)</script>');
+  assert.equal(parsed.description, 'Line 1 "quoted"\n</script>Line 2');
+});
+
+test('discussion, safe-url, copy-and-download, and header JSON-LD match Jekyll 4.4.1 filter behavior', { skip: !hasJekyllGems }, () => {
+  const result = spawnSync(
+    'ruby',
+    ['-'],
+    {
+      cwd: repoRoot,
+      env: rubyEnv,
+      input: `
+        require "jekyll"
+        require "jekyll-seo-tag"
+        require "jekyll-feed"
+
+        config = Jekyll.configuration("source" => ${JSON.stringify(repoRoot)}, "quiet" => true).merge(
+          "url" => "https://meshery.io/</script>",
+          "title" => "Meshery \\"Cloud\\" </script><script>alert(1)</script>",
+          "description" => "Desc\\n</script>End"
+        )
+        site = Jekyll::Site.new(config)
+        site.reset
+
+        safe_url_tpl = File.read(File.join(${JSON.stringify(includesDir)}, "safe-url.html"), encoding: "UTF-8")
+        [
+          ["/\\tevil.example", ""],
+          ["/\\\\evil.example", ""],
+          ["/assets/logo.svg", "/assets/logo.svg"],
+          ["javascript:alert(1)", ""]
+        ].each do |input, expected|
+          rendered = site.liquid_renderer.file("safe-url.html").parse(safe_url_tpl).render!(
+            site.site_payload.merge("include" => { "url" => input }),
+            :registers => { :site => site }
+          ).strip
+          abort("safe-url mismatch for #{input.inspect}: #{rendered.inspect}") unless rendered == expected
+        end
+
+        discuss_data = {
+          "users" => [{ "id" => 1, "name" => "Author" }],
+          "topic_list" => {
+            "topics" => [
+              {
+                "id" => 8437,
+                "slug" => "meshery-topic?v=1&x=<y>",
+                "title" => "Discuss Topic",
+                "created_at" => "2026-12-01T00:00:00Z",
+                "views" => 10,
+                "posters" => [{ "user_id" => 1 }]
+              }
+            ]
+          }
+        }
+        site.data["discuss"] = { "meshery" => discuss_data }
+        ["popular-discuss-posts.html", "related-discussion.html"].each do |file|
+          path = File.join(${JSON.stringify(includesDir)}, file)
+          out = site.liquid_renderer.file(path).parse(File.read(path, encoding: "UTF-8")).render!(
+            site.site_payload.merge("include" => { "tag" => "meshery" }),
+            :registers => { :site => site }
+          )
+          abort("missing numeric topic URL in #{file}") unless out.include?("https://discuss.meshery.io/t/meshery-topic?v=1&x=%3Cy%3E/8437")
+        end
+
+        pages_col = Jekyll::Collection.new(site, "pages")
+        doc = Jekyll::Document.new(File.join(${JSON.stringify(repoRoot)}, "collections", "_pages", "extensions.html"), :site => site, :collection => pages_col)
+        doc.merge_data!({ "title" => "Extensions", "url" => "/extensions/", "layout" => "default" })
+        header_path = File.join(${JSON.stringify(includesDir)}, "header.html")
+        header_tpl = site.liquid_renderer.file(header_path).parse(File.read(header_path, encoding: "UTF-8"))
+        puts header_tpl.render!(
+          site.site_payload.merge("page" => doc.to_liquid),
+          :registers => { :site => site, :page => doc.to_liquid }
+        )
+      `,
+      encoding: 'utf8',
+    }
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const jsonLdMatches = [...result.stdout.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  const websiteBlock = jsonLdMatches.find((m) => m[1].includes('"@type": "WebSite"'));
+  assert.ok(websiteBlock, 'WebSite JSON-LD block missing from rendered header');
+  assert.doesNotMatch(websiteBlock[1], /<\/script>/i);
+  const parsed = JSON.parse(websiteBlock[1]);
+  assert.equal(parsed.url, 'https://meshery.io/</script>');
+  assert.equal(parsed.name, 'Meshery "Cloud" </script><script>alert(1)</script>');
+  assert.equal(parsed.description, 'Desc\n</script>End');
 });
 
 test('catalog-store.html escapes design type badges and strips path traversal from technology slugs', () => {
@@ -398,21 +530,53 @@ test('thumbnail-clickable.js rejects javascript/data URLs and encodes patternId'
     addEventListener() {},
     removeEventListener() {},
   };
-  const sandbox = { document: fakeDoc, URL, module: { exports: {} }, exports: {} };
+  const warnings = [];
+  const sandbox = {
+    document: fakeDoc,
+    URL,
+    console: { warn: (...args) => warnings.push(args) },
+    module: { exports: {} },
+    exports: {},
+  };
   vm.runInNewContext(thumbSource, sandbox);
 
   assert.equal(
-    sandbox.module.exports.sanitizeImageUrl('javascript:alert(1)'),
+    sandbox.module.exports.sanitizeImageUrl('   '),
     '/assets/images/patterns/service-mesh.svg'
   );
-  assert.equal(
-    sandbox.module.exports.sanitizeImageUrl('data:text/html,<script>alert(1)</script>'),
-    '/assets/images/patterns/service-mesh.svg'
-  );
+  assert.equal(warnings.length, 0);
+
+  for (const unsafeUrl of [
+    'javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    '//evil.example/icon.svg',
+    '/\tevil.example/icon.svg',
+    '/\nevil.example/icon.svg',
+    '/\\evil.example/icon.svg',
+    'https://evil.example/\ticon.svg',
+    'https:evil.example/icon.svg',
+  ]) {
+    assert.equal(
+      sandbox.module.exports.sanitizeImageUrl(unsafeUrl),
+      '/assets/images/patterns/service-mesh.svg',
+      `expected fallback for unsafe URL: ${unsafeUrl}`
+    );
+  }
+  assert.equal(warnings.length, 8);
+
   assert.equal(
     sandbox.module.exports.sanitizeImageUrl('/assets/images/logo.svg'),
     '/assets/images/logo.svg'
   );
+  assert.equal(
+    sandbox.module.exports.sanitizeImageUrl('assets/images/logo.svg'),
+    'assets/images/logo.svg'
+  );
+  assert.equal(
+    sandbox.module.exports.sanitizeImageUrl('https://meshery.io/assets/images/logo.svg'),
+    'https://meshery.io/assets/images/logo.svg'
+  );
+  assert.equal(warnings.length, 8);
 
   sandbox.module.exports.toggleFullScreenImage('../secret?x=1', 'design');
   assert.equal(created.length, 1);
@@ -430,6 +594,9 @@ test('homePage-integrations.html renders cards using DOM textContent and blocks 
     /import\s+data\s+from\s+"[^"]+";/,
     `const data = [
       { name: '<img src=x onerror=alert(91234)>', permalink: 'javascript:alert(1)', color: 'javascript:alert(2)' },
+      { name: 'CtrlBypass', permalink: '/\\tevil.example', color: '/\\\\evil.example/icon.svg' },
+      { name: 'ProtoRel', permalink: '//evil.example/page', color: 'https://evil.example/\\ticon.svg' },
+      { name: 'RelModel', permalink: 'integrations/k8s', color: 'assets/images/k8s.svg' },
       { name: 'Istio', permalink: 'https://docs.meshery.io/extensibility/integrations/istio', color: '/assets/images/istio.svg' }
     ];`
   );
@@ -451,15 +618,16 @@ test('homePage-integrations.html renders cards using DOM textContent and blocks 
     },
   };
 
+  const warnings = [];
   vm.runInNewContext(scriptBody, {
     document: fakeDoc,
     window: { siteBaseUrl: '' },
     URL,
-    console,
+    console: { warn: (...args) => warnings.push(args) },
   });
 
   const fragment = integContainer.children[0];
-  assert.equal(fragment.children.length, 2);
+  assert.equal(fragment.children.length, 5);
 
   const badCard = fragment.children[0];
   assert.equal(badCard.href, '#');
@@ -469,6 +637,19 @@ test('homePage-integrations.html renders cards using DOM textContent and blocks 
   assert.equal(badP.textContent, '<img src=x onerror=alert(91234)>');
   assert.equal(badP.children.length, 0);
 
-  const goodCard = fragment.children[1];
+  const ctrlCard = fragment.children[1];
+  assert.equal(ctrlCard.href, '#');
+  assert.equal(ctrlCard.children[0].children[0].children[0].src, '');
+
+  const protoCard = fragment.children[2];
+  assert.equal(protoCard.href, '#');
+  assert.equal(protoCard.children[0].children[0].children[0].src, '');
+
+  const relCard = fragment.children[3];
+  assert.equal(relCard.href, 'integrations/k8s');
+  assert.equal(relCard.children[0].children[0].children[0].src, 'assets/images/k8s.svg');
+
+  const goodCard = fragment.children[4];
   assert.equal(goodCard.href, 'https://docs.meshery.io/extensibility/integrations/istio');
+  assert.equal(warnings.length, 6);
 });

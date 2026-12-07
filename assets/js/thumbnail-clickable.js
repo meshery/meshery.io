@@ -1,18 +1,60 @@
 const FALLBACK_IMAGE_URL = "/assets/images/patterns/service-mesh.svg";
 
+function warnBlockedImageUrl(url) {
+  if (typeof console !== "undefined" && typeof console.warn === "function") {
+    console.warn("Blocked unsafe image URL:", url);
+  }
+}
+
+function hasControlOrBackslash(value) {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f || code === 0x5c) return true;
+  }
+  return false;
+}
+
 function sanitizeImageUrl(url) {
   if (typeof url !== "string") return FALLBACK_IMAGE_URL;
   const trimmed = url.trim();
-  if (!trimmed) return FALLBACK_IMAGE_URL;
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  if (!trimmed || hasControlOrBackslash(trimmed)) {
+    if (trimmed) warnBlockedImageUrl(trimmed);
+    return FALLBACK_IMAGE_URL;
+  }
+  if (trimmed.startsWith("/")) {
+    if (trimmed[1] === "/" || trimmed[1] === "\\") {
+      warnBlockedImageUrl(trimmed);
+      return FALLBACK_IMAGE_URL;
+    }
+    return trimmed;
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    const lc = trimmed.toLowerCase();
+    if (!lc.startsWith("https://") && !lc.startsWith("http://")) {
+      warnBlockedImageUrl(trimmed);
+      return FALLBACK_IMAGE_URL;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return trimmed;
+      }
+    } catch {
+      warnBlockedImageUrl(trimmed);
+      return FALLBACK_IMAGE_URL;
+    }
+    warnBlockedImageUrl(trimmed);
+    return FALLBACK_IMAGE_URL;
+  }
   try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+    if (new URL(trimmed, "https://meshery.invalid/").origin === "https://meshery.invalid") {
       return trimmed;
     }
   } catch {
+    warnBlockedImageUrl(trimmed);
     return FALLBACK_IMAGE_URL;
   }
+  warnBlockedImageUrl(trimmed);
   return FALLBACK_IMAGE_URL;
 }
 
