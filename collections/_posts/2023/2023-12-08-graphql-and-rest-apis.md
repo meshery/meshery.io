@@ -29,8 +29,8 @@ Incumbent upon Meshery is the necessity to balance the freedoms of these extensi
 
 <div class="callout">
 <h5>Meshery REST API Reference</h5>
-<ul><li><a href="(https://docs.meshery.io/reference/rest-apis">Meshery REST API Reference</a></li>
-<li><a href="(https://docs.meshery.io/reference/graphql-apis">Meshery GraphQL API Reference</a></li>
+<ul><li><a href="https://docs.meshery.io/reference/rest-apis">Meshery REST API Reference</a></li>
+<li><a href="https://docs.meshery.io/reference/graphql-apis">Meshery GraphQL API Reference</a></li>
 </ul>
 </div>
 
