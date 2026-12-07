@@ -1,19 +1,40 @@
+const FALLBACK_IMAGE_URL = "/assets/images/patterns/service-mesh.svg";
+
+function sanitizeImageUrl(url) {
+  if (typeof url !== "string") return FALLBACK_IMAGE_URL;
+  const trimmed = url.trim();
+  if (!trimmed) return FALLBACK_IMAGE_URL;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return trimmed;
+    }
+  } catch {
+    return FALLBACK_IMAGE_URL;
+  }
+  return FALLBACK_IMAGE_URL;
+}
+
 function toggleFullScreenImage(patternId, patternType) {
+  if (!patternId) return;
+  const idKey = encodeURIComponent(String(patternId));
   var fullScreenContainer = document.getElementById(
-    `fullScreenImageContainer${patternId}`
+    `fullScreenImageContainer${idKey}`
   );
 
   if (!fullScreenContainer) {
-    createFullScreenContainer(patternId, patternType);
+    createFullScreenContainer(patternId, patternType, idKey);
     document.body.style.overflow = "hidden";
   } else {
     fullScreenContainer.click();
   }
 }
 
-function createFullScreenContainer(patternId, patternType){
+function createFullScreenContainer(patternId, patternType, idKey){
+  var safeKey = idKey || encodeURIComponent(String(patternId || ""));
   var fullScreenContainer = document.createElement("div");
-  fullScreenContainer.id = `fullScreenImageContainer${patternId}`;
+  fullScreenContainer.id = `fullScreenImageContainer${safeKey}`;
   fullScreenContainer.style.position = "fixed";
   fullScreenContainer.style.top = "0";
   fullScreenContainer.style.left = "0";
@@ -27,27 +48,25 @@ function createFullScreenContainer(patternId, patternType){
   fullScreenContainer.style.justifyContent = "center";
 
   var fullScreenImage = document.createElement("img");
-  fullScreenImage.id = `fullScreenImage${patternId}`;
+  fullScreenImage.id = `fullScreenImage${safeKey}`;
   fullScreenImage.className = "image-class";
   fullScreenImage.alt = "Full Screen Image";
   switch(patternType) {
     case 'model':
-      fullScreenImage.src = '' + patternId // patternId is the image path
-      break;
     case 'extension':
-      fullScreenImage.src = `${patternId}`; // patternId is the image path
+      fullScreenImage.src = sanitizeImageUrl(patternId);
       break;
     default:
       fullScreenImage.src =
       "https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/" +
-      patternId +
+      encodeURIComponent(String(patternId)) +
       ".png";
       break;
   }
 
   fullScreenImage.onerror = function () {
     this.onerror = null;
-    this.src = "/assets/images/patterns/service-mesh.svg";
+    this.src = FALLBACK_IMAGE_URL;
   };
   fullScreenImage.loading = "lazy";
   fullScreenImage.decoding = "async";
@@ -74,4 +93,8 @@ function handleEscape(event) {
 
 document.addEventListener("keydown", handleEscape);
 fullScreenContainer.onclick = closeFullScreen;
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { toggleFullScreenImage, sanitizeImageUrl };
 }

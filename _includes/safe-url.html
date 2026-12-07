@@ -1,0 +1,13 @@
+{%- assign raw_url = include.url | default: "" | strip -%}
+{%- assign lc_url = raw_url | downcase -%}
+{%- assign p8 = lc_url | slice: 0, 8 -%}
+{%- assign p7 = lc_url | slice: 0, 7 -%}
+{%- assign p1 = lc_url | slice: 0, 1 -%}
+{%- assign p2 = lc_url | slice: 0, 2 -%}
+{%- if raw_url != "" -%}
+  {%- if p8 == "https://" or p7 == "http://" -%}
+    {{- raw_url -}}
+  {%- elsif p1 == "/" and p2 != "//" -%}
+    {{- raw_url -}}
+  {%- endif -%}
+{%- endif -%}

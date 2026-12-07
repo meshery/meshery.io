@@ -5,12 +5,12 @@
       <div class="chip chip-modal">
         {% if pattern.filters.type == "wasm filter" %}
         <a href="{{ site.baseurl }}/catalog/webassembly">
-          <h6 class="pattern-type">{{pattern.filters.type | upcase }}</h6>
+          <h6 class="pattern-type">{{pattern.filters.type | upcase | escape }}</h6>
         </a>
         {% else %}
         <a class="chip-modal-link" href="{{ site.baseurl }}/catalog/{{ pattern.type | slugify }}">
           {% endif %}
-          <h6 class="pattern-type">{{pattern.type | upcase }}</h6>
+          <h6 class="pattern-type">{{pattern.type | upcase | escape }}</h6>
         </a>
       </div>
       <button class="modal-close close">&times;</button>
@@ -19,22 +19,26 @@
       {%if pattern.filters.type == "wasm filter" %}
       <img
         class="image-class"
-        src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId}}.png"
+        src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | uri_escape}}.png"
         onerror="this.src='{{ '/assets/images/webassembly_logo.svg' | relative_url }}'"
         loading="lazy"
         decoding="async"
-        onclick="toggleFullScreenImage('{{ pattern.patternId }}')"
+        data-pattern-id="{{ pattern.patternId | escape }}"
+        onclick="toggleFullScreenImage(this.dataset.patternId)"
+        alt="{{ pattern.name | default: '' | escape }}"
       />
       {%else%}
       <img
         class="image-class"
-        data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId}}-light.png"
-        data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId}}-dark.png"
-        src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId}}-light.png"
+        data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | uri_escape}}-light.png"
+        data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | uri_escape}}-dark.png"
+        src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | uri_escape}}-light.png"
         onerror="this.src='{{site.baseurl}}/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '50%'"
         loading="lazy"
         decoding="async"
-        onclick="toggleFullScreenImage('{{ pattern.patternId }}')"
+        data-pattern-id="{{ pattern.patternId | escape }}"
+        onclick="toggleFullScreenImage(this.dataset.patternId)"
+        alt="{{ pattern.name | default: '' | escape }}"
       />
       {%endif%}
       <div class="related-patterns-img">
@@ -45,13 +49,16 @@
     <div class="vertical-line"></div>
     <div class="modal-info">
       <h2 class="modal-h2">
+        {% assign type_slug = pattern.type | slugify %}
+        {% assign id_encoded = pattern.patternId | uri_escape %}
         {% if pattern.filterInfo %}
-        {% assign pattern_href = '/catalog/' | append: pattern.type | append: '/' | append: pattern.patternId | append: '.html' %}
+        {% assign pattern_href = '/catalog/' | append: type_slug | append: '/' | append: id_encoded | append: '.html' %}
         {% else %}
-        {% assign pattern_href = '/catalog/' | append: pattern.type | append: '/' | append: pattern.name | slugify | append: '-' | append: pattern.patternId | append: '.html' %}
+        {% assign name_slug = pattern.name | slugify %}
+        {% assign pattern_href = '/catalog/' | append: type_slug | append: '/' | append: name_slug | append: '-' | append: id_encoded | append: '.html' %}
         {% endif %}
-        <a href="{{ pattern_href | relative_url }}" target="_blank" style="font-size: 1.5rem">
-           {{ pattern.name | upcase }}
+        <a href="{{ pattern_href | relative_url }}" target="_blank" rel="noopener noreferrer" style="font-size: 1.5rem">
+           {{ pattern.name | upcase | escape }}
             <img class="internal-link" src="{{ site.baseurl }}/assets/images/buttons/external-link_black.svg" />
         </a>
       </h2>
@@ -62,7 +69,7 @@
         {% assign patternInfoLength = pattern.patternInfo | size %} {% assign
         patternCaveatsLength = pattern.patternCaveats | size %}
         <div class="content-toggle contentdata">
-          {{pattern.patternInfo | url_decode | markdownify }}
+          {{pattern.patternInfo | url_decode | escape | markdownify }}
         </div>
         {% if patternInfoLength > 320 %}
         <span class="read-more" href="read-more.html"
@@ -73,7 +80,7 @@
       <div class="modal-section">
         <h3 class="modal-h3">Caveats and Considerations</h3>
         <div class="contentdata">
-          {{pattern.patternCaveats | url_decode | markdownify }}
+          {{pattern.patternCaveats | url_decode | escape | markdownify }}
         </div>
         {% if patternCaveatsLength > 320 %}
         <span class="read-more" href="read-more.html"
@@ -85,7 +92,7 @@
       <div class="modal-section">
         <h3 class="modal-h3">What this filter does</h3>
         <div class="content-toggle contentdata">
-          {{pattern.filterInfo | url_decode | markdownify }}
+          {{pattern.filterInfo | url_decode | escape | markdownify }}
         </div>
         <span class="read-more">...read more</span>
       </div>
@@ -93,7 +100,7 @@
         <h3 class="modal-h3">Caveats and Considerations</h3>
         {% assign filterCaveatsLength = pattern.patternCaveats | size %}
         <div class="contentdata">
-          {{pattern.filterCaveats | url_decode | markdownify }}
+          {{pattern.filterCaveats | url_decode | escape | markdownify }}
         </div>
         {% if filterCaveatsLength > 320 %}
         <span class="read-more" href="read-more.html"

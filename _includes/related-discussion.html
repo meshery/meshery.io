@@ -10,7 +10,7 @@
     }
   </style>
   
-  <h3>Recent Discussions with "{{ include.tag }}" Tag</h3>
+  <h3>Recent Discussions with "{{ include.tag | escape }}" Tag</h3>
   <ul class="posts">
     {% assign item = site.data.discuss.meshery -%}
     <!-- -->
@@ -22,15 +22,16 @@
     <!-- -->
     <li class="post">
       <span class="post-date"> {{ post.created_at | date: "%b %d" }} | </span>
-      <a href="https://discuss.meshery.io/t/{{ post.slug }}/{{ post.id }}"> {{ post.title }}</a>
+      <a href="https://discuss.meshery.io/t/{{ post.slug | uri_escape }}/{{ post.id | uri_escape }}" target="_blank" rel="noopener noreferrer"> {{ post.title | escape }}</a>
       <span id="author" class="post-author"> 
+        {% assign author = "" %}
         {%for user in users%}
-        {% if(post.posters[0].user_id == user.id)%}
+        {% if post.posters[0].user_id == user.id %}
           {%assign author = user.name%}
           {%break%}
         {%endif%}
       {%endfor%}
-      {{author}}
+      {{ author | escape }}
       </span>
     </li>
     {% endfor %}

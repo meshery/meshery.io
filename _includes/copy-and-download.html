@@ -5,12 +5,12 @@
 {% if type.URL and type.downloadLink %}
 <div id="copy-url">
   <div class="btn-class">
-    <div class="vertical-center" id="{{type.name}}">
+    <div class="vertical-center" id="{{ type.name | escape }}">
       <div class="btn-grp">
         {% if type.patternId %}
         <a class="cstore-cta-primary"
-          href="https://playground.meshery.io/extension/meshmap?mode=design&type=catalog&id={{type.patternId}}&name={{type.name | uri_escape}}"
-          target="_blank" rel="noopener">
+          href="https://playground.meshery.io/extension/meshmap?mode=design&type=catalog&id={{type.patternId | uri_escape | escape}}&name={{type.name | uri_escape | escape}}"
+          target="_blank" rel="noopener noreferrer">
           Open in Playground
         </a>
         {% endif %}
@@ -19,15 +19,18 @@
         {% if pattern.filterInfo %}
         {% assign download_path = '/catalog/' | append: type.downloadLink %}
         {% else %}
-        {% assign download_path = '/catalog/' | append: type.patternId | append: '/' | append: type.publishedVersion | append: '/design.yml' %}
+        {% assign encoded_id = type.patternId | uri_escape %}
+        {% assign encoded_ver = type.publishedVersion | uri_escape %}
+        {% assign download_path = '/catalog/' | append: encoded_id | append: '/' | append: encoded_ver | append: '/design.yml' %}
         {% endif %}
-        <a class="cstore-cta-secondary" id="resourceDownloadBtn" data-patternId="{{type.patternId}}"
-          onclick="sendCloudTelemetry()" href="{{ download_path | relative_url }}" download="{{type.name}}.yml">
+        <a class="cstore-cta-secondary" id="resourceDownloadBtn" data-patternId="{{ type.patternId | escape }}"
+          onclick="sendCloudTelemetry()" href="{{ download_path | relative_url | escape }}" download="{{ type.name | escape }}.yml">
           Download
         </a>
 
         <div class="btn-tooltip-grp">
-          <a class="btn tooltip-modal" data-clipboard-target="#copy-url" data-clipboard-text="{{type.URL}}"
+          {% capture safe_copy_url %}{% include safe-url.html url=type.URL %}{% endcapture %}
+          <a class="btn tooltip-modal" data-clipboard-target="#copy-url" data-clipboard-text="{{ safe_copy_url | escape }}"
             onmouseout="resetCopyText(this)">
             <button class="import import-brand-tertiary copy-url-btn" style="width: 7rem;">
               Copy URL
@@ -43,7 +46,7 @@
 {% else %}
 <div id="copy-url">
   <div class="btn-class">
-    <div class="vertical-center" id="{{type.name}}">
+    <div class="vertical-center" id="{{ type.name | escape }}">
       <div class="btn-grp">
         <button class="import-disabled">Download</button>
         <div class="btn-tooltip-grp">
@@ -61,8 +64,8 @@
   function sendCloudTelemetry() {
 
     const element = document.getElementById("resourceDownloadBtn")
-    const patternId = element.dataset.patternid
-    patternId && fetch(`https://cloud.meshery.io/api/content/patterns/download/${patternId}`)
+    const patternId = element && element.dataset.patternid;
+    patternId && fetch(`https://cloud.meshery.io/api/content/patterns/download/${encodeURIComponent(patternId)}`);
   }
 
 </script>
