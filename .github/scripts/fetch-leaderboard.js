@@ -6,17 +6,21 @@ const PERIODS = ['weekly', 'monthly', 'yearly', 'all'];
 const REQUEST_TIMEOUT_MS = 10000;
 const MAX_RETRIES = 2;
 const RETRY_BASE_DELAY_MS = 1000;
+const LEADERBOARD_SIZE = 50;
+// The score combines all three stats, so candidates come from each ordering.
+const ORDERS = ['likes_received', 'post_count', 'solutions'];
+const MAX_PAGES = 5;
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-async function fetchUsers(period) {
+async function fetchUsers(period, order = 'likes_received', page = 0) {
   const headers = {
     'User-Agent': 'meshery-leaderboard-bot/1.0',
     'Accept': 'application/json',
     'Accept-Encoding': 'gzip, deflate, br'
   };
 
-  const url = `${BASE_URL}?period=${period}&order=likes_received&limit=50`;
+  const url = `${BASE_URL}?period=${period}&order=${order}&page=${page}`;
 
   for (let attempt = 0; ; attempt++) {
     let response;
@@ -60,12 +64,56 @@ function computeScore(item) {
     ((item.solutions || 0) * 3);
 }
 
+function isListedUser(item) {
+  return Boolean(item && item.user && item.user.username && !item.user.username.startsWith('anon'));
+}
+
+// Collect enough users to rank the top LEADERBOARD_SIZE by score. Each
+// ordering is sorted descending, so a user not fetched yet has every stat at
+// or below the last value fetched for that ordering. Stop once the
+// LEADERBOARD_SIZE-th best score beats the best score such a user could have,
+// or once such a user could only score 0 (zero-score users are not listed).
+async function fetchCandidates(period) {
+  const byUser = new Map();
+  const floor = {};
+  const exhausted = {};
+
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const pending = ORDERS.filter(order => !exhausted[order]);
+    const results = await Promise.all(pending.map(order => fetchUsers(period, order, page)));
+
+    pending.forEach((order, i) => {
+      const items = results[i] || [];
+      if (items.length === 0) {
+        exhausted[order] = true;
+        floor[order] = 0;
+        return;
+      }
+      for (const item of items) {
+        if (isListedUser(item) && !byUser.has(item.user.username)) {
+          byUser.set(item.user.username, item);
+        }
+      }
+      floor[order] = items[items.length - 1][order] || 0;
+    });
+
+    if (ORDERS.every(order => exhausted[order])) break;
+
+    const unseenMax = computeScore(floor);
+    if (unseenMax === 0) break;
+    const scores = [...byUser.values()].map(computeScore).sort((a, b) => b - a);
+    if (scores.length >= LEADERBOARD_SIZE && scores[LEADERBOARD_SIZE - 1] > unseenMax) break;
+  }
+
+  return [...byUser.values()];
+}
+
 function buildLeaderboard(items) {
   if (!items) return [];
 
   const leaderboard = [];
   for (const item of items) {
-    if (!item || !item.user || !item.user.username || item.user.username.startsWith('anon')) {
+    if (!isListedUser(item) || computeScore(item) === 0) {
       continue;
     }
     leaderboard.push({
@@ -85,6 +133,7 @@ function buildLeaderboard(items) {
     return a.username.localeCompare(b.username);
   });
 
+  leaderboard.length = Math.min(leaderboard.length, LEADERBOARD_SIZE);
   for (let i = 0; i < leaderboard.length; i++) {
     leaderboard[i].rank = i + 1;
   }
@@ -95,7 +144,7 @@ function buildLeaderboard(items) {
 async function buildAllPeriods() {
   const entries = await Promise.all(
     PERIODS.map(async (period) => {
-      const items = await fetchUsers(period).catch((err) => {
+      const items = await fetchCandidates(period).catch((err) => {
         throw new Error(`leaderboard fetch failed for period=${period}: ${err.message}`);
       });
       return [period, buildLeaderboard(items)];
@@ -143,4 +192,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { fetchUsers };
+module.exports = { fetchUsers, fetchCandidates, buildLeaderboard };
