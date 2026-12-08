@@ -24,13 +24,13 @@
 <meta property="og:site_name" content="Meshery" />
 <meta property="og:image" content="https://meshery.io/assets/images/logos/service-mesh-pattern.svg" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-12-08T04:35:12+00:00" />
-<meta property="article:modified_time" content="2026-12-08T04:35:12+00:00" />
+<meta property="article:published_time" content="2026-12-08T08:00:11+00:00" />
+<meta property="article:modified_time" content="2026-12-08T08:00:11+00:00" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://meshery.io/assets/images/logos/service-mesh-pattern.svg" />
 <meta name="twitter:title" content="Rajendhar Kubernetes Deployment Design" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-08T04:35:12+00:00","datePublished":"2026-12-08T04:35:12+00:00","description":"A simple Kubernetes Deployment design that demonstrates how to run an NGINX web server using a declarative configuration in Meshery Kanvas. The design creates two replicas of the NGINX container using the nginx:1.27 image in the playground-sandbox namespace. This design is intended as a beginner-friendly reference for understanding Kubernetes Deployments, container image configuration, replica management, and namespace selection. It was validated successfully using Meshery Playground’s Dryrun feature.","headline":"Rajendhar Kubernetes Deployment Design","image":"https://meshery.io/assets/images/logos/service-mesh-pattern.svg","mainEntityOfPage":{"@type":"WebPage","@id":"https://meshery.io/catalog/deployment/rajendhar-kubernetes-deployment-design-392157ae-bc6e-4c24-afc9-5afcc3a42914.html"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/catalog/deployment/rajendhar-kubernetes-deployment-design-392157ae-bc6e-4c24-afc9-5afcc3a42914.html"}</script>
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-08T08:00:11+00:00","datePublished":"2026-12-08T08:00:11+00:00","description":"A simple Kubernetes Deployment design that demonstrates how to run an NGINX web server using a declarative configuration in Meshery Kanvas. The design creates two replicas of the NGINX container using the nginx:1.27 image in the playground-sandbox namespace. This design is intended as a beginner-friendly reference for understanding Kubernetes Deployments, container image configuration, replica management, and namespace selection. It was validated successfully using Meshery Playground’s Dryrun feature.","headline":"Rajendhar Kubernetes Deployment Design","image":"https://meshery.io/assets/images/logos/service-mesh-pattern.svg","mainEntityOfPage":{"@type":"WebPage","@id":"https://meshery.io/catalog/deployment/rajendhar-kubernetes-deployment-design-392157ae-bc6e-4c24-afc9-5afcc3a42914.html"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/catalog/deployment/rajendhar-kubernetes-deployment-design-392157ae-bc6e-4c24-afc9-5afcc3a42914.html"}</script>
 <!-- End Jekyll SEO tag -->
  <link type="application/atom+xml" rel="alternate" href="https://meshery.io/feed.xml" title="Meshery" /> 
     <link rel="stylesheet" href="/css/stellarnav.css" />
@@ -66,8 +66,7 @@
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css?family=Open+Sans"
-    />
-    <script type="application/ld+json">
+    /><script type="application/ld+json">
       {
         "@context": "http://schema.org",
         "@type": "WebSite",
@@ -637,7 +636,7 @@ This design is intended as a beginner-friendly reference for understanding Kuber
     <h4 class="design-snapshot">Design Snapshot</h4>
     <img class="pattern-snapshot"
       src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/392157ae-bc6e-4c24-afc9-5afcc3a42914-light.png"
-      onerror="this.src='/assets/images/logos/service-mesh-pattern.svg'" loading="lazy" decoding="async" onclick="toggleFullScreenImage('392157ae-bc6e-4c24-afc9-5afcc3a42914-light')"
+      onerror="this.src='/assets/images/logos/service-mesh-pattern.svg'" loading="lazy" decoding="async" data-pattern-id="392157ae-bc6e-4c24-afc9-5afcc3a42914-light" onclick="toggleFullScreenImage(this.dataset.patternId)"
       alt="Rajendhar Kubernetes Deployment Design design snapshot"/>
 
     <h3>Caveats and Consideration:</h3>
@@ -673,7 +672,7 @@ This design is intended as a beginner-friendly reference for understanding Kuber
         
         <a class="cstore-cta-primary"
           href="https://playground.meshery.io/extension/meshmap?mode=design&type=catalog&id=392157ae-bc6e-4c24-afc9-5afcc3a42914&name=Rajendhar%20Kubernetes%20Deployment%20Design"
-          target="_blank" rel="noopener">
+          target="_blank" rel="noopener noreferrer">
           Open in Playground
         </a>
         
@@ -686,12 +685,16 @@ This design is intended as a beginner-friendly reference for understanding Kuber
         </a>
 
         <div class="btn-tooltip-grp">
+          
+          
+          
           <a class="btn tooltip-modal" data-clipboard-target="#copy-url" data-clipboard-text="https://raw.githubusercontent.com/meshery/meshery.io/master/catalog/392157ae-bc6e-4c24-afc9-5afcc3a42914/0.0.17/design.yml"
             onmouseout="resetCopyText(this)">
             <button class="import import-brand-tertiary copy-url-btn" style="width: 7rem;">
               Copy URL
             </button>
           </a>
+          
         </div>
 
 
@@ -707,8 +710,8 @@ This design is intended as a beginner-friendly reference for understanding Kuber
   function sendCloudTelemetry() {
 
     const element = document.getElementById("resourceDownloadBtn")
-    const patternId = element.dataset.patternid
-    patternId && fetch(`https://cloud.meshery.io/api/content/patterns/download/${patternId}`)
+    const patternId = element && element.dataset.patternid;
+    patternId && fetch(`https://cloud.meshery.io/api/content/patterns/download/${encodeURIComponent(patternId)}`);
   }
 
 </script>
