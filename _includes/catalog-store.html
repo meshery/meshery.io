@@ -67,9 +67,9 @@
           <a class="cstore-card-link" href="{{ d.url | relative_url }}" ontouchstart="">
             <div class="cstore-thumb">
               <img alt="Snapshot of the {{ clean_name | escape }} design" loading="lazy" decoding="async"
-                src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{ d.patternId }}-light.png"
+                src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{ d.patternId | append: '' | uri_escape }}-light.png"
                 onerror="this.onerror=null;this.src='{{ '/assets/images/brand/meshery-logo.svg' | relative_url }}';this.parentNode.classList.add('cstore-thumb-fallback')">
-              <span class="cstore-badge">{{ d.type | replace: "-", " " }}</span>
+              <span class="cstore-badge">{{ d.type | replace: "-", " " | escape }}</span>
             </div>
             <div class="cstore-body">
               <h3 class="cstore-name">{{ clean_name | escape }}</h3>
@@ -222,10 +222,10 @@
     l.className = "cstore-check";
     var i = document.createElement("input");
     i.type = "checkbox"; i.name = "technology"; i.value = t;
-    var slug = t.replace(/\s+/g, "-");
+    var slug = t.replace(/\s+/g, "-").replace(/[^a-z0-9-]/gi, "");
     var img = document.createElement("img");
     img.className = "cstore-tech-icon"; img.alt = ""; img.loading = "lazy";
-    var iconPath = techIconOverrides[slug] !== undefined ? techIconOverrides[slug] : slug + "/icons/color/" + slug + "-color.svg";
+    var iconPath = !slug ? "" : (techIconOverrides[slug] !== undefined ? techIconOverrides[slug] : slug + "/icons/color/" + slug + "-color.svg");
     if (iconPath) img.src = "{{ '/assets/images/integration/' | relative_url }}" + iconPath;
     else img.style.visibility = "hidden";
     img.onerror = function () { this.style.visibility = "hidden"; };
