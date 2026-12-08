@@ -23,6 +23,7 @@ const {
   showMoreResults,
   syncQueryToUrl,
   executeSearch,
+  handleSearchInput,
 } = require('../js/blog-search.js');
 
 test('escapeHTML turns HTML special chars into entities', () => {
@@ -350,7 +351,7 @@ test('clearSearch smoothly resets DOM elements without reloading the page', () =
       return null;
     },
     querySelector(sel) {
-      if (sel === '.blog-posts') return blogPostsEl;
+      if (sel === '.blog-posts:not(.search-results-list)') return blogPostsEl;
       if (sel === '.pagination') return paginationEl;
       return null;
     },
@@ -570,7 +571,7 @@ test('renderResults shows first page and functional Show More button for >20 res
       return null;
     },
     querySelector(sel) {
-      if (sel === '.blog-posts') return mockBlogPosts;
+      if (sel === '.blog-posts:not(.search-results-list)') return mockBlogPosts;
       return null;
     },
     createElement(tag) {
@@ -638,3 +639,107 @@ test('syncQueryToUrl sets and clears the URL query parameter ?q=', () => {
 });
 
 
+
+function mockSearchPage(inputValue) {
+  const els = {
+    input: { value: inputValue, focusCalls: 0, focus() { this.focusCalls++; } },
+    clearBtn: { style: { display: 'block' } },
+    results: { innerHTML: '<ul><li>old result</li></ul>', style: { display: 'block' } },
+    summary: { innerHTML: 'Found 2 results for "kubernetes"', style: { display: 'flex' } },
+    posts: { style: { display: 'none' } },
+    pagination: { style: { display: 'none' } },
+  };
+  global.document = {
+    getElementById(id) {
+      return {
+        'blog-search-input': els.input,
+        'clear-search-btn': els.clearBtn,
+        'search-results': els.results,
+        'search-summary': els.summary,
+      }[id] || null;
+    },
+    querySelector(sel) {
+      if (sel === '.blog-posts:not(.search-results-list)') return els.posts;
+      if (sel === '.pagination') return els.pagination;
+      return null;
+    },
+  };
+  const urls = [];
+  global.window = {
+    location: { href: 'https://meshery.io/blog/?q=kubernetes', origin: 'https://meshery.io' },
+    history: { replaceState(state, title, url) { urls.push(url); } },
+  };
+  return { els, urls };
+}
+
+function restoreGlobals() {
+  delete global.document;
+  delete global.window;
+  delete global.fetch;
+}
+
+test('shortening the query to one character drops stale results but keeps the input', async () => {
+  const { els, urls } = mockSearchPage('k');
+  try {
+    handleSearchInput({ target: els.input });
+    await new Promise(resolve => setTimeout(resolve, 350));
+
+    assert.equal(els.input.value, 'k');
+    assert.equal(els.input.focusCalls, 0);
+    assert.equal(els.clearBtn.style.display, 'block');
+    assert.equal(els.results.style.display, 'none');
+    assert.equal(els.results.innerHTML, '');
+    assert.equal(els.summary.style.display, 'none');
+    assert.equal(els.posts.style.display, '');
+    assert.equal(els.pagination.style.display, '');
+    assert.equal(urls.at(-1), 'https://meshery.io/blog/');
+  } finally {
+    restoreGlobals();
+  }
+});
+
+test('a search that resolves after the query was shortened does not wipe the input', async () => {
+  const { els, urls } = mockSearchPage('k');
+  global.fetch = async () => Response.json([
+    { title: 'Kubernetes tips', url: '/blog/k8s/', date: '2026-01-01', categories: [], excerpt: 'kubernetes' },
+  ]);
+  try {
+    await executeSearch('kubernetes');
+
+    assert.equal(els.input.value, 'k');
+    assert.equal(els.input.focusCalls, 0);
+    assert.equal(els.results.style.display, 'none');
+    assert.equal(els.posts.style.display, '');
+    assert.equal(urls.at(-1), 'https://meshery.io/blog/');
+  } finally {
+    restoreGlobals();
+  }
+});
+
+test('clearing a search shows the original post list again', () => {
+  // Mirrors blog/index.html: the rendered results list (also .blog-posts)
+  // comes before the original post list in document order.
+  const resultsList = { classes: ['blog-posts', 'search-results-list'], style: { display: '' } };
+  const postsList = { classes: ['blog-posts'], style: { display: 'none' } };
+  const ordered = [resultsList, postsList];
+  const els = {
+    'blog-search-input': { value: 'kubernetes', focus() {} },
+    'clear-search-btn': { style: { display: 'block' } },
+    'search-results': { innerHTML: '<ul class="blog-posts search-results-list"></ul>', style: { display: 'block' } },
+    'search-summary': { innerHTML: 'Found 2', style: { display: 'flex' } },
+  };
+  global.document = {
+    getElementById: id => els[id] || null,
+    querySelector(sel) {
+      const m = sel.match(/^\.([\w-]+)(?::not\(\.([\w-]+)\))?$/);
+      if (!m) return null;
+      return ordered.find(el => el.classes.includes(m[1]) && !(m[2] && el.classes.includes(m[2]))) || null;
+    },
+  };
+  try {
+    clearSearch();
+    assert.equal(postsList.style.display, '');
+  } finally {
+    delete global.document;
+  }
+});

@@ -396,6 +396,13 @@ function performClientSearch(query, data = searchData) {
   return scoredPosts;
 }
 
+// The page's original post list. Search results are rendered into a list that
+// also has the blog-posts class, and it comes first in the page, so a plain
+// '.blog-posts' selector would return the results list while it is shown.
+function getPostsList() {
+  return document.querySelector('.blog-posts:not(.search-results-list)');
+}
+
 // Escape special regex characters
 function escapeRegex(string) {
   return String(string ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -494,7 +501,7 @@ function renderResultItem(result, query) {
 // Render search results with functional "Show More" pagination
 function renderResults(results, query) {
   const resultsContainer = document.getElementById('search-results');
-  const blogPosts = document.querySelector('.blog-posts');
+  const blogPosts = getPostsList();
   const searchSummary = document.getElementById('search-summary');
   const pagination = document.querySelector('.pagination');
 
@@ -631,12 +638,9 @@ function syncQueryToUrl(query) {
   }
 }
 
-// Clear search and show original posts without page reload
-function clearSearch() {
-  // Cancel pending debounce and invalidate in-flight searches
-  if (handleSearchInput && typeof handleSearchInput.cancel === 'function') {
-    handleSearchInput.cancel();
-  }
+// Hide search results and show the original posts, invalidating in-flight
+// searches. The input is left as typed unless clearInput is set.
+function resetSearchView({ clearInput = false } = {}) {
   currentSearchVersion++;
 
   currentSearchResults = [];
@@ -651,16 +655,17 @@ function clearSearch() {
   const searchInput = document.getElementById('blog-search-input');
   const clearButton = document.getElementById('clear-search-btn');
   const resultsContainer = document.getElementById('search-results');
-  const blogPosts = document.querySelector('.blog-posts');
+  const blogPosts = getPostsList();
   const searchSummary = document.getElementById('search-summary');
   const pagination = document.querySelector('.pagination');
 
-  if (searchInput && searchInput.value !== '') {
-    searchInput.value = '';
-  }
-
-  if (clearButton) {
-    clearButton.style.display = 'none';
+  if (clearInput) {
+    if (searchInput && searchInput.value !== '') {
+      searchInput.value = '';
+    }
+    if (clearButton) {
+      clearButton.style.display = 'none';
+    }
   }
 
   if (searchSummary) {
@@ -682,8 +687,19 @@ function clearSearch() {
   }
 
   syncQueryToUrl('');
+}
+
+// Clear search and show original posts without page reload
+function clearSearch() {
+  // Cancel pending debounce; resetSearchView invalidates in-flight searches
+  if (handleSearchInput && typeof handleSearchInput.cancel === 'function') {
+    handleSearchInput.cancel();
+  }
+
+  resetSearchView({ clearInput: true });
 
   // Return focus to the search input after clearing
+  const searchInput = typeof document !== 'undefined' ? document.getElementById('blog-search-input') : null;
   if (searchInput && typeof searchInput.focus === 'function') {
     searchInput.focus();
   }
@@ -718,7 +734,7 @@ async function executeSearch(query) {
   try {
     const searchVersion = ++currentSearchVersion;
     const searchSummary = document.getElementById('search-summary');
-    const blogPosts = document.querySelector('.blog-posts');
+    const blogPosts = getPostsList();
     const pagination = document.querySelector('.pagination');
 
     // Display loading state while search data is being fetched
@@ -755,7 +771,8 @@ async function executeSearch(query) {
     const searchInput = document.getElementById('blog-search-input');
     const currentQuery = (searchInput ? searchInput.value : query).trim();
     if (currentQuery.length < 2) {
-      clearSearch();
+      // The user shortened the query while the index loaded; keep what they typed.
+      resetSearchView();
       return;
     }
 
@@ -789,7 +806,8 @@ handleSearchInput = debounce(function(event) {
   }
 
   if (query.length < 2) {
-    // Don't search for single characters
+    // Don't search for single characters, but drop results for the old query
+    resetSearchView();
     return;
   }
 
@@ -905,6 +923,8 @@ if (typeof module !== 'undefined' && module.exports) {
     scorePost,
     performClientSearch,
     clearSearch,
+    resetSearchView,
+    handleSearchInput,
     debounce,
     ensureSearchDataLoaded,
     renderResults,
