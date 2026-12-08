@@ -923,7 +923,6 @@ if (typeof module !== 'undefined' && module.exports) {
     scorePost,
     performClientSearch,
     clearSearch,
-    resetSearchView,
     handleSearchInput,
     debounce,
     ensureSearchDataLoaded,
