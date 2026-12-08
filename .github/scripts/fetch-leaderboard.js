@@ -9,6 +9,9 @@ const RETRY_BASE_DELAY_MS = 1000;
 const LEADERBOARD_SIZE = 50;
 // The score combines all three stats, so candidates come from each ordering.
 const ORDERS = ['likes_received', 'post_count', 'solutions'];
+// 50 is the largest page size the directory endpoint accepts, so the page
+// cap covers the top 250 users in each ordering.
+const PAGE_SIZE = 50;
 const MAX_PAGES = 5;
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -20,7 +23,7 @@ async function fetchUsers(period, order = 'likes_received', page = 0) {
     'Accept-Encoding': 'gzip, deflate, br'
   };
 
-  const url = `${BASE_URL}?period=${period}&order=${order}&page=${page}`;
+  const url = `${BASE_URL}?period=${period}&order=${order}&limit=${PAGE_SIZE}&page=${page}`;
 
   for (let attempt = 0; ; attempt++) {
     let response;
@@ -73,10 +76,11 @@ function isListedUser(item) {
 // or below the last value fetched for that ordering. Stop once the
 // LEADERBOARD_SIZE-th best score beats the best score such a user could have,
 // or once such a user could only score 0 (zero-score users are not listed).
-async function fetchCandidates(period) {
+async function fetchCandidates(period, size = LEADERBOARD_SIZE) {
   const byUser = new Map();
   const floor = {};
   const exhausted = {};
+  let unseenMax = 0;
 
   for (let page = 0; page < MAX_PAGES; page++) {
     const pending = ORDERS.filter(order => !exhausted[order]);
@@ -97,14 +101,20 @@ async function fetchCandidates(period) {
       floor[order] = items[items.length - 1][order] || 0;
     });
 
-    if (ORDERS.every(order => exhausted[order])) break;
+    if (ORDERS.every(order => exhausted[order])) return [...byUser.values()];
 
-    const unseenMax = computeScore(floor);
-    if (unseenMax === 0) break;
+    unseenMax = computeScore(floor);
+    if (unseenMax === 0) return [...byUser.values()];
     const scores = [...byUser.values()].map(computeScore).sort((a, b) => b - a);
-    if (scores.length >= LEADERBOARD_SIZE && scores[LEADERBOARD_SIZE - 1] > unseenMax) break;
+    if (scores.length >= size && scores[size - 1] > unseenMax) return [...byUser.values()];
   }
 
+  // Publishing a capped scan still beats failing, which would keep the
+  // previous board, but say so in the workflow log.
+  console.warn(
+    `Leaderboard for period=${period} may be incomplete: stopped after ${MAX_PAGES} pages ` +
+    `per ordering while unfetched users could still score up to ${unseenMax}`
+  );
   return [...byUser.values()];
 }
 

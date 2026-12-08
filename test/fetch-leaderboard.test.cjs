@@ -72,7 +72,7 @@ function mockDirectory(users, pageSize = 2) {
     const params = new URL(url).searchParams;
     const order = params.get('order');
     const page = Number(params.get('page'));
-    calls.push({ order, page });
+    calls.push({ order, page, limit: params.get('limit') });
     const sorted = [...users].sort((a, b) => b[order] - a[order]);
     return Response.json({ directory_items: sorted.slice(page * pageSize, (page + 1) * pageSize) });
   };
@@ -119,4 +119,39 @@ test('buildLeaderboard drops zero-score and anonymous users and keeps the top 50
   assert.equal(board[0].username, 'member59');
   assert.equal(board.at(-1).rank, 50);
   assert.ok(!board.some(u => u.username === 'idle' || u.username === 'anon42'));
+});
+
+test('fetchCandidates requests explicit 50-user pages', async () => {
+  const { fetchCandidates } = require('../.github/scripts/fetch-leaderboard.js');
+  mockDirectory([user('a', 1, 0, 0)]);
+
+  await fetchCandidates('weekly');
+
+  assert.ok(calls.length > 0);
+  assert.ok(calls.every(call => call.limit === '50'), JSON.stringify(calls));
+});
+
+test('fetchCandidates keeps paging when the cutoff score ties the unseen bound', async () => {
+  const { fetchCandidates, buildLeaderboard } = require('../.github/scripts/fetch-leaderboard.js');
+  // zzz leads every ordering, so after page 0 the unseen bound equals its
+  // score. aaa ties it and wins the username tiebreak, so it must be fetched.
+  mockDirectory([user('zzz', 1, 1, 1), user('aaa', 1, 1, 1), user('low', 0, 0, 0)], 1);
+
+  const candidates = await fetchCandidates('weekly', 1);
+
+  assert.ok(calls.some(call => call.page === 1), JSON.stringify(calls));
+  assert.equal(buildLeaderboard(candidates)[0].username, 'aaa');
+});
+
+test('fetchCandidates warns when the page cap stops paging', async (t) => {
+  const { fetchCandidates } = require('../.github/scripts/fetch-leaderboard.js');
+  const warn = t.mock.method(console, 'warn', () => {});
+  const tied = Array.from({ length: 20 }, (_, i) => user(`tied${i}`, 1, 1, 1));
+  mockDirectory(tied, 1);
+
+  await fetchCandidates('weekly', 1);
+
+  assert.equal(Math.max(...calls.map(call => call.page)), 4);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(warn.mock.calls[0].arguments[0], /period=weekly may be incomplete: stopped after 5 pages .* up to 6/);
 });
