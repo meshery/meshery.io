@@ -672,6 +672,14 @@ function mockSearchPage(inputValue) {
   return { els, urls };
 }
 
+async function waitFor(condition, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error(`condition not met within ${timeoutMs}ms`);
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+}
+
 function restoreGlobals() {
   delete global.document;
   delete global.window;
@@ -682,7 +690,7 @@ test('shortening the query to one character drops stale results but keeps the in
   const { els, urls } = mockSearchPage('k');
   try {
     handleSearchInput({ target: els.input });
-    await new Promise(resolve => setTimeout(resolve, 350));
+    await waitFor(() => els.results.style.display === 'none');
 
     assert.equal(els.input.value, 'k');
     assert.equal(els.input.focusCalls, 0);
@@ -740,6 +748,6 @@ test('clearing a search shows the original post list again', () => {
     clearSearch();
     assert.equal(postsList.style.display, '');
   } finally {
-    delete global.document;
+    restoreGlobals();
   }
 });
