@@ -43,6 +43,8 @@ function createEnvironment({ initialStorage = {}, prefersLight = false, storageT
     onclick: null,
     dataset: { logoForDark: '/moon.png', logoForLight: '/sun.png' },
     src: '/moon.png',
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = String(value); },
   };
   const brandLogo = {
     dataset: { logoForDark: '/logo-dark.png', logoForLight: '/logo-light.png' },
@@ -195,7 +197,24 @@ test('manual toggle persists mode, updates logos immediately, and emits themeCha
   assert.equal(env.storage.mode, 'light-mode');
   assert.equal(env.brandLogo.src, '/logo-light.png');
   assert.equal(env.toggleBtn.src, '/sun.png');
+  assert.equal(env.toggleBtn.attributes['aria-pressed'], 'false');
   assert.equal(env.emittedEvents.at(-1).detail.value, 'light-mode');
+
+  env.toggleBtn.onclick();
+  assert.equal(env.toggleBtn.attributes['aria-pressed'], 'true');
+});
+
+test('theme toggle has an accessible name and reports dark mode as pressed', () => {
+  const button = headerHtml.match(/<button[^>]*id="mode-toggle-btn"[^>]*>([\s\S]*?)<\/button>/);
+  assert.ok(button, 'mode toggle button not found');
+  assert.match(button[0], /type="button"/);
+  assert.match(button[0], /aria-label="Dark mode"/);
+  assert.match(button[0], /aria-pressed="true"/);
+  assert.match(button[1], /alt=""/);
+
+  const env = createEnvironment({ initialStorage: { mode: 'light-mode' } });
+  env.triggerDomReady();
+  assert.equal(env.toggleBtn.attributes['aria-pressed'], 'false');
 });
 
 test('follows live system theme changes only when no explicit mode is saved', () => {
