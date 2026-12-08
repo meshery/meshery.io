@@ -212,9 +212,14 @@ test('theme toggle has an accessible name and reports dark mode as pressed', () 
   assert.match(button[0], /aria-pressed="true"/);
   assert.match(button[1], /alt=""/);
 
-  const env = createEnvironment({ initialStorage: { mode: 'light-mode' } });
-  env.triggerDomReady();
-  assert.equal(env.toggleBtn.attributes['aria-pressed'], 'false');
+  const savedLight = createEnvironment({ initialStorage: { mode: 'light-mode' } });
+  savedLight.triggerDomReady();
+  assert.equal(savedLight.toggleBtn.attributes['aria-pressed'], 'false');
+
+  const systemLight = createEnvironment({ prefersLight: true });
+  systemLight.triggerDomReady();
+  assert.equal(systemLight.toggleBtn.attributes['aria-pressed'], 'false');
+  assert.deepEqual(systemLight.storageWrites, []);
 });
 
 test('follows live system theme changes only when no explicit mode is saved', () => {
