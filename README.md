@@ -16,7 +16,7 @@
 
 [![Docker Pulls](https://img.shields.io/docker/pulls/meshery/meshery.svg)](https://hub.docker.com/r/meshery/meshery)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/meshery/meshery.io/jekyll.yml?branch=master)](https://github.com/meshery/meshery.io/actions)
-[![GitHub](https://img.shields.io/github/license/meshery/meshery.svg)](LICENSE)
+[![GitHub](https://img.shields.io/github/license/meshery/meshery.io.svg)](LICENSE)
 [![GitHub issues by-label](https://img.shields.io/github/issues/meshery/meshery/help%20wanted.svg)](https://github.com/issues?q=is%3Aopen%20is%3Aissue%20archived%3Afalse%20(org%3Ameshery%20OR%20org%3Aservice-mesh-performance%20OR%20org%3Aservice-mesh-patterns%20OR%20org%3Ameshery-extensions)%20label%3A%22help%20wanted%22)
 [![Website](https://img.shields.io/website?url=https:%2F%2Fmeshery.io)](https://meshery.io/)
 [![Twitter Follow](https://img.shields.io/twitter/follow/mesheryio)](https://twitter.com/intent/follow?screen_name=mesheryio)
@@ -168,9 +168,9 @@ On Windows (such as when using Git Bash), `make` is not included by default and 
 ### Stargazers
 
 <p align="center">
-  <i>If you like Meshery, please <a href="../../stargazers">★</a> star this repository to show your support! 🤩</i>
+  <i>If you like Meshery, please <a href="https://github.com/meshery/meshery.io/stargazers">★</a> star this repository to show your support! 🤩</i>
  <br />
-<a href="../../stargazers">
+<a href="https://github.com/meshery/meshery.io/stargazers">
  <img align="center" src="https://star-history.dera.page/svg?repos=meshery/meshery.io&type=Date" />
 </a></p>
 
