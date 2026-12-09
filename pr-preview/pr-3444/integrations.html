@@ -979,10 +979,15 @@
     });
 
     window.addEventListener("pointermove", (e) => {
+      if (!tilePress || tilePress.pointerId !== e.pointerId) return;
+      // The browser can merge several moves into one event, so check every
+      // merged sample, not just the last one.
+      const samples = e.getCoalescedEvents?.() ?? [];
+      const points = samples.length > 0 ? samples : [e];
       if (
-        tilePress &&
-        tilePress.pointerId === e.pointerId &&
-        Math.hypot(e.clientX - tilePress.x, e.clientY - tilePress.y) > TAP_SLOP_PX
+        points.some(
+          (p) => Math.hypot(p.clientX - tilePress.x, p.clientY - tilePress.y) > TAP_SLOP_PX
+        )
       ) {
         tilePress = null;
       }
