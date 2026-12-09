@@ -280,7 +280,7 @@ permalink: /integrations
       element.className = "element";
       element.style.cursor = "pointer";
 
-      element.onpointerdown = () => window.open(table[i].permalink, "_self");
+      element.dataset.permalink = table[i].permalink || "";
 
       const symbol = document.createElement("div");
       symbol.className = "symbol";
@@ -289,7 +289,7 @@ permalink: /integrations
       symbol.innerHTML =
         '<img src="' +
         iconPath +
-        '" style="height: 100%; width: 100%;" />';
+        '" style="height: 100%; width: 100%;" draggable="false" />';
       symbol.style.height = "70px";
       element.appendChild(symbol);
 
@@ -375,14 +375,36 @@ permalink: /integrations
 
     const activePointers = new Set();
     const container = document.getElementById("container");
+
+    // A tile opens its page when it is tapped, not when a drag that rotates
+    // the view starts on it. TrackballControls captures the pointer, so the
+    // tile never gets a click event; compare the press and release instead.
+    const TAP_SLOP_PX = 6;
+    let tilePress = null;
+
     container.addEventListener("pointerdown", (e) => {
       activePointers.add(e.pointerId);
       isInteracting = true;
+      const tile = e.button === 0 && e.target.closest(".element");
+      tilePress =
+        tile && activePointers.size === 1
+          ? { pointerId: e.pointerId, x: e.clientX, y: e.clientY, url: tile.dataset.permalink }
+          : null;
       startAnimation();
     });
 
     window.addEventListener("pointerup", (e) => {
       activePointers.delete(e.pointerId);
+      const press = tilePress;
+      tilePress = null;
+      if (
+        press &&
+        press.url &&
+        press.pointerId === e.pointerId &&
+        Math.hypot(e.clientX - press.x, e.clientY - press.y) <= TAP_SLOP_PX
+      ) {
+        window.location.assign(press.url);
+      }
       if (activePointers.size === 0) {
         isInteracting = false;
         startAnimation();
@@ -391,6 +413,7 @@ permalink: /integrations
 
     window.addEventListener("pointercancel", (e) => {
       activePointers.delete(e.pointerId);
+      tilePress = null;
       if (activePointers.size === 0) {
         isInteracting = false;
       }
