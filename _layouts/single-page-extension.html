@@ -23,35 +23,35 @@ collection: extensions
 		</style>
 		<div class="modal-content" style="margin-top:2rem;">
 			<div class="modal-image">
-				<img class="image-class logo-dark-light" data-logo-for-light="{{page.whiteImage | relative_url}}"
-					data-logo-for-dark="{{page.colorImage | relative_url}}" src="{{page.colorImage | relative_url}}"
+				<img class="image-class logo-dark-light" data-logo-for-light="{{page.whiteImage | relative_url | escape}}"
+					data-logo-for-dark="{{page.colorImage | relative_url | escape}}" src="{{page.colorImage | relative_url | escape}}"
 					onerror="this.src='{{ site.baseurl }}/assets/images/meshery-color.svg'" loading="lazy"
-					onclick="toggleFullScreenImage(this.src, 'extension')" alt="{{ page.title }}" />
+					onclick="toggleFullScreenImage(this.src, 'extension')" alt="{{ page.title | escape }}" />
 			</div>
 			<br />
 			<div class="vertical-line"></div>
 			<div class="modal-info">
 
 				<h3 class="modal-h3">Description</h3>
-				<p class="content-toggle contentdata pre-white-space">{{page.extensionInfo | url_decode | replace:
-					'\\n', '<br />' | replace: '\n', '<br />' }}</p>
+				<p class="content-toggle contentdata pre-white-space">{{page.extensionInfo | url_decode | escape | replace: '\\n', '<br />' | replace: '\n', '<br />' }}</p>
 				<!-- <span class="read-more" href="read-more.html">{% include expand.html %}</span> -->
 
 				<h3 class="modal-h3">Features</h3>
-				<p class="content-toggle contentdata pre-white-space">{{page.extensionCaveats | url_decode | replace:
-					'\\n', '<br />' | replace: '\n', '<br />' }}</p>
+				<p class="content-toggle contentdata pre-white-space">{{page.extensionCaveats | url_decode | escape | replace: '\\n', '<br />' | replace: '\n', '<br />' }}</p>
 				<!-- <span class="read-more" href="read-more.html">{% include expand.html %}</span> -->
 				<div id="copy-url">
 					<div class="btn-class">
-						<div class="vertical-center" id="{{type.name}}">
+						<div class="vertical-center" id="{{ page.name | escape }}">
 							<div class="btn-grp">
-								{% if page.docsURL %}
-								<a href="{{page.docsURL}}">
+								{% capture safe_docs_url %}{% include safe-url.html url=page.docsURL %}{% endcapture %}
+								{% if safe_docs_url != "" %}
+								<a href="{{ safe_docs_url | escape }}">
 									<button class="import-secondary" style="width: 7rem;">Learn More</button></a>
 								{% endif %}
 								<div class="btn-tooltip-grp">
-									{% if page.URL %}
-									<a href="{{page.URL}}">
+									{% capture safe_visit_url %}{% include safe-url.html url=page.URL %}{% endcapture %}
+									{% if safe_visit_url != "" %}
+									<a href="{{ safe_visit_url | escape }}">
 										<button class="import" style="width: 7rem;">Visit</button></a>
 									{% endif %}
 								</div>

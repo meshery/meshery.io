@@ -45,7 +45,17 @@ function createLiquid(baseurl = '') {
   );
   engine.registerFilter('url_decode', (val) => decodeURIComponent(String(val ?? '')));
   engine.registerFilter('markdownify', (val) => String(val ?? ''));
-  engine.registerFilter('uri_escape', (val) => encodeURIComponent(String(val ?? '')));
+  const safeUriAscii = new Set(
+    "!#$&'()*+,-./0123456789:;=?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz~".split('')
+  );
+  engine.registerFilter('uri_escape', (val) =>
+    String(val ?? '').replace(/%[0-9A-Fa-f]{2}|[^]/gu, (token) => {
+      if (token.length === 3 && token[0] === '%') return token;
+      const code = token.codePointAt(0);
+      if (code < 0x80 && safeUriAscii.has(token)) return token;
+      return Array.from(Buffer.from(token, 'utf8'), (b) => `%${b.toString(16).toUpperCase().padStart(2, '0')}`).join('');
+    })
+  );
 
   return engine;
 }
