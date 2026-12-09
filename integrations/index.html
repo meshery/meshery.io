@@ -396,12 +396,15 @@ permalink: /integrations
     window.addEventListener("pointermove", (e) => {
       if (!tilePress || tilePress.pointerId !== e.pointerId) return;
       // The browser can merge several moves into one event, so check every
-      // merged sample, not just the last one.
+      // merged sample, not just the last one. Pressing another mouse button
+      // during the tap also arrives as a move, and cancels it.
       const samples = e.getCoalescedEvents?.() ?? [];
       const points = samples.length > 0 ? samples : [e];
       if (
         points.some(
-          (p) => Math.hypot(p.clientX - tilePress.x, p.clientY - tilePress.y) > TAP_SLOP_PX
+          (p) =>
+            (p.buttons & ~1) !== 0 ||
+            Math.hypot(p.clientX - tilePress.x, p.clientY - tilePress.y) > TAP_SLOP_PX
         )
       ) {
         tilePress = null;
@@ -410,15 +413,16 @@ permalink: /integrations
 
     window.addEventListener("pointerup", (e) => {
       activePointers.delete(e.pointerId);
-      const press = tilePress;
-      tilePress = null;
-      if (
-        press &&
-        press.url &&
-        press.pointerId === e.pointerId &&
-        Math.hypot(e.clientX - press.x, e.clientY - press.y) <= TAP_SLOP_PX
-      ) {
-        window.location.assign(press.url);
+      if (tilePress && tilePress.pointerId === e.pointerId) {
+        const press = tilePress;
+        tilePress = null;
+        if (
+          press.url &&
+          e.button === 0 &&
+          Math.hypot(e.clientX - press.x, e.clientY - press.y) <= TAP_SLOP_PX
+        ) {
+          window.location.assign(press.url);
+        }
       }
       if (activePointers.size === 0) {
         isInteracting = false;
@@ -428,7 +432,9 @@ permalink: /integrations
 
     window.addEventListener("pointercancel", (e) => {
       activePointers.delete(e.pointerId);
-      tilePress = null;
+      if (tilePress && tilePress.pointerId === e.pointerId) {
+        tilePress = null;
+      }
       if (activePointers.size === 0) {
         isInteracting = false;
       }
