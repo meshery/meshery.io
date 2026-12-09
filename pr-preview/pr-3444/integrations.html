@@ -980,11 +980,10 @@
 
     window.addEventListener("pointermove", (e) => {
       if (!tilePress || tilePress.pointerId !== e.pointerId) return;
-      // The browser can merge several moves into one event, so check every
-      // merged sample, not just the last one. Pressing another mouse button
-      // during the tap also arrives as a move, and cancels it.
-      const samples = e.getCoalescedEvents?.() ?? [];
-      const points = samples.length > 0 ? samples : [e];
+      // The browser can merge several moves into one event, so check the
+      // event and every merged sample. Pressing another mouse button during
+      // the tap also arrives as a move, and cancels it.
+      const points = [e, ...(e.getCoalescedEvents?.() ?? [])];
       if (
         points.some(
           (p) =>
