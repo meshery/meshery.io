@@ -393,6 +393,16 @@ permalink: /integrations
       startAnimation();
     });
 
+    window.addEventListener("pointermove", (e) => {
+      if (
+        tilePress &&
+        tilePress.pointerId === e.pointerId &&
+        Math.hypot(e.clientX - tilePress.x, e.clientY - tilePress.y) > TAP_SLOP_PX
+      ) {
+        tilePress = null;
+      }
+    });
+
     window.addEventListener("pointerup", (e) => {
       activePointers.delete(e.pointerId);
       const press = tilePress;
