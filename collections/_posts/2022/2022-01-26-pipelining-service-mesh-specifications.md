@@ -26,7 +26,7 @@ But how do we use these actions? What do they offer? Let’s find out!
 
 #### Service Mesh Interface Conformance GitHub Action
 
-Conformance of SMI specifications is defined as a series of test assertions. These test assertions are categorised by SMI specification (of which, there are currently four specifications) and comprise the complete suite of SMI conformance tests. Conformance requirements will change appropriately as each new version of the SMI spec is released. Refer to Meshery's documentation for details of how <a href="https://docs.meshery.io/functionality/service-mesh-interface">Meshery performs SMI conformance.</a>
+Conformance of SMI specifications is defined as a series of test assertions. These test assertions are categorised by SMI specification (of which, there are currently four specifications) and comprise the complete suite of SMI conformance tests. Conformance requirements will change appropriately as each new version of the SMI spec is released. Refer to Meshery's documentation for details of how <a href="https://web.archive.org/web/20230928181730/https://docs.meshery.io/tasks/service-mesh-interface">Meshery performs SMI conformance.</a>
 
 **Using Meshery's SMI Conformance GitHub Action** 
 
@@ -165,7 +165,7 @@ You can download a token from Meshery and add it as a GitHub secret (in the exam
 <img width="100%" src="/assets/images/posts/2022/2022-01-26-pipelining-service-mesh-specifications/smi-conformance-result.png" alt="smi conformance dashboard">
 </div>
 
-Participating service mesh projects can also <a href="https://docs.meshery.io/tasks/service-mesh-interface#reporting-conformance">automatically report their conformance test results</a> to the <a href="https://meshery.io/service-mesh-interface">SMI Conformance dashboard</a>
+Participating service mesh projects can also <a href="https://web.archive.org/web/20230928181730/https://docs.meshery.io/tasks/service-mesh-interface#reporting-conformance">automatically report their conformance test results</a> to the <a href="https://meshery.io/service-mesh-interface">SMI Conformance dashboard</a>
 
 #### Service Mesh Performance GitHub Action
 
