@@ -168,9 +168,9 @@ On Windows (such as when using Git Bash), `make` is not included by default and 
 ### Stargazers
 
 <p align="center">
-  <i>If you like Meshery, please <a href="https://github.com/meshery/meshery.io/stargazers">★</a> star this repository to show your support! 🤩</i>
+  <i>If you like Meshery, please <a href="https://github.com/meshery/meshery.io">★</a> star this repository to show your support! 🤩</i>
  <br />
-<a href="https://github.com/meshery/meshery.io/stargazers">
+<a href="https://github.com/meshery/meshery.io">
  <img align="center" src="https://star-history.dera.page/svg?repos=meshery/meshery.io&type=Date" />
 </a></p>
 
