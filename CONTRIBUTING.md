@@ -73,8 +73,6 @@ color: var(--color-secondary-dark);
 
 For standard text colors on light/dark page surfaces, use foreground tokens such as `--color-secondary-dark`, `--color-secondary-medium`, or `--color-secondary-light` (see `_sass/elements.scss`). Note that `--color-primary-light` is a surface/inverted color (`#fff` in light mode and `#212529` in dark mode), not a general text color.
 
-
-
 To change the background color in CSS, you can use:
 
 ```css
