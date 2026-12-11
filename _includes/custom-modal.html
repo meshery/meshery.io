@@ -1,13 +1,23 @@
-<div class="card link" onclick="openCustomModal('{{ include.type }}')">
+{%- assign modal_type = include.type | default: "" | escape -%}
+<div
+  class="card link"
+  role="button"
+  tabindex="0"
+  aria-haspopup="dialog"
+  aria-controls="customModal-{{ modal_type }}"
+  data-custom-modal-trigger="{{ modal_type }}"
+  onclick="openCustomModal(this.dataset.customModalTrigger, this)"
+  onkeydown="handleCustomModalTriggerKeydown(event, this.dataset.customModalTrigger, this)"
+>
   <div class="card-inner">
     <div class="front">
-      <h4 class="pattern-name">Publish Your Own {{ include.type }}</h4>
+      <h4 class="pattern-name">Publish Your Own {{ modal_type }}</h4>
       <div class="pattern-image-container">
         <img
           class="pattern-image"
           style="width: 40%;"
           src="{{site.baseurl}}/assets/images/plus.svg"
-          alt="Publish Your Own {{ include.type }}"
+          alt="Publish Your Own {{ modal_type }}"
           loading="lazy"
         />
       </div>
@@ -16,86 +26,101 @@
   </div>
 </div>
 
-<div id="customModal-{{ include.type }}" class="modal custom-modal">
+<div
+  id="customModal-{{ modal_type }}"
+  class="modal custom-modal"
+  data-custom-modal="{{ modal_type }}"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="customModalTitle-{{ modal_type }}"
+  aria-hidden="true"
+>
   <div class="custom-modal-content">
-    <span class="close-modal" onclick="closeCustomModal('{{ include.type }}')">&times;</span>
+    <button
+      type="button"
+      class="close-modal"
+      data-custom-modal-close="{{ modal_type }}"
+      aria-label="Close Publish Your Own {{ modal_type }} modal"
+      onclick="closeCustomModal(this.dataset.customModalClose)"
+    >&times;</button>
     <div>
-      <h2 class="custom-modal-header">Publish Your Own {{ include.type }}</h2>
+      <h2 id="customModalTitle-{{ modal_type }}" class="custom-modal-header">Publish Your Own {{ modal_type }}</h2>
       {% if include.type == "Model" %}
-           <div class="custom-modal-body">
+      <div class="custom-modal-body">
         <p>
           Using
-          <a href="https://playground.meshery.io/settings?settingsCategory=Registry&tab=Models" target="_blank">Meshery's Registry</a>, 
-          you can create and import models to define the infrastructure components 
+          <a href="https://playground.meshery.io/settings?settingsCategory=Registry&tab=Models" target="_blank" rel="noopener noreferrer">Meshery's Registry</a>,
+          you can create and import models to define the infrastructure components
           and their relationships in your cloud-native environments.
         </p>
-        
+
         <p>
           Meshery offers two primary ways to bring models into your system: Create and Import.
         </p>
-        
+
         <dl>
           <dt>Create:</dt>
           <dd>
-            The recommended approach if you're starting fresh — it guides you through building a model 
+            The recommended approach if you're starting fresh — it guides you through building a model
             step by step using an intuitive UI wizard.
-            <a href="https://docs.meshery.io/guides/configuration-management/creating-models#create-models">Learn more about creating models</a>
+            <a href="https://docs.meshery.io/guides/configuration-management/creating-models">Learn more about creating models</a>
           </dd>
 
           <dt>Import:</dt>
           <dd>
-            Ideal when you already have a model definition file (e.g., JSON, CSV) and 
+            Ideal when you already have a model definition file (e.g., JSON, CSV) and
             simply want to bring it into Meshery.
           </dd>
           <dt>Publish your model to catalog:</dt>
           <dd>
- <ul>
-    <li>Fork the <code>meshery/meshery.io</code> repository.</li>
-    <li>Create a new branch in your fork of the <code>meshery/meshery.io</code> repository.</li>
-    <li>
-      Add your model definition (see 
-      <a href="https://github.com/meshery/meshery.io/blob/master/collections/_custom-models/_custom-model-definition-template.md" target="_blank">template</a> 
-      for reference) to the <code>collections/_custom-models</code> directory.
-    </li>
-    <li>Add your model oci artifact file to the <code>assets/modelsFiles</code> directory.</li>
-    <li>Create a pull request to the <code>meshery/meshery.io</code> repository.</li>
-    <li>Once your pull request is merged, your model will be available in the next Meshery release.</li>
-  </ul>
+            <ul>
+              <li>Fork the <code>meshery/meshery.io</code> repository.</li>
+              <li>Create a new branch in your fork of the <code>meshery/meshery.io</code> repository.</li>
+              <li>
+                Add your model definition (see
+                <a href="https://github.com/meshery/meshery.io/blob/master/collections/_custom-models/_custom-model-definition-template.md" target="_blank" rel="noopener noreferrer">template</a>
+                for reference) to the <code>collections/_custom-models</code> directory.
+              </li>
+              <li>Add your model oci artifact file to the <code>assets/modelsFiles</code> directory.</li>
+              <li>Create a pull request to the <code>meshery/meshery.io</code> repository.</li>
+              <li>Once your pull request is merged, your model will be available in the next Meshery release.</li>
+            </ul>
           </dd>
         </dl>
-        
+
         <div style="text-align: center; margin-top: 2rem;">
-          <a href="https://docs.meshery.io/guides/configuration-management/creating-models#create-models" class="create-button">
+          <a href="https://docs.meshery.io/guides/configuration-management/creating-models" class="create-button">
             View Complete Tutorial
           </a>
         </div>
       </div>
       {% endif %}
       {% if include.type == "Design" %}
-           <div class="custom-modal-body">
+      <div class="custom-modal-body">
         <p>
           Meshery offers two primary ways to bring designs into your system: Create and Import.
         </p>
 
         <dl>
           <dt>Create:</dt>
-          <ul>
           <dd>
-            <li>To create a design pattern using Meshery UI: Open Meshery UI, go to Configuration > Designs, click Create Design, select category and model then configure your application
-            <br>
-          <a href="https://docs.meshery.io/concepts/architecture/catalog#to-create-a-design-pattern-using-meshery-ui" target="_blank">Learn more about creating designs using Meshery UI</a> </li>
+            <ul>
+              <li>To create a design pattern using Meshery UI: Open Meshery UI, go to Configuration &gt; Designs, click Create Design, select category and model then configure your application
+                <br>
+                <a href="https://docs.meshery.io/concepts/architecture/catalog#to-publish-a-design-to-catalog-using-meshery-ui" target="_blank" rel="noopener noreferrer">Learn more about creating designs using Meshery UI</a>
+              </li>
 
-            <li>  To create design pattern using Meshery CLI: Run `mesheryctl design` to start an interactive prompt that guides you through creating a design pattern from scratch.<br>
-          <a href="https://docs.meshery.io/concepts/architecture/catalog#to-create-design-pattern-using-meshery-cli" target="_blank">Learn more about creating designs using Meshery CLI</a>
-          </li>
+              <li>To create design pattern using Meshery CLI: Run <code>mesheryctl design</code> to start an interactive prompt that guides you through creating a design pattern from scratch.<br>
+                <a href="https://docs.meshery.io/concepts/architecture/catalog#to-create-design-pattern-using-meshery-cli" target="_blank" rel="noopener noreferrer">Learn more about creating designs using Meshery CLI</a>
+              </li>
+            </ul>
           </dd>
-        </ul>
 
           <dt>Import:</dt>
           <dd>
             Ideal when you already have a design (e.g., Docker Compose, Helm Charts, Kubernetes Manifests)
             and want to bring it into Meshery. Use the "Import" option in the Designs panel to upload a file or provide a URL.
-            <a href="https://docs.meshery.io/guides/configuration-management/import-export-designs/#import-a-design" target="_blank">Learn more about importing designs</a>
+            <a href="https://docs.meshery.io/guides/configuration-management/import-export-designs/#import-a-design" target="_blank" rel="noopener noreferrer">Learn more about importing designs</a>
           </dd>
           <dt>Publish your design to catalog:</dt>
           <dd>
@@ -108,7 +133,7 @@
             </ul>
           </dd>
         </dl>
-         <div style="text-align: center; margin-top: 2rem;">
+        <div style="text-align: center; margin-top: 2rem;">
           <a href="https://docs.meshery.io/concepts/architecture/catalog#publishing-a-design-to-meshery-catalog" class="create-button">
             View Complete Tutorial
           </a>
@@ -120,25 +145,127 @@
 </div>
 
 <script>
-  function openCustomModal(type) {
-    document.getElementById(`customModal-${type}`).style.display = "block";
-    document.body.classList.add("modal-open");
-  }
-  
-  function closeCustomModal(type) {
-    document.getElementById(`customModal-${type}`).style.display = "none";
-    document.body.classList.remove("modal-open");
-  }
+  (function () {
+    if (window.__customModalInitialized) return;
+    window.__customModalInitialized = true;
 
-  window.onclick = function(event) {
-    const modals = document.getElementsByClassName('modal');
-    for (let i = 0; i < modals.length; i++) {
-      if (event.target === modals[i]) {
-        modals[i].style.display = "none";
+    const lastTriggerByModal = {};
+
+    function getCustomModal(type) {
+      return document.getElementById(`customModal-${type}`);
+    }
+
+    function isModalOpen(modal) {
+      return Boolean(
+        modal &&
+          (modal.style.display === "block" || modal.getAttribute("aria-hidden") === "false")
+      );
+    }
+
+    function getOpenCustomModal() {
+      const modals = document.querySelectorAll(".custom-modal");
+      for (let i = 0; i < modals.length; i++) {
+        if (isModalOpen(modals[i])) return modals[i];
+      }
+      return null;
+    }
+
+    function getFocusableElements(modal) {
+      const candidates = modal.querySelectorAll(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      const visible = [];
+      for (let i = 0; i < candidates.length; i++) {
+        const el = candidates[i];
+        if (el.getAttribute("aria-hidden") !== "true") {
+          visible.push(el);
+        }
+      }
+      return visible;
+    }
+
+    window.openCustomModal = function openCustomModal(type, triggerEl) {
+      const modal = getCustomModal(type);
+      if (!modal) return;
+
+      lastTriggerByModal[type] = triggerEl || document.activeElement;
+      modal.style.display = "block";
+      modal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("modal-open");
+
+      const closeButton = modal.querySelector(".close-modal");
+      if (closeButton && typeof closeButton.focus === "function") {
+        closeButton.focus();
+      }
+    };
+
+    window.closeCustomModal = function closeCustomModal(type) {
+      const modal = getCustomModal(type);
+      if (!modal) return;
+
+      modal.style.display = "none";
+      modal.setAttribute("aria-hidden", "true");
+      if (!getOpenCustomModal()) {
         document.body.classList.remove("modal-open");
       }
-    }
-  }
+
+      const trigger = lastTriggerByModal[type];
+      delete lastTriggerByModal[type];
+      if (trigger && typeof trigger.focus === "function") {
+        trigger.focus();
+      }
+    };
+
+    window.handleCustomModalTriggerKeydown = function handleCustomModalTriggerKeydown(event, type, triggerEl) {
+      if (!event) return;
+      if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+        event.preventDefault();
+        window.openCustomModal(type, triggerEl);
+      }
+    };
+
+    // Register via addEventListener so other window.onclick handlers are preserved.
+    window.addEventListener("click", (event) => {
+      const target = event && event.target;
+      if (target && target.classList && target.classList.contains("custom-modal")) {
+        const type = target.dataset
+          ? target.dataset.customModal
+          : target.getAttribute("data-custom-modal");
+        if (type) window.closeCustomModal(type);
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      const openModal = getOpenCustomModal();
+      if (!openModal || !event) return;
+
+      if (event.key === "Escape" || event.key === "Esc") {
+        const type = openModal.dataset
+          ? openModal.dataset.customModal
+          : openModal.getAttribute("data-custom-modal");
+        if (type) {
+          event.preventDefault();
+          window.closeCustomModal(type);
+        }
+        return;
+      }
+
+      if (event.key === "Tab") {
+        const focusable = getFocusableElements(openModal);
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+  })();
 </script>
 
 <style>
@@ -154,8 +281,8 @@
     overflow: auto;
     animation: fadeIn 0.3s;
   }
-  body.dark-mode .modal{
-     background-color: rgba(0,0,0,0.7);
+  body.dark-mode .modal {
+    background-color: rgba(0, 0, 0, 0.7);
   }
   .custom-modal-content {
     margin: 10% auto;
@@ -163,18 +290,34 @@
     border-radius: 8px;
     width: 80%;
     max-width: 700px;
-    box-shadow: 0 0 25px rgba(0,211,169,0.3);
-    border: 1px solid rgba(0,211,169,0.2);
+    box-shadow: 0 0 25px rgba(0, 211, 169, 0.3);
+    border: 1px solid rgba(0, 211, 169, 0.2);
     position: relative;
     animation: slideIn 0.4s;
     background-color: #fff;
   }
-   
-  body.dark-mode .custom-modal-content{
-      background-color: #1e1e1e;
+  body.dark-mode .custom-modal-content {
+    background-color: #1e1e1e;
   }
-  
+  .card[role="button"] {
+    cursor: pointer;
+  }
+  .card[role="button"]:focus-visible {
+    outline: 3px solid var(--color-secondary-dark);
+    outline-offset: 4px;
+  }
+  body.dark-mode .card[role="button"]:focus-visible {
+    outline-color: var(--brand-color-primary);
+  }
+  .card[role="button"]:focus-visible:not(:active) .card-inner {
+    transform: translateY(-2%);
+    box-shadow: 0 6px 12px 0 rgba(0, 0, 0, 0.3);
+  }
   .close-modal {
+    background: transparent;
+    border: none;
+    padding: 0 0.25rem;
+    line-height: 1;
     color: #555;
     float: right;
     font-size: 28px;
@@ -182,27 +325,36 @@
     cursor: pointer;
     transition: color 0.2s;
   }
-  body.dark-mode .close-modal{
+  body.dark-mode .close-modal {
     color: #aaa;
   }
   .close-modal:hover {
+    color: var(--brand-color-secondary);
+  }
+  .close-modal:focus-visible {
+    color: var(--color-secondary-dark);
+  }
+  body.dark-mode .close-modal:hover,
+  body.dark-mode .close-modal:focus-visible {
     color: var(--brand-color-primary);
   }
-  
+  .close-modal:focus-visible,
+  .custom-modal a:focus-visible {
+    outline: 3px solid var(--color-secondary-dark);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
   .custom-modal-body {
     margin-top: 1.5rem;
   }
-  
   .custom-modal-body dt {
-   color: var(--brand-color-tertiary);
-   font-weight: bold;
-   margin-top: 1rem;
+    color: var(--brand-color-tertiary);
+    font-weight: bold;
+    margin-top: 1rem;
   }
-
   body.dark-mode .custom-modal-body dt {
-   color: var(--brand-color-primary);
+    color: var(--brand-color-primary);
   }
-  
   .custom-modal-body dd {
     margin-left: 0;
     margin-bottom: 1rem;
@@ -219,16 +371,14 @@
     text-decoration: none;
     display: inline-block;
   }
-  
-  .create-button:hover {
+  .create-button:hover,
+  .create-button:focus-visible {
     background-color: var(--brand-color-secondary);
-    color:var(--color-on-brand);
+    color: var(--color-on-brand);
   }
-  
   body.modal-open {
     overflow: hidden;
   }
-
   body.dark-mode .custom-modal-header,
   body.dark-mode .custom-modal-body,
   body.dark-mode .custom-modal-body p {
@@ -238,12 +388,10 @@
     from { opacity: 0; }
     to { opacity: 1; }
   }
-  
   @keyframes slideIn {
     from { transform: translateY(-50px); opacity: 0; }
     to { transform: translateY(0); opacity: 1; }
   }
-  
   @media (max-width: 768px) {
     .custom-modal-content {
       width: 90%;
