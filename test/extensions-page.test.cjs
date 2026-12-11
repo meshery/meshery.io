@@ -22,3 +22,20 @@ test('extensions page loads thumbnail-clickable.js exactly once', () => {
   const page = read('collections', '_pages', 'extensions.html');
   assert.equal((page.match(scriptPattern) || []).length, 1);
 });
+
+// single-page-extension.html escapes extensionInfo and extensionCaveats, so
+// any markup in them is shown to readers as literal text.
+test('extension descriptions contain no HTML tags', () => {
+  const yaml = require('js-yaml');
+  const dir = path.join(root, 'collections', '_extensions');
+  const tag = /<\/?[a-z][^>]*>/i;
+
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.md'))) {
+    const frontMatter = read('collections', '_extensions', file).match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    assert.ok(frontMatter, `${file} has no front matter`);
+    const data = yaml.load(frontMatter[1]);
+    for (const key of ['extensionInfo', 'extensionCaveats']) {
+      assert.doesNotMatch(String(data[key] || ''), tag, `${file} ${key}`);
+    }
+  }
+});
