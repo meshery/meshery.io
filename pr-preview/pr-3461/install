@@ -173,7 +173,11 @@ FILENAME="mesheryctl_${MESHERY_VERSION:1}_${OSEXT}_${OSARCHITECTURE}.tar.gz"
 
 printf "\nDownloading %s for %s...\n\n" "$NAME" "$OSEXT"
 TARBALL="${PWD}/meshery.tar.gz"
-curl -L "${URL}" -o "$TARBALL"
+if ! curl -L "${URL}" -o "$TARBALL" ; then
+  rm -f "$TARBALL"
+  printf "Unable to download '%s' from ${URL}. Check your connection, or set MESHERY_VERSION environment variable to a different version and re-run. For example: export MESHERY_VERSION=v0.9.0\n" "$FILENAME"
+  exit 1;
+fi
 
 # Check the download with tar, which is already required, rather than file(1),
 # which minimal Linux images often do not ship.
