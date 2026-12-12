@@ -197,7 +197,11 @@ if [ $? -ne 0 ] ; then
 fi
 
 printf "\nExtracting %s to temporary folder %s...\n" "$NAME" "$temporary_dir_name"
-tar -xzf "$TARBALL" -C "${PWD}/$temporary_dir_name"
+if ! tar -xzf "$TARBALL" -C "${PWD}/$temporary_dir_name" ; then
+  rm -rf "$TARBALL" "${PWD}/$temporary_dir_name/"
+  printf "Unable to extract %s. Check that there is enough free disk space and re-run the installation.\n" "$NAME"
+  exit 1;
+fi
 
 # Use user provided installation path from env variable(MESHERY_INSTALL_DIR)
 # by default its /usr/local/bin
