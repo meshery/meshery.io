@@ -19,10 +19,11 @@ jobs:
       - name: Fetch data for meshery tag
         run: |
           mkdir -p _data/discuss
-          curl -fsSL --retry 3 https://discuss.meshery.io/tag/meshery.json -o "$RUNNER_TEMP/meshery.json"
-          # Keep the committed file unless the response has a topic list. Jekyll
-          # reads data files as YAML, so an HTML error page here fails the build.
-          jq -e '.topic_list.topics | type == "array"' "$RUNNER_TEMP/meshery.json" > /dev/null
+          curl -fsSL --retry 3 --connect-timeout 10 --max-time 60 https://discuss.meshery.io/tag/meshery.json -o "$RUNNER_TEMP/meshery.json"
+          # Keep the committed file unless the response is one JSON document with
+          # a non-empty topic list. Jekyll reads data files as YAML, so an HTML
+          # error page here fails the build.
+          jq -se 'length == 1 and (.[0].topic_list.topics | type == "array" and length > 0)' "$RUNNER_TEMP/meshery.json" > /dev/null
           mv "$RUNNER_TEMP/meshery.json" _data/discuss/meshery.json
 
       - name: Pull changes from remote
