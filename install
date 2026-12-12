@@ -189,7 +189,7 @@ if [ -z "$temporary_dir_name" ] ; then
    temporary_dir_name="temp_extract_dir"
 fi
 
-mkdir $temporary_dir_name
+mkdir "$temporary_dir_name"
 if [ $? -ne 0 ] ; then
   rm -f "$TARBALL"
   printf "Disk space is low on the system, Re-try installation after cleaning up some files.\n"
@@ -197,7 +197,12 @@ if [ $? -ne 0 ] ; then
 fi
 
 printf "\nExtracting %s to temporary folder %s...\n" "$NAME" "$temporary_dir_name"
-tar -xzf "$TARBALL" -C "${PWD}/$temporary_dir_name"
+if ! tar -xzf "$TARBALL" -C "${PWD}/$temporary_dir_name" ; then
+  rm -f "$TARBALL"
+  rm -rf "${PWD}/$temporary_dir_name/"
+  printf "Unable to extract %s. Check that there is enough free disk space and re-run the installation.\n" "$NAME"
+  exit 1;
+fi
 
 # Use user provided installation path from env variable(MESHERY_INSTALL_DIR)
 # by default its /usr/local/bin
@@ -246,7 +251,8 @@ fi
 
 
 printf "Removing installation files"
-rm -rf "$TARBALL" "${PWD}/$temporary_dir_name/"
+rm -f "$TARBALL"
+rm -rf "${PWD}/$temporary_dir_name/"
 
 if [ "$DEPLOY_MESHERY" == false ] ;
 then
