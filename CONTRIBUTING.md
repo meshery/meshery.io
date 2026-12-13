@@ -19,7 +19,7 @@ Before working on an existing Issue please follow these steps:
 1. Comment asking for the Issue to be assigned to you.
 1. To best position yourself for Issue assignment, we recommend that you:
     1. Confirm that you have read the CONTRIBUTING.md.
-    1. Have a functional development environment (have built and are able to run the project).
+    1. Have a functional development environment (have built and are able to run the project; see [README.md](README.md#contributing-to-the-mesheryio-website)).
     1. Convey your intended approach to solving the issue.
     1. Put each of these items in writing in one or more comments.
 1. After the Issue is assigned to you, you can start working on it.
@@ -33,6 +33,15 @@ Before working on an existing Issue please follow these steps:
 > - If an Issue is unclear, ask questions to get more clarity before asking to have the Issue assigned to you; avoid asking "what do I do next? how do I fix this?" (see the preceding assignment guidance)
 > - An Issue can be assigned to multiple people if you all agree to collaborate on the Issue (the Pull Request can contain commits from different collaborators).
 > - Any Issue that has no activity after 2 weeks will be unassigned and reassigned to someone else.
+
+### Submitting a Pull Request
+
+When preparing a Pull Request against `master`, follow the repository's [pull request template](.github/PULL_REQUEST_TEMPLATE.md):
+
+1. Follow the [local setup, serving, and validation steps](README.md#contributing-to-the-mesheryio-website) in `README.md` (`make site` to preview locally; after `npm ci` on Node.js 20 or newer and fetching `upstream/master` or `origin/master`, `make lint` for the ESLint/Prettier checks CI runs on changed `.js` and new CSS/SCSS files—CI also checks changed `.mjs` and `.cjs` files with ESLint; and `npm test` for JavaScript unit tests in `test/`, which are not executed by CI).
+1. Sign off every commit for the [Developer Certificate of Origin (DCO)](https://docs.meshery.io/project/contributing#general-contribution-flow) using `git commit -s -m "your commit message"`.
+1. Prefix your PR title with the component in brackets (for example, `[Website]`, `[Catalog]`, or `[Docs]`).
+1. Reference the related Issue in the PR description (for example, `This PR fixes #123`).
 
 ## Reviewing Pull Requests
 
@@ -50,7 +59,10 @@ We welcome everyone to review Pull Requests. It is a great way to learn, network
 - Do not blindly approve Pull Requests to improve your GitHub contributors graph
 
 ## Style Guide
-The Meshery.io site is built using Jekyll and JavaScript.
+The Meshery.io site is built using Jekyll, Liquid, Sass/SCSS, and JavaScript.
+
+- Follow [DESIGN.md](DESIGN.md) for visual design-system guidance (typography, spacing, contrast, and the UI change checklist).
+- Register any new Sass partials added under `_sass/` in `css/screen.scss` using `@use`.
 
 ## Working with themes
 
@@ -98,4 +110,4 @@ The `logo-dark-light` class is queried by the theme-switching JavaScript in `_in
 
 The images can be found in the `assets/images/` directory.
 
-See the set of contributing guides at https://docs.meshery.io/project/contributing
+For local setup, serving, and linting commands, see [README.md](README.md#contributing-to-the-mesheryio-website). For broader Meshery ecosystem contribution guides, see https://docs.meshery.io/project/contributing.
