@@ -59,11 +59,7 @@ components:
   colorIcon: assets/images/integration/aws-iam-controller/components/workload-identity-template/icons/color/workload-identity-template-color.svg
   whiteIcon: assets/images/integration/aws-iam-controller/components/workload-identity-template/icons/white/workload-identity-template-white.svg
   description: 
-- name: workload-identity-template
-  colorIcon: assets/images/integration/aws-iam-controller/components/workload-identity-template/icons/color/workload-identity-template-color.svg
-  whiteIcon: assets/images/integration/aws-iam-controller/components/workload-identity-template/icons/white/workload-identity-template-white.svg
-  description: 
-componentsCount: 13
+componentsCount: 12
 relationships: 
 - type: "binding"
   kind: "edge"
