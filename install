@@ -172,10 +172,13 @@ URL="https://github.com/meshery/meshery/releases/download/${MESHERY_VERSION}/mes
 FILENAME="mesheryctl_${MESHERY_VERSION:1}_${OSEXT}_${OSARCHITECTURE}.tar.gz"
 
 printf "\nDownloading %s for %s...\n\n" "$NAME" "$OSEXT"
-curl -L ${URL} -o ${PWD}/meshery.tar.gz
+TARBALL="${PWD}/meshery.tar.gz"
+curl -L "${URL}" -o "$TARBALL"
 
-validFile=`file ${PWD}/meshery.tar.gz | grep 'gzip compressed data'`
-if [ -z "$validFile" ] ; then
+# Check the download with tar, which is already required, rather than file(1),
+# which minimal Linux images often do not ship.
+if ! tar -tzf "$TARBALL" >/dev/null 2>&1 ; then
+  rm -f "$TARBALL"
   printf "Unable to download '%s' from ${URL}. Set MESHERY_VERSION environment variable to a different version and re-run. For example: export MESHERY_VERSION=v0.9.0\n" "$FILENAME"
   exit 1;
 fi
@@ -188,13 +191,13 @@ fi
 
 mkdir $temporary_dir_name
 if [ $? -ne 0 ] ; then
-  rm ${PWD}/meshery.tar.gz
+  rm -f "$TARBALL"
   printf "Disk space is low on the system, Re-try installation after cleaning up some files.\n"
   exit 1;
 fi
 
 printf "\nExtracting %s to temporary folder %s...\n" "$NAME" "$temporary_dir_name"
-tar -xzf ${PWD}/meshery.tar.gz -C ${PWD}/$temporary_dir_name
+tar -xzf "$TARBALL" -C "${PWD}/$temporary_dir_name"
 
 # Use user provided installation path from env variable(MESHERY_INSTALL_DIR)
 # by default its /usr/local/bin
@@ -206,10 +209,10 @@ fi
 
 printf "\nInstalling mesheryctl in $install_dir.\n"
 WHOAMI=$(whoami)
-if mv ${PWD}/$temporary_dir_name/mesheryctl "$install_dir/mesheryctl" >/dev/null 2>&1; then
+if mv "${PWD}/$temporary_dir_name/mesheryctl" "$install_dir/mesheryctl" >/dev/null 2>&1; then
   echo "mesheryctl installed."
 else
-  if sudo mv ${PWD}/$temporary_dir_name/mesheryctl "$install_dir/mesheryctl" ; then
+  if sudo mv "${PWD}/$temporary_dir_name/mesheryctl" "$install_dir/mesheryctl" ; then
     echo "Permission Resolved: mesheryctl installed using sudo permissions."
   else
     echo "Cannot install mesheryctl. Check permissions of $WHOAMI for $install_dir."
@@ -243,7 +246,7 @@ fi
 
 
 printf "Removing installation files"
-rm -rf meshery.tar.gz ${PWD}/$temporary_dir_name/
+rm -rf "$TARBALL" "${PWD}/$temporary_dir_name/"
 
 if [ "$DEPLOY_MESHERY" == false ] ;
 then
