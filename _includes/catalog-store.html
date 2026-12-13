@@ -261,7 +261,12 @@
   }
 
   function matches(c) {
-    if (state.q && c.dataset.text.indexOf(state.q.toLowerCase()) === -1) return false;
+    if (state.q) {
+      // Match every word of the query, in any order, not the query as one phrase.
+      var text = c.dataset.text;
+      var words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.every(function (w) { return text.indexOf(w) > -1; })) return false;
+    }
     if (state.cats.length && state.cats.indexOf(c.dataset.type) === -1) return false;
     if (state.techs.length) {
       var t = c.dataset.tech.split("|");

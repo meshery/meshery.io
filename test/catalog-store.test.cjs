@@ -55,7 +55,7 @@ function element(properties = {}) {
   };
 }
 
-function runCatalog(cards, sortBy) {
+function runCatalog(cards, sortBy, query = '') {
   const grid = element();
   let gridCards = cards.slice();
   grid.querySelectorAll = (selector) => (selector === '.cstore-card' ? gridCards.slice() : []);
@@ -101,7 +101,9 @@ function runCatalog(cards, sortBy) {
       return { nodeType: 3, textContent: text };
     },
   };
-  const location = { search: `?sort=${sortBy}`, pathname: '/catalog' };
+  const params = new URLSearchParams({ sort: sortBy });
+  if (query) params.set('q', query);
+  const location = { search: `?${params}`, pathname: '/catalog' };
   const context = {
     URLSearchParams,
     clearTimeout,
@@ -115,9 +117,9 @@ function runCatalog(cards, sortBy) {
   return { categoryBox: elements['cstore-cats'], grid, sort };
 }
 
-function card(name, heading, alt, type = '') {
+function card(name, heading, alt, type = '', text = '') {
   return element({
-    dataset: { created: '2026-01-01', name, tech: '', text: '', type },
+    dataset: { created: '2026-01-01', name, tech: '', text, type },
     heading,
     alt,
   });
@@ -126,8 +128,12 @@ function card(name, heading, alt, type = '') {
 function renderCatalogCards(designs) {
   const output = liquid.parseAndRenderSync(catalogStore, { site: { catalog: designs } });
   return [...output.matchAll(
-    /<li class="cstore-card" data-name="([^"]*)" data-type="([^"]*)"[^>]*>[\s\S]*?<img alt="([^"]*)"[\s\S]*?<h3 class="cstore-name">([\s\S]*?)<\/h3>/g
-  )].map(([, name, type, alt, heading]) => card(name, heading.trim(), alt, type));
+    /<li class="cstore-card" data-name="([^"]*)" data-type="([^"]*)"[^>]*?data-text="([^"]*)"[^>]*>[\s\S]*?<img alt="([^"]*)"[\s\S]*?<h3 class="cstore-name">([\s\S]*?)<\/h3>/g
+  )].map(([, name, type, text, alt, heading]) => card(name, heading.trim(), alt, type, text));
+}
+
+function shownTitles(grid) {
+  return grid.order().filter((item) => !item.hidden).map((item) => item.heading);
 }
 
 function renderEligibleDesignCount(designs) {
@@ -280,4 +286,35 @@ test('Catalog name sorting uses normalized displayed design titles', () => {
       .map((item) => item.heading),
     ['Alpha', 'alpha']
   );
+});
+
+test('Catalog search matches every query word in any order', () => {
+  const searchCatalog = [
+    { name: 'WordPress on Kubernetes with MySQL', patternId: 'wp-mysql', type: 'deployment', compatibility: ['kubernetes'], url: '/' },
+    { name: 'WordPress Deployment', patternId: 'wp', type: 'deployment', compatibility: ['kubernetes'], url: '/' },
+    { name: 'MySQL Operator', patternId: 'mysql', type: 'workloads', compatibility: ['kubernetes'], url: '/' },
+    { name: 'Prometheus Monitoring', patternId: 'prom', patternInfo: 'Scrapes metrics for Grafana dashboards', type: 'observability', compatibility: ['prometheus'], url: '/' },
+  ];
+  const search = (query) => shownTitles(runCatalog(renderCatalogCards(searchCatalog), 'az', query).grid);
+
+  // Empty and single-word queries behave as before.
+  assert.deepEqual(search(''), [
+    'MySQL Operator',
+    'Prometheus Monitoring',
+    'WordPress Deployment',
+    'WordPress on Kubernetes with MySQL',
+  ]);
+  assert.deepEqual(search('wordpress'), ['WordPress Deployment', 'WordPress on Kubernetes with MySQL']);
+  assert.deepEqual(search('MySQL'), ['MySQL Operator', 'WordPress on Kubernetes with MySQL']);
+
+  // Multi-word queries need every word, in any order, with any spacing.
+  assert.deepEqual(search('wordpress mysql'), ['WordPress on Kubernetes with MySQL']);
+  assert.deepEqual(search('mysql wordpress'), ['WordPress on Kubernetes with MySQL']);
+  assert.deepEqual(search('  wordpress   mysql '), ['WordPress on Kubernetes with MySQL']);
+
+  // Words can come from different fields, such as the name and the description.
+  assert.deepEqual(search('grafana prometheus'), ['Prometheus Monitoring']);
+
+  // A design missing any one of the words is not shown.
+  assert.deepEqual(search('wordpress redis'), []);
 });
