@@ -312,6 +312,14 @@ test('Catalog search matches every query word in any order', () => {
   assert.deepEqual(search('mysql wordpress'), ['WordPress on Kubernetes with MySQL']);
   assert.deepEqual(search('  wordpress   mysql '), ['WordPress on Kubernetes with MySQL']);
 
+  // A whitespace-only ?q= value (the URL restore does not trim) shows every design.
+  assert.deepEqual(search('   '), [
+    'MySQL Operator',
+    'Prometheus Monitoring',
+    'WordPress Deployment',
+    'WordPress on Kubernetes with MySQL',
+  ]);
+
   // Words can come from different fields, such as the name and the description.
   assert.deepEqual(search('grafana prometheus'), ['Prometheus Monitoring']);
 
