@@ -88,13 +88,13 @@ The format for SVG or other images is as follows:
 ```html
 <img
   src="path/to/light-theme-image.svg"
-  id="logo-dark-light"
+  class="logo-dark-light"
   data-logo-for-dark="path/to/dark-theme-image.svg"
   data-logo-for-light="path/to/light-theme-image.svg"
   alt="Description of the image"
 />
 ```
-The `logo-dark-light` ID is used as a CSS selector and ensures that the image is affected by the theme changes.
+The `logo-dark-light` class is queried by the theme-switching JavaScript in `_includes/header.html` (`document.querySelectorAll("#logo-dark-light, .logo-dark-light")`) to swap the image `src` between `data-logo-for-dark` and `data-logo-for-light` when the theme changes. Prefer `class="logo-dark-light"` rather than `id="logo-dark-light"` to avoid duplicate `id` attributes when multiple theme-aware images appear on the same page.
 
 The images can be found in the `assets/images/` directory.
 
