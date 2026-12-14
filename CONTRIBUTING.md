@@ -38,7 +38,7 @@ Before working on an existing Issue please follow these steps:
 
 When preparing a Pull Request against `master`, follow the repository's [pull request template](.github/PULL_REQUEST_TEMPLATE.md):
 
-1. Follow the [local setup, serving, and validation steps](README.md#contributing-to-the-mesheryio-website) in `README.md` (`make site` to preview locally; after `npm ci` on Node.js 20 or newer and fetching `upstream/master` or `origin/master`, `make lint` for the ESLint/Prettier checks CI runs on changed `.js` and new CSS/SCSS files—CI also checks changed `.mjs` and `.cjs` files with ESLint; and `npm test` for JavaScript unit tests in `test/`, which are not executed by CI).
+1. Follow the [local setup, serving, and validation steps](README.md#contributing-to-the-mesheryio-website) in `README.md` (`make site` to preview locally; after `npm ci` on Node.js 20 or newer and fetching `upstream/master` or `origin/master`, `make lint` for the ESLint/Prettier checks CI runs on changed JS (`.js`, `.mjs`, `.cjs`) and new CSS/SCSS files; and `npm test` for JavaScript unit tests in `test/`, which are not executed by CI).
 1. Sign off every commit for the [Developer Certificate of Origin (DCO)](https://docs.meshery.io/project/contributing#general-contribution-flow) using `git commit -s -m "your commit message"`.
 1. Prefix your PR title with the component in brackets (for example, `[Website]`, `[Catalog]`, or `[Docs]`).
 1. Reference the related Issue in the PR description (for example, `This PR fixes #123`).
