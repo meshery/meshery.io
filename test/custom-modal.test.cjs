@@ -79,6 +79,9 @@ function createInteractiveDom() {
       querySelectorAll(selector) {
         return selector.includes('a[href]') ? opts.focusable || [] : [];
       },
+      contains(target) {
+        return target === el || (opts.focusable || []).includes(target);
+      },
     };
     return el;
   }
@@ -90,14 +93,16 @@ function createInteractiveDom() {
     classes: ['close-modal'],
     dataset: { customModalClose: 'Model' },
   });
+  const midLinkModel = makeElement('midLink-Model');
   const linkModel = makeElement('link-Model');
   const modalModel = makeElement('customModal-Model', {
     classes: ['modal', 'custom-modal'],
     dataset: { customModal: 'Model' },
     attrs: { 'aria-hidden': 'true' },
     closeButton: closeModel,
-    focusable: [closeModel, linkModel],
+    focusable: [closeModel, midLinkModel, linkModel],
   });
+  const outsideLink = makeElement('outside-link');
 
   const triggerDesign = makeElement('trigger-Design', {
     dataset: { customModalTrigger: 'Design' },
@@ -158,8 +163,10 @@ function createInteractiveDom() {
     document: doc,
     triggerModel,
     closeModel,
+    midLinkModel,
     linkModel,
     modalModel,
+    outsideLink,
     triggerDesign,
     closeDesign,
     modalDesign,
@@ -240,6 +247,23 @@ test('custom-modal script opens via Enter/Space, closes on Escape/backdrop, trap
   assert.equal(dom.document.body.classList.contains('modal-open'), true);
   assert.equal(dom.document.activeElement, dom.closeModel);
 
+  // Tab inside intermediate modal elements proceeds naturally without trapping
+  dom.document.activeElement = dom.midLinkModel;
+  const insideTab = dom.dispatch('document', 'keydown', { key: 'Tab', shiftKey: false });
+  assert.equal(insideTab.preventDefaultCalled, false);
+
+  // If focus slips outside the open modal (e.g. body or page behind dialog), Tab pulls focus to first element
+  dom.document.activeElement = dom.document.body;
+  const pullToFirst = dom.dispatch('document', 'keydown', { key: 'Tab', shiftKey: false });
+  assert.equal(pullToFirst.preventDefaultCalled, true);
+  assert.equal(dom.document.activeElement, dom.closeModel);
+
+  // If focus is on an external page element while modal is open, Shift+Tab pulls focus to last element
+  dom.document.activeElement = dom.outsideLink;
+  const pullToLast = dom.dispatch('document', 'keydown', { key: 'Tab', shiftKey: true });
+  assert.equal(pullToLast.preventDefaultCalled, true);
+  assert.equal(dom.document.activeElement, dom.linkModel);
+
   // Tab from the last focusable item inside the modal wraps to the close button
   dom.document.activeElement = dom.linkModel;
   const wrapForward = dom.dispatch('document', 'keydown', { key: 'Tab', shiftKey: false });
@@ -250,6 +274,17 @@ test('custom-modal script opens via Enter/Space, closes on Escape/backdrop, trap
   const wrapBackward = dom.dispatch('document', 'keydown', { key: 'Tab', shiftKey: true });
   assert.equal(wrapBackward.preventDefaultCalled, true);
   assert.equal(dom.document.activeElement, dom.linkModel);
+
+  // Visibility (display === 'block') is the single source of truth for open state:
+  // a hidden modal with stale aria-hidden="false" must not capture Escape or Tab.
+  dom.modalModel.style.display = 'none';
+  dom.document.activeElement = dom.document.body;
+  const hiddenTab = dom.dispatch('document', 'keydown', { key: 'Tab', shiftKey: false });
+  assert.equal(hiddenTab.preventDefaultCalled, false);
+  const hiddenEscape = dom.dispatch('document', 'keydown', { key: 'Escape' });
+  assert.equal(hiddenEscape.preventDefaultCalled, false);
+  dom.modalModel.style.display = 'block';
+  dom.document.activeElement = dom.closeModel;
 
   // Escape closes the open modal and restores focus to the trigger card
   const escapeEvent = dom.dispatch('document', 'keydown', { key: 'Escape' });
@@ -302,7 +337,8 @@ test('custom-modal script opens via Enter/Space, closes on Escape/backdrop, trap
 
 test('custom-modal renders valid ARIA controls, cleaned docs links, and code tags via LiquidJS', () => {
   const modelHtml = renderCustomModal('Model');
-  assert.match(modelHtml, /<div[^>]*class="card link"[^>]*role="button"[^>]*tabindex="0"[^>]*aria-haspopup="dialog"[^>]*aria-controls="customModal-Model"/);
+  assert.match(modelHtml, /<div[^>]*class="card link"[^>]*role="button"[^>]*aria-label="Publish Your Own Model"[^>]*tabindex="0"[^>]*aria-haspopup="dialog"[^>]*aria-controls="customModal-Model"/);
+  assert.match(modelHtml, /<img[^>]*class="pattern-image"[^>]*alt=""/);
   assert.match(modelHtml, /<button[^>]*type="button"[^>]*class="close-modal"[^>]*aria-label="Close Publish Your Own Model modal"/);
   assert.doesNotMatch(modelHtml, /<span[^>]*class="close-modal"/);
   assert.doesNotMatch(modelHtml, /window\.onclick\s*=/);
@@ -349,6 +385,7 @@ test('custom-modal renders accessible DOM controls, valid docs anchors, and prop
           frag = Nokogiri::HTML5.fragment(rendered)
 
           trigger = frag.at_css("[data-custom-modal-trigger]")
+          trigger_img = trigger&.at_css("img.pattern-image")
           dialog = frag.at_css("#customModal-#{kind}")
           close_btn = frag.at_css("button.close-modal")
           title = frag.at_css("#customModalTitle-#{kind}")
@@ -360,6 +397,8 @@ test('custom-modal renders accessible DOM controls, valid docs anchors, and prop
           out[kind] = {
             triggerTag: trigger&.name,
             triggerRole: trigger&.[]("role"),
+            triggerAriaLabel: trigger&.[]("aria-label"),
+            triggerImgAlt: trigger_img&.[]("alt"),
             triggerTabindex: trigger&.[]("tabindex"),
             triggerHasPopup: trigger&.[]("aria-haspopup"),
             triggerControls: trigger&.[]("aria-controls"),
@@ -395,6 +434,8 @@ test('custom-modal renders accessible DOM controls, valid docs anchors, and prop
     const entry = parsed[kind];
     assert.equal(entry.triggerTag, 'div');
     assert.equal(entry.triggerRole, 'button');
+    assert.equal(entry.triggerAriaLabel, `Publish Your Own ${kind}`);
+    assert.equal(entry.triggerImgAlt, '');
     assert.equal(entry.triggerTabindex, '0');
     assert.equal(entry.triggerHasPopup, 'dialog');
     assert.equal(entry.triggerControls, `customModal-${kind}`);

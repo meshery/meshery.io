@@ -2,6 +2,7 @@
 <div
   class="card link"
   role="button"
+  aria-label="Publish Your Own {{ modal_type }}"
   tabindex="0"
   aria-haspopup="dialog"
   aria-controls="customModal-{{ modal_type }}"
@@ -17,7 +18,7 @@
           class="pattern-image"
           style="width: 40%;"
           src="{{site.baseurl}}/assets/images/plus.svg"
-          alt="Publish Your Own {{ modal_type }}"
+          alt=""
           loading="lazy"
         />
       </div>
@@ -156,10 +157,7 @@
     }
 
     function isModalOpen(modal) {
-      return Boolean(
-        modal &&
-          (modal.style.display === "block" || modal.getAttribute("aria-hidden") === "false")
-      );
+      return Boolean(modal && modal.style.display === "block");
     }
 
     function getOpenCustomModal() {
@@ -255,11 +253,19 @@
         if (focusable.length === 0) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+        const insideModal =
+          typeof openModal.contains === "function"
+            ? openModal.contains(active)
+            : focusable.indexOf(active) !== -1;
 
-        if (event.shiftKey && document.activeElement === first) {
+        if (!insideModal) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        } else if (event.shiftKey && active === first) {
           event.preventDefault();
           last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && active === last) {
           event.preventDefault();
           first.focus();
         }
