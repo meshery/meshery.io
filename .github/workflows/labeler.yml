@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   triage:
-    if: github.event.workflow_run.event == 'pull_request'
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-22.04
     steps:
       # workflow_run.pull_requests is empty for pull requests from forks, so
