@@ -751,3 +751,58 @@ test('clearing a search shows the original post list again', () => {
     restoreGlobals();
   }
 });
+
+// Render the real blog/search.json template, the way Jekyll builds the index.
+function renderSearchIndex(posts) {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { Liquid } = require('liquidjs');
+  const template = fs
+    .readFileSync(path.join(__dirname, '..', 'blog', 'search.json'), 'utf8')
+    .replace(/^---[\s\S]*?---\s*/, '');
+  const liquid = new Liquid();
+  liquid.registerFilter('relative_url', (url) => url);
+  return JSON.parse(liquid.parseAndRenderSync(template, { site: { posts } }));
+}
+
+test('search.json indexes full post content so words late in a post are found', () => {
+  const intro = 'Today, at KubeCon + CloudNativeCon Europe 2026, Meshery maintainers announced v1.0. '.repeat(6);
+  const index = renderSearchIndex([
+    {
+      id: '/2026/03/23/meshery-v1.0-general-availability',
+      title: 'Meshery v1.0 is Generally Available',
+      url: '/blog/meshery-v1.0-general-availability/',
+      date: new Date('2026-03-23T00:00:00Z'),
+      author: 'Meshery Maintainers',
+      categories: ['meshery', 'releases'],
+      excerpt: '<p>Today, at KubeCon + CloudNativeCon Europe 2026, Meshery maintainers announced v1.0.</p>',
+      content: `<p>${intro}</p>\n<h2>Infrastructure as Design</h2>\n<p><strong>Kanvas Designer (GA)</strong> is a visual design interface.</p>`,
+    },
+    {
+      id: '/2025/01/01/helm-charts',
+      title: 'Working with Helm Charts',
+      url: '/blog/helm-charts/',
+      date: new Date('2025-01-01T00:00:00Z'),
+      author: 'Meshery Authors',
+      categories: ['helm'],
+      excerpt: '<p>Import Helm charts into Meshery.</p>',
+      content: '<p>Import Helm charts into Meshery.</p>',
+    },
+  ]);
+
+  const gaPost = index.find((post) => post.title === 'Meshery v1.0 is Generally Available');
+
+  // The full text is indexed, not just the first 400 characters.
+  assert.ok(gaPost.content.indexOf('Kanvas') > 400, 'Kanvas appears after the first 400 characters');
+  assert.equal(gaPost.snippet, undefined);
+
+  // Line breaks between HTML blocks become spaces, so words don't run together.
+  assert.ok(gaPost.content.includes('Infrastructure as Design Kanvas Designer (GA)'));
+
+  // A word that appears late in a post is found, as a single word and as a phrase.
+  assert.deepEqual(performClientSearch('Kanvas', index).map((post) => post.title), ['Meshery v1.0 is Generally Available']);
+  assert.deepEqual(performClientSearch('kanvas designer', index).map((post) => post.title), ['Meshery v1.0 is Generally Available']);
+
+  // Words near the start of a post are still found.
+  assert.deepEqual(performClientSearch('helm', index).map((post) => post.title), ['Working with Helm Charts']);
+});
