@@ -5,7 +5,17 @@ layout: default
 	<section class="page">
 		<div class="container {% if page.full_width %}max-container{% endif %}">
 			{%- if page.featured-image -%}
-				<img src="{{- page.featured-image | relative_url -}}" alt="" class="featured-image">
+				{%- assign page_dark_image = page.featured-image.dark | default: page.featured-image -%}
+				{%- assign page_light_image = page.featured-image.light | default: page.featured-image-light -%}
+				{%- if page_light_image -%}
+					<img src="{{- page_dark_image | relative_url -}}"
+						 data-logo-for-dark="{{- page_dark_image | relative_url -}}"
+						 data-logo-for-light="{{- page_light_image | relative_url -}}"
+						 alt="{{ page.title | default: page.name | escape }}"
+						 class="featured-image logo-dark-light">
+				{%- else -%}
+					<img src="{{- page_dark_image | relative_url -}}" alt="{{ page.title | default: page.name | escape }}" class="featured-image">
+				{%- endif -%}
 			{%- endif -%}
 
 			{% if page.name %}	
@@ -25,17 +35,19 @@ layout: default
 							<p style="text-align: center;"><strong>{{ page.howItWorks }}: </strong>{% if page.howItWorksDetails %}{{ page.howItWorksDetails }}{% endif %}</p>
 						  {% endif %}
 
+					  {% elsif page.heading and page.layout == 'page' %}
+						{% assign page_header = true %}
+						{% assign header_description = page.description %}
+						{% if page.hide_description %}{% assign header_description = nil %}{% endif %}
+						{% include partials/extension-header.html title=page.heading subheading=page.subheading description=header_description level=1 %}
 					  {% endif %} 
 					
-				{% if page.subheading %}
+				{% if page.subheading and page_header != true %}
 				<h3 class="subheading">{{ page.subheading }}</h3>
 				{% endif %}
-			{% elsif page.title and page.layout != 'archive' %}
-				<h1 style="text-align: center; margin: 2.5rem 0; text-transform: capitalize;">{{ page.title}}</h1>
-			
 			{% endif %}	
 
-			{% if page.description %}
+			{% if page.description and page_header != true %}
 				<p class="subtext">{{ page.description }}</p>
 			{% endif %}
 			{{ content }}

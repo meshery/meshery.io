@@ -1,6 +1,5 @@
 .talks-and-presentations {
 
-    margin-right: 1rem;
 
     .modal-window {
         position: fixed;
@@ -17,8 +16,10 @@
 
     .modal-window>div {
         position: absolute;
-        top: 50%;
+        top: 54%;
         left: 50%;
+        flex-direction: column;
+        overflow-wrap: normal;
         width: fit-content;
         height: fit-content;
         transform: translate(-50%, -50%);
@@ -106,6 +107,7 @@
         box-shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
         padding: 2rem;
         color: var(--color-secondary-light);
+        table-layout: fixed;
     }
 
     .talks-table-row {
@@ -143,8 +145,18 @@
     }
 
     th.topic {
-        width: 60%;
+        width: 45%;
     }
+
+    th.resources {
+        width: 25%;
+    }
+
+    th.presenter {
+        width: 30%;
+    }
+
+    th, td { overflow-wrap: anywhere; }
 
     td a {
         text-decoration: none;
@@ -202,23 +214,31 @@
             margin-top: 2rem;
         }
 
+        .modal-window>div {
+            max-width: calc(100vw - 2rem);
+            box-sizing: border-box;
+        }
+
         iframe {
-            height: 150px;
-            width: auto;
+            height: 170px;
+            width: 100%;
+            max-width: 100%;
             margin: 0;
+            padding: 10px;
+            box-sizing: border-box;
         }
 
     }
 
+    
     @media screen and (max-width: 450px) {
-        th {
-            color: white;
-            text-transform: uppercase;
-            font-size: 1rem;
-        }
-
-        td {
+        .talks-table-row td {
+            padding: 12px 8px;
             font-size: 0.9rem;
+        }
+        th {
+            font-size: 0.75rem;
+            padding: 0 0.25rem;
         }
     }
 }

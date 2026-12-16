@@ -1,0 +1,76 @@
+{%- comment -%}
+  Resolves a compatibility entry (`include.item`) against `site.models` and
+  `site["custom-models"]`. Renders either an icon (`mode="icon"`, default) or
+  text label (`mode="text"`), wrapping it in an `<a>` only when a matching
+  model page exists, and falling back to `meshery-color.svg` when no
+  integration asset exists.
+{%- endcomment -%}
+{%- assign raw_item = include.item | default: "" | strip -%}
+{%- assign item_slug = raw_item | slugify -%}
+{%- if item_slug != "" -%}
+  {%- if item_slug == "istio" -%}
+    {%- assign model_slug = "istio-base" -%}
+  {%- elsif item_slug == "istio-rate-limit-operator" -%}
+    {%- assign model_slug = "istio-ratelimit-operator" -%}
+  {%- else -%}
+    {%- assign model_slug = item_slug -%}
+  {%- endif -%}
+
+  {%- assign matched_model = site.models | where: "slug", model_slug | first -%}
+  {%- unless matched_model -%}
+    {%- assign matched_model = site["custom-models"] | where: "slug", model_slug | first -%}
+  {%- endunless -%}
+
+  {%- assign model_url = "" -%}
+  {%- if matched_model -%}
+    {%- if matched_model.url -%}
+      {%- assign model_url = matched_model.url -%}
+    {%- else -%}
+      {%- assign model_url = "/catalog/models/" | append: model_slug -%}
+    {%- endif -%}
+  {%- endif -%}
+
+  {%- capture rendered_content -%}
+    {%- if include.mode == "text" -%}
+      {{ raw_item | capitalize }}
+    {%- else -%}
+      {%- if raw_item == "Istio" or raw_item == "ISTIO" -%}
+        {%- assign icon_src = '/assets/images/integration/istio-base/icons/color/istio-base-color.svg' -%}
+      {%- elsif raw_item == "Linkerd" -%}
+        {%- assign icon_src = '/assets/images/linkerd.svg' -%}
+      {%- elsif raw_item == "Consul" -%}
+        {%- assign icon_src = '/assets/images/consul.svg' -%}
+      {%- elsif raw_item == "ISTIO RATE LIMIT OPERATOR" -%}
+        {%- assign icon_src = '/assets/images/integration/istio-ratelimit-operator/icons/color/istio-ratelimit-operator-color.svg' -%}
+      {%- elsif raw_item == "Traefik" -%}
+        {%- assign icon_src = '/assets/images/traefik-mesh.svg' -%}
+      {%- elsif raw_item == "OSM" -%}
+        {%- assign icon_src = '/assets/images/osm.svg' -%}
+      {%- elsif raw_item == "App Mesh" -%}
+        {%- assign icon_src = '/assets/images/aws-app-mesh.svg' -%}
+      {%- elsif raw_item == "Kuma" -%}
+        {%- assign icon_src = '/assets/images/kuma-color.svg' -%}
+      {%- elsif raw_item == "Nginx" -%}
+        {%- assign icon_src = '/assets/images/nginx-sm.svg' -%}
+      {%- elsif raw_item == "NSM" -%}
+        {%- assign icon_src = '/assets/images/nsm.svg' -%}
+      {%- elsif raw_item == "saferwall" or raw_item == "cloudcore" or raw_item == "k8s-config-connector" or raw_item == "keda-http-scaler" or raw_item == "wordpress-operator" -%}
+        {%- assign icon_src = '/assets/images/integration/' | append: raw_item | append: '/icons/color/' | append: raw_item | append: '-color.svg' -%}
+      {%- elsif matched_model and matched_model.colorIcon -%}
+        {%- assign icon_src = matched_model.colorIcon -%}
+      {%- elsif matched_model -%}
+        {%- assign icon_src = '/assets/images/integration/' | append: model_slug | append: '/icons/color/' | append: model_slug | append: '-color.svg' -%}
+      {%- else -%}
+        {%- assign icon_src = '/assets/images/meshery-color.svg' -%}
+      {%- endif -%}
+      {%- assign fallback_icon = '/assets/images/meshery-color.svg' | relative_url -%}
+      <img class="service-mesh-image" src="{{ icon_src | relative_url }}" alt="{{ raw_item | escape }}" onerror="this.onerror=null;this.src='{{ fallback_icon }}';" />
+    {%- endif -%}
+  {%- endcapture -%}
+
+  {%- if model_url != "" -%}
+    <a href="{{ model_url | relative_url }}">{{ rendered_content }}</a>
+  {%- else -%}
+    {{ rendered_content }}
+  {%- endif -%}
+{%- endif -%}

@@ -13,9 +13,9 @@ whiteImage: /assets/images/logos/terminal.svg
 colorImage: /assets/images/logos/terminal.svg
 image-light: /assets/images/logos/terminal.svg
 extensionInfo: |
-  mesheryctl-axi is an agent-ergonomic <a href="https://axi.md/">AXI</a> wrapper around <a href="https://docs.meshery.io/reference/mesheryctl">mesheryctl</a>. It wraps the human-facing CLI rather than changing it, presenting the same Meshery operations through an interface designed for AI agents and automation: token-efficient TOON output for list and view reporting, definitive empty states, structured errors, and <code>help[]</code> next-step suggestions on every successful command.
+  mesheryctl-axi is an agent-ergonomic AXI wrapper around mesheryctl. It wraps the human-facing CLI rather than changing it, presenting the same Meshery operations through an interface designed for AI agents and automation: token-efficient TOON output for list and view reporting, definitive empty states, structured errors, and help[] next-step suggestions on every successful command.
 
-  Run it with <code>npx -y mesheryctl-axi</code>. It spawns your existing mesheryctl binary, so mesheryctl must be installed and authenticated; Meshery itself is not embedded in the package. Schema-faithful content retrieval for designs and models is always returned as raw YAML or JSON, never as TOON, so what you read back is exactly what Meshery stores.
+  Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so mesheryctl must be installed and authenticated; Meshery itself is not embedded in the package. Schema-faithful content retrieval for designs and models is always returned as raw YAML or JSON, never as TOON, so what you read back is exactly what Meshery stores.
 
 extensionCaveats: |
   - Token-Efficient Output: TOON rendering of list and view results keeps agent context windows small compared to raw CLI tables or verbose JSON.

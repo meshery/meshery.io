@@ -41,20 +41,29 @@
     width: 100%;
     height: 100%;
     text-align: center;
-    transition: transform 0.6s;
+    transition: transform 0.6s, box-shadow 0.6s;
     transform-style: preserve-3d;
     box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2);
     border-radius: 15px;
   }
 
-  &:hover .card-inner {
-    // transform: rotateY(180deg);
-    transform: translateY(-2%);
+  @media (hover: hover) {
+    &:hover .card-inner {
+      // transform: rotateY(180deg);
+      transform: translateY(-2%);
+    }
+  }
+
+  &:active .card-inner,
+  a:active > & > .card-inner {
+    transform: translateY(1%) scale(0.98);
+    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.15);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
   }
 
   .front,
   .back {
-    box-shadow: 2px 2px 6px 0px #00d3a9;
+    box-shadow: 2px 2px 6px 0px var(--brand-color-primary);
     position: absolute;
     width: 100%;
     height: 100%;
@@ -81,6 +90,34 @@
   //   // background: rgba(182, 215, 168, 0.4);
   // }
 }
+
+a:has(> .card) {
+  display: inline-block;
+  border-radius: 15px;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-secondary-dark);
+    outline-offset: 4px;
+
+    .catalog-container & {
+      outline-color: var(--color-white);
+    }
+
+    &:not(:active) .card-inner {
+      transform: translateY(-2%);
+      box-shadow: 0 6px 12px 0 rgba(0, 0, 0, 0.3);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card .card-inner {
+    transition: none !important;
+    transform: none !important;
+  }
+}
 .pattern-image-overlay {
   opacity: 0.2;
   width: 60%;
@@ -100,7 +137,7 @@
   border-radius: 15px;
   border: 0;
   background: rgba(0, 0, 0, 0.7) !important;
-  box-shadow: 2px 2px 6px 0px #00d3a9;
+  box-shadow: 2px 2px 6px 0px var(--brand-color-primary);
   margin-bottom: 20px;
 }
 .overlay-text {
@@ -122,9 +159,15 @@
   opacity: 0.7;
 }
 .catalog {
-  padding-top: 1rem;
-  padding-bottom: 2rem;
+  padding-top: 0.5rem;
+  padding-bottom: 1rem;
   display: flex;
+
+  &:empty {
+    display: none;
+    padding: 0;
+    margin: 0;
+  }
 
   & .row {
     display: flex;
@@ -190,7 +233,7 @@ p {
 }
 
 .import {
-  background-color: #00b39fff;
+  background-color: var(--brand-color-secondary);
   color: white;
   border-radius: 4px;
   border: none;
@@ -214,7 +257,7 @@ p {
 }
 .import-secondary {
   background-color: inherit;
-  border:1px solid #00b39f;
+  border: 1px solid var(--brand-color-secondary);
   color: var(--color-primary-qtext);
   border-radius: 4px;
   cursor: pointer;
@@ -239,6 +282,13 @@ p {
 .import-brand-tertiary:hover {
   border: 1px solid var(--brand-color-primary);
 }
+
+/* Pill shape only for the Copy URL action in copy-and-download.html.
+   The Quick Start button in _includes/models/modal.html shares
+   .import-brand-tertiary and keeps its current corners. */
+.copy-url-btn {
+  border-radius: 999px;
+}
 .btn-tooltip-grp {
   display: flex;
   flex-direction: row;
@@ -247,6 +297,67 @@ p {
 
 .import-brand-secondary {
   background-color: var(--action-color-dark);
+}
+.cstore-cta-primary,
+.cstore-cta-secondary {
+  display: inline-block;
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Teal darkened to #00796b so the labels meet the 4.5:1 contrast guideline
+   in both states (5.3:1 default, 6.6:1 hover). */
+.cstore-cta-primary {
+  background: #00796b;
+  color: #fff;
+}
+
+.cstore-cta-primary:hover,
+.cstore-cta-primary:focus-visible {
+  background: #00695c;
+  color: #fff;
+  text-decoration: none;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 179, 159, 0.35);
+}
+
+.cstore-cta-secondary {
+  border: 2px solid #00796b;
+  color: #00796b;
+}
+
+.cstore-cta-secondary:hover,
+.cstore-cta-secondary:focus-visible {
+  border-color: #00695c;
+  color: #00695c;
+  text-decoration: none;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 179, 159, 0.35);
+}
+
+/* Dark mode is the default and its surface is dark, so the secondary action
+   uses the lighter brand teal there to keep 4.5:1 contrast. */
+body.dark-mode .cstore-cta-secondary {
+  border-color: var(--brand-color-primary);
+  color: var(--brand-color-primary);
+}
+
+body.dark-mode .cstore-cta-secondary:hover,
+body.dark-mode .cstore-cta-secondary:focus-visible {
+  border-color: var(--brand-color-primary);
+  color: var(--brand-color-primary);
+}
+
+/* Forced-colors mode suppresses box-shadow, so restore a visible outline
+   for keyboard focus. */
+@media (forced-colors: active) {
+  .cstore-cta-primary:focus-visible,
+  .cstore-cta-secondary:focus-visible {
+    outline: 2px solid ButtonText;
+  }
 }
 .import-brand-secondary:hover {
   background-color: var(--action-color-dark-hover); 
@@ -674,7 +785,7 @@ $extensions-filter-pill-height: 20px;
   left: 0px;
   height: 2.5rem;
   font-size: 1.6rem;
-  background-color: #00d3a9;
+  background-color: var(--brand-color-primary);
   align-self: flex-end;
   float: right;
   box-shadow: 2px 2px 6px 0px rgba(0, 0, 0, 0.25);
@@ -812,7 +923,8 @@ input[type="checkbox"] {
   z-index: 200;
   opacity: 0;
   pointer-events: none;
-  transition: all 0.3s;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
 }
 .modal-section {
   display: flex;
@@ -997,7 +1109,7 @@ input[type="checkbox"] {
   border-radius: 15px;
   border: 0;
   transition: 0.4s ease-out;
-  box-shadow: 2px 2px 6px 0px #00d3a9;
+  box-shadow: 2px 2px 6px 0px var(--brand-color-primary);
 }
 .modal-smp {
   width: 20px;
@@ -1061,7 +1173,7 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 .close:hover {
-  color: #00d3a9 !important;
+  color: var(--brand-color-primary) !important;
   opacity: 0.8 !important;
   text-decoration: none;
 }
@@ -1212,9 +1324,6 @@ label {
 .catalog-load-more {
   display: none;
 }
-.dropbtn {
-  display: none;
-}
 .contentdata {
   margin: 0;
   padding: 0;
@@ -1327,7 +1436,7 @@ label {
     border-radius: 15px;
     border: 0;
     background: rgba(0, 0, 0, 0.7);
-    box-shadow: 2px 2px 6px 0px #00d3a9;
+    box-shadow: 2px 2px 6px 0px var(--brand-color-primary);
     margin-bottom: 20px;
   }
   .modal-smp-overlay {
@@ -1440,7 +1549,7 @@ label {
   color: #fff;
   border-radius: 7px;
   padding: 0.5rem;
-  background: #00b39f;
+  background: var(--brand-color-secondary);
 }
 .viewallbtn:hover{
   color:#fff;
@@ -1467,12 +1576,6 @@ label {
 @media screen and (max-width: 770px) {
   .catalog-load-more {
     display: unset;
-  }
-  .dropbtn {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
   }
   .viewall {
     justify-content: center;
@@ -1506,10 +1609,6 @@ label {
     gap: 1rem;
     // padding-bottom: 3rem;
     margin-bottom: .15rem;
-    .dropdown {
-      align-self: center;
-      margin-bottom: 7rem;
-    }
     .category-div {
       padding-left: 15px;
     }
@@ -1575,3 +1674,48 @@ label {
   }
 
 }
+
+.allbtn-container {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  border-bottom: solid 1px var(--color-primary-dark);
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.allbtn {
+  background: none;
+  color: var(--color-primary-extra-dark);
+  cursor: pointer;
+  border: none;
+  flex-direction: column;
+  align-items: center;
+  text-decoration: none;
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+  text-transform: uppercase;
+  font-weight: bold;
+  border-bottom: 3px solid transparent;
+  border-top: 1px solid var(--color-primary-dark);
+  border-left: 1px solid var(--color-primary-dark);
+  border-right: 1px solid var(--color-primary-dark);
+  border-radius: .25rem .25rem 0 0;
+
+  &:hover {
+    border-bottom: 3px solid var(--brand-color-secondary);
+    color: var(--color-secondary-dark);
+    border-radius: .25rem .25rem 0 0;
+    transition: all 0.2s ease-in-out;
+  }
+}
+
+.activebtn {
+  background: rgba(0, 179, 159, .2);
+  color: var(--color-secondary-medium);
+  border-top: 1px solid var(--color-secondary-medium);
+  border-left: 1px solid var(--color-secondary-medium);
+  border-right: 1px solid var(--color-secondary-medium);
+}
+

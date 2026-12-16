@@ -7,7 +7,7 @@ categories:
   - releases
   - mesheryctl
 featured-image: /assets/images/posts/2025/mesheryctl-model-init/mesheryctl-model-cmds.png
-redirect_from: /blog/mesheryctl-model-init-explained
+redirect_from: /blog/mesheryctl-model-init-explained/
 published: true
 ---
 
@@ -105,7 +105,7 @@ To export this model as OCI image:
 mesheryctl model build my-awesome-model/v0.1.0 --path /home/user/my-awesome-models
 ```
 
-Detailed guide: <https://docs.meshery.io/guides/creating-new-model-with-mesheryctl>
+Detailed guide: <https://docs.meshery.io/guides/configuration-management/creating-models/>
 
 What this does (high level):
 
