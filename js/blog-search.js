@@ -183,7 +183,8 @@ async function loadSearchData() {
     searchData = data.map(post => {
       const decodedTitle = decodeHTMLEntities(post.title || '');
       const decodedExcerpt = decodeHTMLEntities(post.excerpt || '');
-      const decodedSnippet = decodeHTMLEntities(post.snippet || decodedExcerpt);
+      // The index carries each post's full text as `content`; `snippet` is the older truncated field.
+      const decodedSnippet = decodeHTMLEntities(post.content || post.snippet || decodedExcerpt);
       const decodedAuthor = decodeHTMLEntities(post.author || '');
       const decodedCategories = Array.isArray(post.categories)
         ? post.categories.map(cat => decodeHTMLEntities(String(cat)))
@@ -249,7 +250,7 @@ function ensureSearchDataLoaded() {
 
 function getSearchFields(post) {
   const title = post._searchTitle ?? normalizeQuotes(decodeHTMLEntities(post.title || '')).toLowerCase();
-  const snippet = post._searchSnippet ?? post._searchExcerpt ?? normalizeQuotes(decodeHTMLEntities(post.snippet || post.excerpt || '')).toLowerCase();
+  const snippet = post._searchSnippet ?? post._searchExcerpt ?? normalizeQuotes(decodeHTMLEntities(post.content || post.snippet || post.excerpt || '')).toLowerCase();
   const excerpt = post._searchExcerpt ?? normalizeQuotes(decodeHTMLEntities(post.excerpt || '')).toLowerCase();
   const categories = post._searchCategories ?? (Array.isArray(post.categories) ? post.categories.map(c => normalizeQuotes(decodeHTMLEntities(String(c))).toLowerCase()) : []);
   const author = post._searchAuthor ?? normalizeQuotes(decodeHTMLEntities(post.author || '')).toLowerCase();
@@ -311,7 +312,7 @@ function scorePost(post, tokens, lowerQuery) {
       score += 5;
     }
 
-    // Article body snippet matching
+    // Article body matching
     if (fields.snippet.includes(token)) {
       tokenMatched = true;
       const isWholeWord = fields.snippetWords.has(token);
