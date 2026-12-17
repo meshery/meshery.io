@@ -1,0 +1,109 @@
+<table>
+  <thead>
+    <tr class="talks-table-row">
+      <th class="topic">Topic</th>
+      <th class="resources">Resources</th>
+      <th class="presenter">Presenter</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% assign section_prefix = include.section | default: "talks" | slugify %}
+    {% for talk in include.talks %}
+      {% assign is_tutorial = false %}
+      {% if talk.type == "tutorial" %}
+        {% assign is_tutorial = true %}
+      {% endif %}
+      {% if include.section == "trainings" and is_tutorial == false %}
+        {% continue %}
+      {% elsif include.section != "trainings" and is_tutorial == true %}
+        {% continue %}
+      {% endif %}
+      {% assign talk_title = talk.title | default: "" | escape %}
+      {% assign talk_slug = talk.title | default: "" | slugify %}
+      {% assign modal_id = "modal-" | append: section_prefix | append: "-" | append: talk_slug | append: "-" | append: forloop.index %}
+      {% assign title_id = "modal-title-" | append: section_prefix | append: "-" | append: talk_slug | append: "-" | append: forloop.index %}
+      {% capture safe_video_url %}{% include safe-url.html url=talk.embeded_video %}{% endcapture %}
+      {% assign safe_video_url = safe_video_url | strip %}
+      {% capture safe_presentation_url %}{% include safe-url.html url=talk.presentation %}{% endcapture %}
+      {% assign safe_presentation_url = safe_presentation_url | strip %}
+      <tr class="talks-table-row">
+        <td>{{ talk_title }}</td>
+        <td class="table-cell-style">
+          {% if talk.video and safe_video_url != "" %}
+          <button
+            type="button"
+            class="recording-trigger"
+            data-modal-id="{{ modal_id }}"
+            aria-haspopup="dialog"
+            aria-controls="{{ modal_id }}"
+            aria-expanded="false"
+            aria-label="Watch video recording for {{ talk_title }}"
+          >
+            <img
+              src="{{ site.baseurl }}/assets/images/social/youtube.svg"
+              alt=""
+              loading="lazy"
+              class="recording-link"
+            />
+          </button>
+          <div
+            id="{{ modal_id }}"
+            class="modal-window"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="{{ title_id }}"
+            aria-hidden="true"
+            inert
+          >
+            <div class="modal-content">
+              <button
+                type="button"
+                class="modal-close close"
+                aria-label="Close {{ talk_title }} video modal"
+              >&times;</button>
+              <h2 id="{{ title_id }}">{{ talk_title }}</h2>
+              <div>
+                <iframe
+                  width="560"
+                  height="315"
+                  src="{{ safe_video_url | escape }}"
+                  title="{{ talk_title }} video player"
+                  loading="lazy"
+                  frameborder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen
+                ></iframe>
+              </div>
+              {% if safe_presentation_url != "" %}
+              <div>
+                <div><small>Slides</small></div>
+                <a href="{{ safe_presentation_url | escape }}" target="_blank" rel="noopener noreferrer">{{ talk_title }}</a>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+          {% if safe_presentation_url != "" %}
+          <span>
+            <a
+              href="{{ safe_presentation_url | escape }}"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open presentation slides for {{ talk_title }}"
+            ><img
+                src="{{ site.baseurl }}/assets/images/social/presentation.svg"
+                alt=""
+                loading="lazy"
+                class="presentation-link"
+            /></a>
+          </span>
+          {% endif %}
+        </td>
+        <td class="presenter">
+          {% if talk.presenter1 %}<span>{{ talk.presenter1 | escape }}</span>{% endif %}
+          {% if talk.presenter2 %}<span>{{ talk.presenter2 | escape }}</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
