@@ -42,7 +42,7 @@ html, body {
 }
 
 body {
-  font-family: "Qanelas Soft", "Open Sans", sans-serif;
+  font-family: "Qanelas Soft", "Qanelas Soft Fallback", "Open Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
   background: var(--background-light) !important;
   transition: all 0.5s;
@@ -78,7 +78,7 @@ h1 {
   font-size: 2.3em;
   margin: 0;
   color: var(--color-secondary-dark);
-  font-family: "Qanelas Soft", "Open Sans", sans-serif;
+  font-family: "Qanelas Soft", "Qanelas Soft Fallback", "Open Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -103,7 +103,7 @@ h2 {
   font-size: 2.2em;
   margin: 0 0 30px 0;
   color: var(--color-secondary-medium);
-  font-family: "Qanelas Soft", "Open Sans", sans-serif;
+  font-family: "Qanelas Soft", "Qanelas Soft Fallback", "Open Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -115,13 +115,13 @@ h3 {
   font-size: 2rem;
   margin: 20px 0 10px 0;
   color: var(--color-secondary-dark);
-  font-family: "Qanelas Soft", "Open Sans", sans-serif;
+  font-family: "Qanelas Soft", "Qanelas Soft Fallback", "Open Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 h4, h5, h6 {
   color: var(--color-secondary-dark);
-  font-family: "Qanelas Soft", "Open Sans", sans-serif;
+  font-family: "Qanelas Soft", "Qanelas Soft Fallback", "Open Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -515,6 +515,7 @@ main#main-content:focus {
 .hero .hero-preview-image {
   width: 100%;
   max-width: 750px;
+  height: auto;
 }
 
 .bg-white {
@@ -6846,18 +6847,14 @@ img.pattern-snapshot:hover {
 
 @keyframes animatetop {
   from {
-    top: -300px;
+    transform: translateY(-100%);
     opacity: 0;
   }
   to {
-    top: 0;
+    transform: translateY(0);
     opacity: 1;
   }
 }
-.sitewide-banner.hidden {
-  max-height: 0;
-}
-
 .sitewide-banner.dismissed,
 .banner-dismissed .sitewide-banner {
   display: none;
@@ -6939,6 +6936,13 @@ img.pattern-snapshot:hover {
   font-weight: 500;
   font-style: italic;
   font-display: swap;
+}
+@font-face {
+  font-family: "Qanelas Soft Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Roboto"), local("Liberation Sans"), local("DejaVu Sans");
+  ascent-override: 90%;
+  descent-override: 24%;
+  line-gap-override: 0%;
 }
 @font-face {
   font-family: "Qanelas Soft";
@@ -7708,10 +7712,13 @@ iframe {
 }
 .home-hero h1 {
   font-size: 2.2em;
+  line-height: 1.2;
   margin: 0 0 1rem 0;
 }
 .home-hero .meshery-repo {
   height: 1.75rem;
+  width: auto;
+  object-fit: contain;
   margin-top: 1rem;
 }
 @media (max-width: 600px) {
@@ -7879,7 +7886,7 @@ iframe {
 }
 
 h2.sub-text {
-  font-family: "Qanelas Soft", "Open Sans", sans-serif;
+  font-family: "Qanelas Soft", "Qanelas Soft Fallback", "Open Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
