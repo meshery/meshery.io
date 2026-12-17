@@ -7416,6 +7416,11 @@ iframe {
   pointer-events: none;
   transition: all 0.3s;
 }
+.talks-and-presentations .modal-window.is-open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
 .talks-and-presentations .modal-window > div {
   position: absolute;
   top: 54%;
@@ -7431,7 +7436,8 @@ iframe {
 .talks-and-presentations .modal-window header {
   font-weight: bold;
 }
-.talks-and-presentations .modal-window h1 {
+.talks-and-presentations .modal-window h1,
+.talks-and-presentations .modal-window h2 {
   font-size: 200%;
 }
 .talks-and-presentations .modal-header {
@@ -7470,10 +7476,18 @@ iframe {
 .talks-and-presentations .close {
   color: var(--color-secondary-light);
 }
-.talks-and-presentations .close:hover {
+.talks-and-presentations .close:hover,
+.talks-and-presentations .close:focus-visible {
   color: var(--brand-color-primary);
   opacity: 0.8;
   text-decoration: none;
+}
+.talks-and-presentations .close:focus-visible,
+.talks-and-presentations .modal-content a:focus-visible,
+.talks-and-presentations .table-cell-style a:focus-visible {
+  outline: 2px solid var(--brand-color-secondary);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .talks-and-presentations .open-modal-btn {
   display: block;
@@ -7561,6 +7575,21 @@ iframe {
 .talks-and-presentations .tutorials-heading p {
   margin: 0;
 }
+.talks-and-presentations .recording-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.talks-and-presentations .recording-trigger:focus-visible {
+  outline: 2px solid var(--brand-color-secondary);
+  outline-offset: 2px;
+}
 .talks-and-presentations .recording-link {
   width: 25px;
   cursor: pointer;
@@ -7599,6 +7628,22 @@ iframe {
     font-size: 0.75rem;
     padding: 0 0.25rem;
   }
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.modal-focus-sentinel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .tutorials-table-wrapper {
