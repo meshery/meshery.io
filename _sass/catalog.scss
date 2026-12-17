@@ -111,6 +111,20 @@ a:has(> .card) {
   }
 }
 
+.card.link[role="button"] {
+  border-radius: 15px;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-secondary-dark);
+    outline-offset: 4px;
+
+    &:not(:active) .card-inner {
+      transform: translateY(-2%);
+      box-shadow: 0 6px 12px 0 rgba(0, 0, 0, 0.3);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card,
   .card .card-inner {
@@ -931,6 +945,36 @@ input[type="checkbox"] {
   visibility: hidden;
   transition: opacity 0.3s ease, visibility 0.3s ease;
 }
+.modal-window.is-open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.extension-modal .extension-modal-action {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 7rem;
+  text-align: center;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-secondary-dark);
+    outline-offset: 3px;
+  }
+}
+
+.close:focus-visible,
+.extension-modal a:focus-visible {
+  outline: 3px solid var(--color-secondary-dark);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 .modal-section {
   display: flex;
   flex-direction: column;

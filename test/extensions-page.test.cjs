@@ -1,14 +1,227 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
+const yaml = require('js-yaml');
+const { Liquid } = require('liquidjs');
 const { test } = require('node:test');
 
 const root = path.join(__dirname, '..');
+const includesDir = path.join(root, '_includes');
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
 
 const scriptPattern = /<script[^>]+thumbnail-clickable\.js/g;
+
+function createLiquid() {
+  const engine = new Liquid({
+    root: includesDir,
+    extname: '.html',
+    strictFilters: true,
+    jekyllInclude: true,
+  });
+
+  engine.registerFilter('relative_url', (url) => url);
+  engine.registerFilter('url_decode', (str) =>
+    decodeURIComponent(String(str || '').replace(/\+/g, ' '))
+  );
+  engine.registerFilter('slugify', (str) =>
+    String(str ?? '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+  );
+
+  return engine;
+}
+
+const liquid = createLiquid();
+
+function buildRubyEnv() {
+  const bundleBase = path.join(root, 'vendor', 'bundle', 'ruby');
+  const vendorGems = fs.existsSync(bundleBase)
+    ? fs.readdirSync(bundleBase).map((entry) => path.join(bundleBase, entry))
+    : [];
+  const gemPath = [...vendorGems, process.env.GEM_PATH].filter(Boolean).join(path.delimiter);
+  return { ...process.env, GEM_PATH: gemPath };
+}
+
+const rubyEnv = buildRubyEnv();
+const hasRuby = spawnSync('ruby', ['-v'], { encoding: 'utf8' }).status === 0;
+const hasJekyllAndNokogiri =
+  hasRuby &&
+  spawnSync('ruby', ['-'], {
+    cwd: root,
+    env: rubyEnv,
+    input: 'require "jekyll"; require "nokogiri"',
+    encoding: 'utf8',
+  }).status === 0;
+
+function createClassList(initial = []) {
+  const set = new Set(initial);
+  return {
+    add: (...names) => names.forEach((n) => set.add(n)),
+    remove: (...names) => names.forEach((n) => set.delete(n)),
+    contains: (name) => set.has(name),
+  };
+}
+
+function createExtensionsDom() {
+  const listeners = { window: {}, document: {} };
+  const body = { classList: createClassList() };
+  let activeElement = body;
+
+  function makeElement(id, opts = {}) {
+    const attrs = { ...(opts.attrs || {}) };
+    const elListeners = {};
+    const el = {
+      id,
+      style: { ...(opts.style || {}) },
+      classList: createClassList(opts.classes || []),
+      getAttribute(name) {
+        return Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null;
+      },
+      setAttribute(name, value) {
+        attrs[name] = String(value);
+      },
+      removeAttribute(name) {
+        delete attrs[name];
+      },
+      hasAttribute(name) {
+        return Object.prototype.hasOwnProperty.call(attrs, name);
+      },
+      addEventListener(type, fn) {
+        elListeners[type] = elListeners[type] || [];
+        elListeners[type].push(fn);
+      },
+      dispatchLocal(type, eventObj = {}) {
+        const evt = {
+          target: el,
+          currentTarget: el,
+          preventDefaultCalled: false,
+          preventDefault() {
+            this.preventDefaultCalled = true;
+          },
+          ...eventObj,
+        };
+        for (const fn of elListeners[type] || []) {
+          fn(evt);
+        }
+        return evt;
+      },
+      click() {
+        activeElement = el;
+        return el.dispatchLocal('click');
+      },
+      closest(selector) {
+        return selector === '.modal-window' ? opts.modal || null : null;
+      },
+      querySelector(selector) {
+        if (selector === '.modal-close') return opts.closeButton || null;
+        return null;
+      },
+      querySelectorAll() {
+        return opts.focusable || [];
+      },
+      contains(target) {
+        return target === el || (opts.focusable || []).includes(target);
+      },
+      focus() {
+        el.focusCount += 1;
+        activeElement = el;
+      },
+      focusCount: 0,
+    };
+    return el;
+  }
+
+  function makePair(slug) {
+    const modalId = `open-modal-${slug}`;
+    const closeBtn = makeElement(`${modalId}-close`, { classes: ['modal-close', 'close'] });
+    const titleLink = makeElement(`${modalId}-title-link`);
+    const visitLink = makeElement(`${modalId}-visit-link`);
+    const modal = makeElement(modalId, {
+      classes: ['modal-window', 'extension-modal'],
+      attrs: { 'aria-hidden': 'true', inert: '' },
+      style: { visibility: 'hidden', opacity: '0', pointerEvents: 'none' },
+      closeButton: closeBtn,
+      focusable: [closeBtn, titleLink, visitLink],
+    });
+    const trigger = makeElement(`trigger-${slug}`, {
+      classes: ['card', 'link'],
+      attrs: { 'data-modal-id': modalId, 'aria-expanded': 'false' },
+    });
+    closeBtn.closest = (selector) => (selector === '.modal-window' ? modal : null);
+    return { modal, trigger, closeBtn, titleLink, visitLink };
+  }
+
+  const alpha = makePair('alpha');
+  const beta = makePair('beta');
+  const outside = makeElement('outside');
+  const modals = [alpha.modal, beta.modal];
+  const triggers = [alpha.trigger, beta.trigger];
+  const closeButtons = [alpha.closeBtn, beta.closeBtn];
+  const byId = {
+    [alpha.modal.id]: alpha.modal,
+    [beta.modal.id]: beta.modal,
+  };
+
+  const doc = {
+    readyState: 'complete',
+    body,
+    get activeElement() {
+      return activeElement;
+    },
+    set activeElement(node) {
+      activeElement = node;
+    },
+    getElementById(id) {
+      return byId[id] || null;
+    },
+    querySelectorAll(selector) {
+      if (selector === '.modal-window') return modals;
+      if (selector === '[data-modal-id]') return triggers;
+      if (selector === '.modal-close') return closeButtons;
+      return [];
+    },
+    addEventListener(type, fn) {
+      listeners.document[type] = listeners.document[type] || [];
+      listeners.document[type].push(fn);
+    },
+  };
+
+  const win = {
+    document: doc,
+    addEventListener(type, fn) {
+      listeners.window[type] = listeners.window[type] || [];
+      listeners.window[type].push(fn);
+    },
+  };
+
+  return {
+    window: win,
+    document: doc,
+    alpha,
+    beta,
+    outside,
+    dispatch(target, type, eventObj = {}) {
+      const evt = {
+        preventDefaultCalled: false,
+        preventDefault() {
+          this.preventDefaultCalled = true;
+        },
+        ...eventObj,
+      };
+      for (const fn of listeners[target][type] || []) {
+        fn(evt);
+      }
+      return evt;
+    },
+  };
+}
 
 // extensions/modal.html is rendered once per extension card. thumbnail-clickable.js
 // declares top-level consts, so every load after the first throws
@@ -26,7 +239,6 @@ test('extensions page loads thumbnail-clickable.js exactly once', () => {
 // single-page-extension.html escapes extensionInfo and extensionCaveats, so
 // any markup in them is shown to readers as literal text.
 test('extension descriptions contain no HTML tags', () => {
-  const yaml = require('js-yaml');
   const dir = path.join(root, 'collections', '_extensions');
   const tag = /<\/?[a-z][^>]*>/i;
 
@@ -38,4 +250,241 @@ test('extension descriptions contain no HTML tags', () => {
       assert.doesNotMatch(String(data[key] || ''), tag, `${file} ${key}`);
     }
   }
+});
+
+test('extensions modal and card escape XSS payloads, preserve line breaks, and block unsafe URLs', () => {
+  const cardTpl = read('_includes', 'extensions', 'card.html');
+  const modalTpl = read('_includes', 'extensions', 'modal.html');
+
+  const extension = {
+    path: 'collections/_extensions/sample-ext.md',
+    name: 'Sample <img src=x onerror=alert(1)>',
+    type: 'GitOps',
+    whiteImage: '/assets/images/white.svg',
+    colorImage: '/assets/images/color.svg',
+    extensionInfo: 'Line%20one%20%3Cscript%3Ealert(1)%3C%2Fscript%3E\nLine two',
+    extensionCaveats: 'Caveat%20%3Cimg%20src%3Dx%20onerror%3Dalert(2)%3E',
+    docsURL: 'javascript:alert(1)',
+    URL: '/\\evil.example',
+  };
+
+  const cardHtml = liquid.parseAndRenderSync(cardTpl, { extension, site: { baseurl: '' } });
+  const modalHtml = liquid.parseAndRenderSync(modalTpl, { extension, site: { baseurl: '' } });
+
+  assert.match(cardHtml, /role="button"/);
+  assert.match(cardHtml, /tabindex="0"/);
+  assert.match(cardHtml, /aria-controls="open-modal-sample-ext"/);
+  assert.match(cardHtml, /data-modal-id="open-modal-sample-ext"/);
+  assert.match(cardHtml, /src="\/assets\/images\/color\.svg"/);
+
+  assert.match(modalHtml, /id="open-modal-sample-ext"/);
+  assert.doesNotMatch(modalHtml, /id="open-modal"/);
+  assert.doesNotMatch(modalHtml, /id="copy-url"/);
+  assert.match(modalHtml, /id="copy-url-sample-ext"/);
+  assert.match(modalHtml, /id="extension-actions-sample-ext"/);
+  assert.match(modalHtml, /role="dialog"[\s\S]*aria-modal="true"[\s\S]*aria-labelledby="modal-title-sample-ext"[\s\S]*aria-hidden="true"/);
+  assert.match(modalHtml, /Line one &lt;script&gt;alert\(1\)&lt;\/script&gt;<br\/>Line two/);
+  assert.match(modalHtml, /Caveat &lt;img src=x onerror=alert\(2\)&gt;/);
+  assert.doesNotMatch(modalHtml, /<script>alert\(1\)<\/script>/);
+  assert.doesNotMatch(modalHtml, /<img src=x onerror=alert/);
+  assert.doesNotMatch(modalHtml, /javascript:alert/);
+  assert.doesNotMatch(modalHtml, /\/\\evil\.example/);
+  assert.doesNotMatch(modalHtml, /Learn More|Visit/);
+  assert.match(modalHtml, /rel="noopener noreferrer"/);
+
+  const safeExtension = {
+    ...extension,
+    docsURL: 'https://docs.meshery.io/extensions/sample',
+    URL: 'https://meshery.io/extensions/sample-ext',
+  };
+  const safeModalHtml = liquid.parseAndRenderSync(modalTpl, { extension: safeExtension, site: { baseurl: '' } });
+  assert.match(safeModalHtml, /<a[^>]*class="import-secondary extension-modal-action"[^>]*href="https:\/\/docs\.meshery\.io\/extensions\/sample"[^>]*>Learn More<\/a>/);
+  assert.match(safeModalHtml, /<a[^>]*class="import extension-modal-action"[^>]*href="https:\/\/meshery\.io\/extensions\/sample-ext"[^>]*>Visit<\/a>/);
+  assert.doesNotMatch(safeModalHtml, /<a[^>]*>\s*<button/);
+});
+
+test('all live extensions render unique IDs, accessible controls, and valid links in Jekyll HTML5', { skip: !hasJekyllAndNokogiri }, () => {
+  const dir = path.join(root, 'collections', '_extensions');
+  const extensions = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => {
+      const match = read('collections', '_extensions', f).match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      const data = yaml.load(match[1]);
+      return { ...data, path: `collections/_extensions/${f}` };
+    })
+    .filter((ext) => Boolean(ext.extensionInfo || ext.patternInfo));
+
+  const cardTpl = read('_includes', 'extensions', 'card.html');
+  const modalTpl = read('_includes', 'extensions', 'modal.html');
+  const combinedTpl = `{% for extension in extensions %}<div class="extensionCard">${cardTpl}${modalTpl}</div>{% endfor %}`;
+
+  const result = spawnSync(
+    'ruby',
+    ['-'],
+    {
+      cwd: root,
+      env: rubyEnv,
+      input: `
+        require "json"
+        require "jekyll"
+        require "nokogiri"
+
+        config = Jekyll.configuration("source" => ${JSON.stringify(root)}, "quiet" => true)
+        site = Jekyll::Site.new(config)
+        site.reset
+
+        exts = JSON.parse(${JSON.stringify(JSON.stringify(extensions))})
+        tpl = site.liquid_renderer.file("extensions-combined.html").parse(${JSON.stringify(combinedTpl)})
+        rendered = tpl.render!(
+          site.site_payload.merge("extensions" => exts),
+          :registers => { :site => site },
+          :strict_filters => true
+        )
+        doc = Nokogiri::HTML5.fragment(rendered)
+
+        cards = doc.css(".extensionCard > .card.link")
+        modals = doc.css(".extensionCard > .modal-window")
+        all_ids = doc.css("[id]").map { |n| n["id"] }
+        close_buttons = modals.css("button.modal-close")
+        nested_a_btn = doc.css("a button").length
+        target_blank = modals.css('a[target="_blank"]')
+
+        puts JSON.generate(
+          count: exts.length,
+          cardCount: cards.length,
+          modalCount: modals.length,
+          totalIdCount: all_ids.length,
+          uniqueIdCount: all_ids.uniq.length,
+          emptyIdCount: all_ids.count(&:empty?),
+          triggersAccessible: cards.all? { |c| c["role"] == "button" && c["tabindex"] == "0" && c["aria-haspopup"] == "dialog" && c["aria-expanded"] == "false" && !c["aria-label"].to_s.empty? },
+          triggerIdsMatch: cards.map { |c| c["data-modal-id"] } == modals.map { |m| m["id"] } && cards.map { |c| c["aria-controls"] } == modals.map { |m| m["id"] },
+          cardImgsHaveSrc: cards.css("img.extension-image").all? { |img| !img["src"].to_s.empty? },
+          modalsAccessible: modals.all? { |m| m["role"] == "dialog" && m["aria-modal"] == "true" && m["aria-hidden"] == "true" && m.has_attribute?("inert") && !m.at_css("#" + m["aria-labelledby"].to_s).nil? },
+          closeButtonsValid: close_buttons.length == modals.length && close_buttons.all? { |b| b["type"] == "button" && !b["aria-label"].to_s.empty? },
+          nestedAnchorButtons: nested_a_btn,
+          missingRelNoopener: target_blank.count { |a| rels = a["rel"].to_s.split; !(rels.include?("noopener") && rels.include?("noreferrer")) }
+        )
+      `,
+      encoding: 'utf8',
+    }
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const parsed = JSON.parse(result.stdout.trim());
+
+  assert.equal(parsed.cardCount, parsed.count);
+  assert.equal(parsed.modalCount, parsed.count);
+  assert.equal(parsed.uniqueIdCount, parsed.totalIdCount);
+  assert.equal(parsed.emptyIdCount, 0);
+  assert.equal(parsed.triggersAccessible, true);
+  assert.equal(parsed.triggerIdsMatch, true);
+  assert.equal(parsed.cardImgsHaveSrc, true);
+  assert.equal(parsed.modalsAccessible, true);
+  assert.equal(parsed.closeButtonsValid, true);
+  assert.equal(parsed.nestedAnchorButtons, 0);
+  assert.equal(parsed.missingRelNoopener, 0);
+});
+
+test('related-extensions renders peer extension in same category without self-contradiction', () => {
+  const relatedTpl = read('_includes', 'extensions', 'related-extensions.html');
+  const current = {
+    name: 'Kanvas',
+    type: 'Collaboration',
+    extensionId: '2d54f372-10e5-4c4e-8d23-b9c35c68ce98',
+    url: '/extensions/kanvas',
+    colorImage: '/assets/images/kanvas-icon-color.svg',
+  };
+  const peerWithSamePlaceholderId = {
+    name: 'Snapshot <script>',
+    type: 'Collaboration',
+    extensionId: '2d54f372-10e5-4c4e-8d23-b9c35c68ce98',
+    url: '/extensions/snapshot',
+    colorImage: '/assets/images/snapshot.svg',
+  };
+  const html = liquid.parseAndRenderSync(relatedTpl, {
+    extension: current,
+    site: { baseurl: '', extensions: [current, peerWithSamePlaceholderId] },
+  });
+
+  assert.match(html, /href="\/extensions\/snapshot"/);
+  assert.match(html, /Snapshot &lt;script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+  assert.doesNotMatch(html, /href="\/extensions\/kanvas"/);
+});
+
+test('extensions card-modal script supports Enter/Space, Tab focus trap, Escape/backdrop close, and preserves window.onclick', () => {
+  const cardModalHtml = read('_includes', 'extensions', 'card-modal.html');
+  const scriptMatch = cardModalHtml.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(scriptMatch, 'extensions card-modal script should exist');
+
+  const dom = createExtensionsDom();
+  let existingClicks = 0;
+  const existingOnClick = () => {
+    existingClicks += 1;
+  };
+  dom.window.onclick = existingOnClick;
+
+  const sandbox = {
+    window: dom.window,
+    document: dom.document,
+    WeakMap,
+  };
+  vm.runInNewContext(scriptMatch[1], sandbox);
+  vm.runInNewContext(scriptMatch[1], sandbox);
+
+  assert.equal(dom.window.onclick, existingOnClick);
+  dom.window.onclick();
+  assert.equal(existingClicks, 1);
+
+  // Non-activation key does nothing
+  const aKey = dom.alpha.trigger.dispatchLocal('keydown', { key: 'a' });
+  assert.equal(aKey.preventDefaultCalled, false);
+  assert.equal(dom.alpha.modal.getAttribute('aria-hidden'), 'true');
+
+  // Enter activates card trigger and moves focus to modal close button
+  const enterEvt = dom.alpha.trigger.dispatchLocal('keydown', { key: 'Enter' });
+  assert.equal(enterEvt.preventDefaultCalled, true);
+  assert.equal(dom.alpha.modal.style.visibility, 'visible');
+  assert.equal(dom.alpha.modal.classList.contains('is-open'), true);
+  assert.equal(dom.alpha.modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(dom.alpha.modal.hasAttribute('inert'), false);
+  assert.equal(dom.alpha.trigger.getAttribute('aria-expanded'), 'true');
+  assert.equal(dom.document.body.classList.contains('modal-open'), true);
+  assert.equal(dom.document.activeElement, dom.alpha.closeBtn);
+
+  // Shift+Tab from first element wraps to last; Tab from last wraps to first
+  const wrapBack = dom.dispatch('document', 'keydown', { key: 'Tab', shiftKey: true });
+  assert.equal(wrapBack.preventDefaultCalled, true);
+  assert.equal(dom.document.activeElement, dom.alpha.visitLink);
+
+  const wrapForward = dom.dispatch('document', 'keydown', { key: 'Tab', shiftKey: false });
+  assert.equal(wrapForward.preventDefaultCalled, true);
+  assert.equal(dom.document.activeElement, dom.alpha.closeBtn);
+
+  // Clicking unrelated element leaves modal open
+  dom.dispatch('window', 'click', { target: dom.outside });
+  assert.equal(dom.alpha.modal.getAttribute('aria-hidden'), 'false');
+
+  // Escape closes modal, restores trigger state and focus
+  const escEvt = dom.dispatch('document', 'keydown', { key: 'Escape' });
+  assert.equal(escEvt.preventDefaultCalled, true);
+  assert.equal(dom.alpha.modal.style.visibility, 'hidden');
+  assert.equal(dom.alpha.modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(dom.alpha.modal.hasAttribute('inert'), true);
+  assert.equal(dom.alpha.trigger.getAttribute('aria-expanded'), 'false');
+  assert.equal(dom.document.body.classList.contains('modal-open'), false);
+  assert.equal(dom.document.activeElement, dom.alpha.trigger);
+
+  // Space opens beta modal, backdrop click closes only beta modal
+  const spaceEvt = dom.beta.trigger.dispatchLocal('keydown', { key: ' ' });
+  assert.equal(spaceEvt.preventDefaultCalled, true);
+  assert.equal(dom.beta.modal.getAttribute('aria-hidden'), 'false');
+  dom.dispatch('window', 'click', { target: dom.alpha.modal });
+  assert.equal(dom.beta.modal.getAttribute('aria-hidden'), 'false');
+  dom.dispatch('window', 'click', { target: dom.beta.modal });
+  assert.equal(dom.beta.modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(dom.document.activeElement, dom.beta.trigger);
+
+  assert.equal(dom.window.onclick, existingOnClick);
 });
