@@ -24,6 +24,14 @@
       {% assign title_id = "modal-title-" | append: section_prefix | append: "-" | append: talk_slug | append: "-" | append: forloop.index %}
       {% capture safe_video_url %}{% include safe-url.html url=talk.embeded_video %}{% endcapture %}
       {% assign safe_video_url = safe_video_url | strip %}
+      {% assign lc_video_url = safe_video_url | downcase %}
+      {% assign yt_prefix = lc_video_url | slice: 0, 30 %}
+      {% assign yt_nc_prefix = lc_video_url | slice: 0, 39 %}
+      {% unless yt_prefix == "https://www.youtube.com/embed/" and lc_video_url.size > 30 %}
+        {% unless yt_nc_prefix == "https://www.youtube-nocookie.com/embed/" and lc_video_url.size > 39 %}
+          {% assign safe_video_url = "" %}
+        {% endunless %}
+      {% endunless %}
       {% capture safe_presentation_url %}{% include safe-url.html url=talk.presentation %}{% endcapture %}
       {% assign safe_presentation_url = safe_presentation_url | strip %}
       <tr class="talks-table-row">
@@ -66,9 +74,8 @@
                 <iframe
                   width="560"
                   height="315"
-                  src="{{ safe_video_url | escape }}"
+                  data-src="{{ safe_video_url | escape }}"
                   title="{{ talk_title }} video player"
-                  loading="lazy"
                   frameborder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowfullscreen
@@ -80,6 +87,7 @@
                 <a href="{{ safe_presentation_url | escape }}" target="_blank" rel="noopener noreferrer">{{ talk_title }}</a>
               </div>
               {% endif %}
+              <span class="modal-focus-sentinel" tabindex="-1" aria-hidden="true"></span>
             </div>
           </div>
           {% endif %}
