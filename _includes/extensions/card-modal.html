@@ -111,6 +111,13 @@
       return card && card.querySelector ? card.querySelector('.modal-window') : null;
     }
 
+    function hasOpenImagePreview() {
+      return Boolean(
+        typeof document.querySelector === 'function' &&
+          document.querySelector('[data-fullscreen-image="true"], [id^="fullScreenImageContainer"]')
+      );
+    }
+
     function initExtensionModals() {
       const triggers = document.querySelectorAll('[data-modal-id]');
       triggers.forEach((trigger) => {
@@ -147,6 +154,7 @@
         if (!open || !event) return;
 
         if (event.key === 'Escape' || event.key === 'Esc') {
+          if (event.defaultPrevented || hasOpenImagePreview()) return;
           event.preventDefault();
           closeModal(open);
           return;

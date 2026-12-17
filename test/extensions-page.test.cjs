@@ -70,16 +70,39 @@ function createClassList(initial = []) {
 }
 
 function createExtensionsDom() {
-  const listeners = { window: {}, document: {} };
-  const body = { classList: createClassList() };
+  const listeners = {
+    window: { capture: [], bubble: {} },
+    document: { capture: {}, bubble: {} },
+  };
+  const bodyChildren = [];
+  const body = {
+    style: {},
+    classList: createClassList(),
+    children: bodyChildren,
+    appendChild(node) {
+      bodyChildren.push(node);
+      return node;
+    },
+    contains(node) {
+      return bodyChildren.includes(node);
+    },
+    removeChild(node) {
+      const idx = bodyChildren.indexOf(node);
+      if (idx > -1) bodyChildren.splice(idx, 1);
+    },
+  };
   let activeElement = body;
 
   function makeElement(id, opts = {}) {
     const attrs = { ...(opts.attrs || {}) };
     const elListeners = {};
     const el = {
+      tagName: String(opts.tagName || 'div').toUpperCase(),
       id,
+      className: '',
       style: { ...(opts.style || {}) },
+      children: [],
+      attributes: attrs,
       classList: createClassList(opts.classes || []),
       getAttribute(name) {
         return Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null;
@@ -93,6 +116,10 @@ function createExtensionsDom() {
       hasAttribute(name) {
         return Object.prototype.hasOwnProperty.call(attrs, name);
       },
+      appendChild(child) {
+        el.children.push(child);
+        return child;
+      },
       addEventListener(type, fn) {
         elListeners[type] = elListeners[type] || [];
         elListeners[type].push(fn);
@@ -101,8 +128,10 @@ function createExtensionsDom() {
         const evt = {
           target: el,
           currentTarget: el,
+          defaultPrevented: false,
           preventDefaultCalled: false,
           preventDefault() {
+            this.defaultPrevented = true;
             this.preventDefaultCalled = true;
           },
           ...eventObj,
@@ -114,6 +143,9 @@ function createExtensionsDom() {
       },
       click() {
         activeElement = el;
+        if (typeof el.onclick === 'function') {
+          el.onclick();
+        }
         return el.dispatchLocal('click');
       },
       closest(selector) {
@@ -169,6 +201,16 @@ function createExtensionsDom() {
     [beta.modal.id]: beta.modal,
   };
 
+  function findFullscreenOverlay() {
+    return (
+      bodyChildren.find(
+        (node) =>
+          (node.getAttribute && node.getAttribute('data-fullscreen-image') === 'true') ||
+          String(node.id || '').startsWith('fullScreenImageContainer')
+      ) || null
+    );
+  }
+
   const doc = {
     readyState: 'complete',
     body,
@@ -178,8 +220,18 @@ function createExtensionsDom() {
     set activeElement(node) {
       activeElement = node;
     },
+    createElement(tagName) {
+      return makeElement('', { tagName });
+    },
     getElementById(id) {
-      return byId[id] || null;
+      if (byId[id]) return byId[id];
+      return bodyChildren.find((node) => node.id === id) || null;
+    },
+    querySelector(selector) {
+      if (String(selector || '').includes('data-fullscreen-image')) {
+        return findFullscreenOverlay();
+      }
+      return null;
     },
     querySelectorAll(selector) {
       if (selector === '.modal-window') return modals;
@@ -187,17 +239,22 @@ function createExtensionsDom() {
       if (selector === '.modal-close') return closeButtons;
       return [];
     },
-    addEventListener(type, fn) {
-      listeners.document[type] = listeners.document[type] || [];
-      listeners.document[type].push(fn);
+    addEventListener(type, fn, capture = false) {
+      const phase = capture ? listeners.document.capture : listeners.document.bubble;
+      phase[type] = phase[type] || [];
+      phase[type].push(fn);
+    },
+    removeEventListener(type, fn, capture = false) {
+      const phase = capture ? listeners.document.capture : listeners.document.bubble;
+      phase[type] = (phase[type] || []).filter((listener) => listener !== fn);
     },
   };
 
   const win = {
     document: doc,
     addEventListener(type, fn) {
-      listeners.window[type] = listeners.window[type] || [];
-      listeners.window[type].push(fn);
+      listeners.window.bubble[type] = listeners.window.bubble[type] || [];
+      listeners.window.bubble[type].push(fn);
     },
   };
 
@@ -208,15 +265,30 @@ function createExtensionsDom() {
     beta,
     outside,
     dispatch(target, type, eventObj = {}) {
+      let immediateStopped = false;
       const evt = {
+        defaultPrevented: false,
         preventDefaultCalled: false,
         preventDefault() {
+          this.defaultPrevented = true;
           this.preventDefaultCalled = true;
+        },
+        stopPropagation() {},
+        stopImmediatePropagation() {
+          immediateStopped = true;
         },
         ...eventObj,
       };
-      for (const fn of listeners[target][type] || []) {
-        fn(evt);
+      const phaseOrder =
+        target === 'document'
+          ? [listeners.document.capture[type] || [], listeners.document.bubble[type] || []]
+          : [listeners.window.bubble[type] || []];
+      for (const queue of phaseOrder) {
+        for (const fn of [...queue]) {
+          if (immediateStopped) break;
+          fn(evt);
+        }
+        if (immediateStopped) break;
       }
       return evt;
     },
@@ -386,6 +458,18 @@ test('all live extensions render unique IDs, accessible controls, and valid link
   assert.equal(parsed.missingRelNoopener, 0);
 });
 
+test('extensions page has no .pattern containers requiring row-reverse alternation', () => {
+  const exactPatternClass = /\bclass\s*=\s*(?:"(?:[^"]*\s)?pattern(?:\s|")|'(?:[^']*\s)?pattern(?:\s|'))/;
+  for (const parts of [
+    ['collections', '_pages', 'extensions.html'],
+    ['_includes', 'extensions', 'card.html'],
+    ['_includes', 'extensions', 'modal.html'],
+  ]) {
+    const content = read(...parts);
+    assert.doesNotMatch(content, exactPatternClass);
+  }
+});
+
 test('related-extensions renders peer extension in same category without self-contradiction', () => {
   const relatedTpl = read('_includes', 'extensions', 'related-extensions.html');
   const current = {
@@ -411,6 +495,32 @@ test('related-extensions renders peer extension in same category without self-co
   assert.match(html, /Snapshot &lt;script&gt;/);
   assert.doesNotMatch(html, /<script>/);
   assert.doesNotMatch(html, /href="\/extensions\/kanvas"/);
+
+  const untyped = { name: 'Untyped One', url: '/extensions/untyped-one' };
+  const untypedPeer = { name: 'Untyped Two', url: '/extensions/untyped-two' };
+  const emptyTyped = { name: 'Empty One', type: '', url: '/extensions/empty-one' };
+  const emptyTypedPeer = { name: 'Empty Two', type: '   ', url: '/extensions/empty-two' };
+
+  assert.equal(
+    liquid
+      .parseAndRenderSync(relatedTpl, {
+        extension: untyped,
+        site: { baseurl: '', extensions: [untyped, untypedPeer, current] },
+      })
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .trim(),
+    ''
+  );
+  assert.equal(
+    liquid
+      .parseAndRenderSync(relatedTpl, {
+        extension: emptyTyped,
+        site: { baseurl: '', extensions: [emptyTyped, emptyTypedPeer, current] },
+      })
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .trim(),
+    ''
+  );
 });
 
 test('extensions card-modal script supports Enter/Space, Tab focus trap, Escape/backdrop close, and preserves window.onclick', () => {
@@ -487,4 +597,61 @@ test('extensions card-modal script supports Enter/Space, Tab focus trap, Escape/
   assert.equal(dom.document.activeElement, dom.beta.trigger);
 
   assert.equal(dom.window.onclick, existingOnClick);
+});
+
+test('image preview closes on first Escape, keeps extension modal open, and preserves modal-open scroll lock', () => {
+  const cardModalHtml = read('_includes', 'extensions', 'card-modal.html');
+  const thumbSource = read('assets', 'js', 'thumbnail-clickable.js');
+  const scriptMatch = cardModalHtml.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(scriptMatch, 'extensions card-modal script should exist');
+
+  const dom = createExtensionsDom();
+  const sandbox = {
+    window: dom.window,
+    document: dom.document,
+    WeakMap,
+    URL,
+    module: { exports: {} },
+    exports: {},
+  };
+
+  vm.runInNewContext(scriptMatch[1], sandbox);
+  vm.runInNewContext(thumbSource, sandbox);
+
+  const toggleFullScreenImage = sandbox.module.exports.toggleFullScreenImage;
+
+  // Open extension modal (applies body.modal-open scroll lock without inline overflow)
+  dom.alpha.trigger.click();
+  assert.equal(dom.alpha.modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(dom.document.body.classList.contains('modal-open'), true);
+  assert.equal(dom.document.body.style.overflow, undefined);
+
+  // Open image preview inside extension modal
+  toggleFullScreenImage('/assets/images/color.svg', 'extension');
+  assert.equal(dom.document.body.style.overflow, 'hidden');
+  assert.ok(dom.document.querySelector('[data-fullscreen-image="true"]'));
+
+  // First Escape closes only the image preview; extension modal stays open with modal-open lock intact
+  dom.dispatch('document', 'keydown', { key: 'Escape' });
+  assert.equal(dom.document.querySelector('[data-fullscreen-image="true"]'), null);
+  assert.equal(dom.alpha.modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(dom.document.body.classList.contains('modal-open'), true);
+  assert.equal(dom.document.body.style.overflow, '');
+
+  // Second Escape closes the extension modal and restores trigger focus
+  dom.dispatch('document', 'keydown', { key: 'Escape' });
+  assert.equal(dom.alpha.modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(dom.document.body.classList.contains('modal-open'), false);
+  assert.equal(dom.document.activeElement, dom.alpha.trigger);
+
+  // Clicking preview overlay while extension modal is open also preserves modal-open lock
+  dom.beta.trigger.click();
+  toggleFullScreenImage('/assets/images/color.svg', 'extension');
+  const overlay = dom.document.querySelector('[data-fullscreen-image="true"]');
+  assert.ok(overlay);
+  overlay.click();
+  assert.equal(dom.document.querySelector('[data-fullscreen-image="true"]'), null);
+  assert.equal(dom.beta.modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(dom.document.body.classList.contains('modal-open'), true);
+  assert.equal(dom.document.body.style.overflow, '');
 });

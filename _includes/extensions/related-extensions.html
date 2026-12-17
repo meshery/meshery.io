@@ -1,6 +1,8 @@
 <!-- more conditions will be needed to be added when more patterns are introduced.  -->
+{% assign extension_type = extension.type | default: "" | strip %}
 {% for related in site.extensions %}
-    {% if related.type == extension.type and related.url != extension.url %}
+    {% assign related_type = related.type | default: "" | strip %}
+    {% if extension_type != "" and related_type == extension_type and related.url != extension.url %}
         <a style="text-decoration: none; color:black;" href="{{ related.url | relative_url | escape }}">
             <div class="modal-card">
                 <div class="modal-chip">

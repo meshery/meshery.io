@@ -66,17 +66,25 @@ function toggleFullScreenImage(patternId, patternType) {
   );
 
   if (!fullScreenContainer) {
-    createFullScreenContainer(patternId, patternType, idKey);
-    document.body.style.overflow = "hidden";
+    var previousOverflow =
+      document.body && document.body.style ? document.body.style.overflow || "" : "";
+    createFullScreenContainer(patternId, patternType, idKey, previousOverflow);
+    if (document.body && document.body.style) {
+      document.body.style.overflow = "hidden";
+    }
   } else {
     fullScreenContainer.click();
   }
 }
 
-function createFullScreenContainer(patternId, patternType, idKey){
+function createFullScreenContainer(patternId, patternType, idKey, previousOverflow){
   var safeKey = idKey || encodeURIComponent(String(patternId || ""));
   var fullScreenContainer = document.createElement("div");
   fullScreenContainer.id = `fullScreenImageContainer${safeKey}`;
+  fullScreenContainer.className = "fullscreen-image-overlay";
+  if (typeof fullScreenContainer.setAttribute === "function") {
+    fullScreenContainer.setAttribute("data-fullscreen-image", "true");
+  }
   fullScreenContainer.style.position = "fixed";
   fullScreenContainer.style.top = "0";
   fullScreenContainer.style.left = "0";
@@ -122,18 +130,27 @@ function createFullScreenContainer(patternId, patternType, idKey){
 function closeFullScreen() {
   if (document.body.contains(fullScreenContainer)) {
     document.body.removeChild(fullScreenContainer);
-    document.body.style.overflow = "auto";
-    document.removeEventListener("keydown", handleEscape);
+    if (document.body.style) {
+      document.body.style.overflow = previousOverflow || "";
+    }
+    document.removeEventListener("keydown", handleEscape, true);
   }
 }
 
 function handleEscape(event) {
-  if (event.key === "Escape") {
-    closeFullScreen();
+  if (!event || (event.key !== "Escape" && event.key !== "Esc")) return;
+  if (typeof event.preventDefault === "function") {
+    event.preventDefault();
   }
+  if (typeof event.stopImmediatePropagation === "function") {
+    event.stopImmediatePropagation();
+  } else if (typeof event.stopPropagation === "function") {
+    event.stopPropagation();
+  }
+  closeFullScreen();
 }
 
-document.addEventListener("keydown", handleEscape);
+document.addEventListener("keydown", handleEscape, true);
 fullScreenContainer.onclick = closeFullScreen;
 }
 
