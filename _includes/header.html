@@ -12,6 +12,13 @@
     })(window,document,'script','dataLayer','GTM-KL6SSW5');</script>
     <!-- End Google Tag Manager -->
     {% seo %} {% feed_meta %} 
+    <link
+      rel="preload"
+      href="{{ site.baseurl }}/assets/fonts/qanelas-soft/QanelasSoftRegular.otf"
+      as="font"
+      type="font/otf"
+      crossorigin
+    />
     <link rel="stylesheet" href="{{ site.baseurl }}/css/stellarnav.css" />
     <!-- {% if jekyll.environment == 'production' %}
     
@@ -48,13 +55,14 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css?family=Open+Sans"
     />
+    {%- capture esc_closing -%}<\/{%- endcapture -%}
     <script type="application/ld+json">
       {
         "@context": "http://schema.org",
         "@type": "WebSite",
-        "url": "{{ site.url }}",
-        "name": "{{ site.title }}",
-        "description": "{{ site.description }}"
+        "url": {{ site.url | jsonify | replace: '</', esc_closing }},
+        "name": {{ site.title | jsonify | replace: '</', esc_closing }},
+        "description": {{ site.description | jsonify | replace: '</', esc_closing }}
       }
       </script>
     <link
@@ -142,6 +150,9 @@
             if (src) logo.src = src;
           });
 
+          const toggleBtn = document.getElementById("mode-toggle-btn");
+          if (toggleBtn) toggleBtn.setAttribute("aria-pressed", String(isDark));
+
           if (persist) {
             try {
               localStorage.setItem(THEME_KEY, mode);
@@ -176,17 +187,12 @@
 
 
         document.addEventListener("DOMContentLoaded", function() {
-          // $('.sitewide-banner').animate({top: 0});
           const banner = document.querySelector(".sitewide-banner");
           if (!banner || isBannerDismissed()) {
             return;
           }
-          setTimeout(function() {
-            banner.classList.remove("hidden");
-            
-          }, 0); // Add a delay of 1 second before showing the banner
 
-        const closeBtn = banner.querySelector(".banner-close");
+          const closeBtn = banner.querySelector(".banner-close");
           if (closeBtn) {
             closeBtn.addEventListener("click", function () {
               banner.classList.add("dismissed");
@@ -194,7 +200,7 @@
                 localStorage.setItem(BANNER_KEY, "true");
               } catch { }
             });
-          };
+          }
         });
 
       </script>
@@ -207,7 +213,7 @@
 
 
 <!-- Sitewide Banner -->
-<div class="sitewide-banner hidden">
+<div class="sitewide-banner">
   <p>Meshery is a CNCF Incubating project.</p>
   <p>
     <a href="https://www.cncf.io/blog/2026/10/07/meshery-becomes-a-cncf-incubating-project/">Read the announcement</a>
@@ -233,11 +239,11 @@
         </a>
       </div>
       {% include navigation.html %}
-      <button class="nav-mode-icon" id="mode-toggle-btn" style="text-align: center; background: transparent;">
+      <button class="nav-mode-icon" id="mode-toggle-btn" type="button" aria-label="Dark mode" aria-pressed="true" style="text-align: center; background: transparent;">
         <img class="nav-text" id="logo-dark-light"
           src="{{ site.baseurl }}/assets/images/nav-icons/mode-toggle-icon-moon.png"
           data-logo-for-dark="{{ site.baseurl }}/assets/images/nav-icons/mode-toggle-icon-moon.png"
-          data-logo-for-light="{{ site.baseurl }}/assets/images/nav-icons/mode-toggle-icon-sun.png" alt="theme-logo" />
+          data-logo-for-light="{{ site.baseurl }}/assets/images/nav-icons/mode-toggle-icon-sun.png" alt="" />
       </button>
     </div>
   </header>

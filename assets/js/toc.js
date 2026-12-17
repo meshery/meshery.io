@@ -1,19 +1,40 @@
 function generateTableOfContents(contentSelector, tocSelector) {
     const content = document.querySelector(contentSelector);
     const toc = document.querySelector(tocSelector);
-    const headings = content.querySelectorAll('h2, h3');
+    if (!content || !toc) return;
 
-    let tocHTML = '<h2>Table of Contents</h2><ul>';
+    const headings = content.querySelectorAll('h2, h3');
+    const headingEl = document.createElement('h2');
+    headingEl.textContent = 'Table of Contents';
+
+    const list = document.createElement('ul');
     headings.forEach((heading, index) => {
         const id = `toc-${index}`;
         heading.id = id;
-        const level = parseInt(heading.tagName.substring(1));
-        tocHTML += `<li style="margin-left: ${(level - 2) * 10}px;"><a href="#${id}">${heading.textContent}</a></li>`;
+        const level = parseInt(heading.tagName.substring(1), 10);
+
+        const listItem = document.createElement('li');
+        listItem.style.marginLeft = `${(level - 2) * 10}px`;
+
+        const link = document.createElement('a');
+        link.href = `#${id}`;
+        link.textContent = heading.textContent;
+
+        listItem.appendChild(link);
+        list.appendChild(listItem);
     });
-    tocHTML += '</ul>';
-    toc.innerHTML = tocHTML;
+
+    toc.textContent = '';
+    toc.appendChild(headingEl);
+    toc.appendChild(list);
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    generateTableOfContents('#content', '#toc');
-});
+if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', () => {
+        generateTableOfContents('#content', '#toc');
+    });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { generateTableOfContents };
+}
