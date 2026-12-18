@@ -5,16 +5,7 @@
 {% assign ext_modal_id = "open-modal-" | append: modal_slug %}
 {% assign ext_name = extension.name | default: "" | escape %}
 
-<div
-  class="card link"
-  role="button"
-  tabindex="0"
-  aria-haspopup="dialog"
-  aria-controls="{{ ext_modal_id }}"
-  aria-expanded="false"
-  aria-label="Open details for {{ ext_name }}"
-  data-modal-id="{{ ext_modal_id }}"
->
+<div class="card link">
     <div class="card-inner">
       <div class="front">
         <div class="chip {{ extension.type | default: '' | upcase | escape }}">
@@ -32,6 +23,15 @@
           alt="{{ ext_name }}"
           loading="lazy"/>
         </div>
+        <button
+          type="button"
+          class="extension-card-trigger"
+          aria-haspopup="dialog"
+          aria-controls="{{ ext_modal_id }}"
+          aria-expanded="false"
+          aria-label="Open details for {{ ext_name }}"
+          data-modal-id="{{ ext_modal_id }}"
+        ></button>
       </div>
       <div class="back">
 

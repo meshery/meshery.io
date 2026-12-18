@@ -183,8 +183,9 @@ function createExtensionsDom() {
       focusable: [closeBtn, titleLink, visitLink],
     });
     const trigger = makeElement(`trigger-${slug}`, {
-      classes: ['card', 'link'],
-      attrs: { 'data-modal-id': modalId, 'aria-expanded': 'false' },
+      tagName: 'button',
+      classes: ['extension-card-trigger'],
+      attrs: { type: 'button', 'data-modal-id': modalId, 'aria-expanded': 'false' },
     });
     closeBtn.closest = (selector) => (selector === '.modal-window' ? modal : null);
     return { modal, trigger, closeBtn, titleLink, visitLink };
@@ -343,10 +344,10 @@ test('extensions modal and card escape XSS payloads, preserve line breaks, and b
   const cardHtml = liquid.parseAndRenderSync(cardTpl, { extension, site: { baseurl: '' } });
   const modalHtml = liquid.parseAndRenderSync(modalTpl, { extension, site: { baseurl: '' } });
 
-  assert.match(cardHtml, /role="button"/);
-  assert.match(cardHtml, /tabindex="0"/);
-  assert.match(cardHtml, /aria-controls="open-modal-sample-ext"/);
-  assert.match(cardHtml, /data-modal-id="open-modal-sample-ext"/);
+  assert.match(cardHtml, /<div class="card link">/);
+  assert.doesNotMatch(cardHtml, /role="button"/);
+  assert.match(cardHtml, /<h4 class="pattern-name">[^<]*<\/h4>/);
+  assert.match(cardHtml, /<button[\s\S]*type="button"[\s\S]*class="extension-card-trigger"[\s\S]*aria-controls="open-modal-sample-ext"[\s\S]*data-modal-id="open-modal-sample-ext"/);
   assert.match(cardHtml, /src="\/assets\/images\/color\.svg"/);
 
   assert.match(modalHtml, /id="open-modal-sample-ext"/);
@@ -416,6 +417,9 @@ test('all live extensions render unique IDs, accessible controls, and valid link
         doc = Nokogiri::HTML5.fragment(rendered)
 
         cards = doc.css(".extensionCard > .card.link")
+        triggers = cards.css("button.extension-card-trigger")
+        card_headings = cards.css("h4.pattern-name")
+        headings_inside_buttons = doc.css("button h4, [role='button'] h4").length
         modals = doc.css(".extensionCard > .modal-window")
         all_ids = doc.css("[id]").map { |n| n["id"] }
         close_buttons = modals.css("button.modal-close")
@@ -425,12 +429,16 @@ test('all live extensions render unique IDs, accessible controls, and valid link
         puts JSON.generate(
           count: exts.length,
           cardCount: cards.length,
+          triggerCount: triggers.length,
+          headingCount: card_headings.length,
+          headingsInsideButtons: headings_inside_buttons,
+          cardsArePlainContainers: cards.none? { |c| c.has_attribute?("role") || c.has_attribute?("tabindex") || c.has_attribute?("data-modal-id") },
           modalCount: modals.length,
           totalIdCount: all_ids.length,
           uniqueIdCount: all_ids.uniq.length,
           emptyIdCount: all_ids.count(&:empty?),
-          triggersAccessible: cards.all? { |c| c["role"] == "button" && c["tabindex"] == "0" && c["aria-haspopup"] == "dialog" && c["aria-expanded"] == "false" && !c["aria-label"].to_s.empty? },
-          triggerIdsMatch: cards.map { |c| c["data-modal-id"] } == modals.map { |m| m["id"] } && cards.map { |c| c["aria-controls"] } == modals.map { |m| m["id"] },
+          triggersAccessible: triggers.length == exts.length && triggers.all? { |t| t["type"] == "button" && t["aria-haspopup"] == "dialog" && t["aria-expanded"] == "false" && !t["aria-label"].to_s.empty? },
+          triggerIdsMatch: triggers.map { |t| t["data-modal-id"] } == modals.map { |m| m["id"] } && triggers.map { |t| t["aria-controls"] } == modals.map { |m| m["id"] },
           cardImgsHaveSrc: cards.css("img.extension-image").all? { |img| !img["src"].to_s.empty? },
           modalsAccessible: modals.all? { |m| m["role"] == "dialog" && m["aria-modal"] == "true" && m["aria-hidden"] == "true" && m.has_attribute?("inert") && !m.at_css("#" + m["aria-labelledby"].to_s).nil? },
           closeButtonsValid: close_buttons.length == modals.length && close_buttons.all? { |b| b["type"] == "button" && !b["aria-label"].to_s.empty? },
@@ -446,6 +454,10 @@ test('all live extensions render unique IDs, accessible controls, and valid link
   const parsed = JSON.parse(result.stdout.trim());
 
   assert.equal(parsed.cardCount, parsed.count);
+  assert.equal(parsed.triggerCount, parsed.count);
+  assert.equal(parsed.headingCount, parsed.count);
+  assert.equal(parsed.headingsInsideButtons, 0);
+  assert.equal(parsed.cardsArePlainContainers, true);
   assert.equal(parsed.modalCount, parsed.count);
   assert.equal(parsed.uniqueIdCount, parsed.totalIdCount);
   assert.equal(parsed.emptyIdCount, 0);
