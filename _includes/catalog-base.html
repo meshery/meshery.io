@@ -105,148 +105,71 @@
 </style>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        var sortSelect = document.getElementById("sort")
-        if (!sortSelect) {
-            return;
-        }
-        // Search and the filter checkboxes don't combine yet (the last one applied wins),
-        // so remember which ran last and let sorting re-apply that same view
-        var lastApplied = "filters";
-        var searchBox = document.getElementById("search");
-        if (searchBox) {
-            searchBox.addEventListener("input", function () {
-                lastApplied = "search";
+        var sortSelect = document.getElementById("sort");
+        if (sortSelect) {
+            sortSelect.addEventListener("change", function () {
+                var sortValue = this.value;
+                var cardsContainer = document.querySelector(".row");
+                if (!cardsContainer) return;
+                var cards = cardsContainer.querySelectorAll(".patternCard");
+
+                var catalog = Array.from(cards);
+
+                if (sortValue === "asc") {
+                    catalog = catalog.sort(function (a, b) {
+                        if (a.getAttribute("status") === "ComingSoon") {
+                            return 1;
+                        } else if (b.getAttribute("status") === "ComingSoon") {
+                            return -1;
+                        } else {
+                            return (a.getAttribute("filter") || "")
+                                .localeCompare(b.getAttribute("filter") || "");
+                        }
+                    });
+                } else if (sortValue === "desc") {
+                    catalog = catalog.sort(function (a, b) {
+                        if (a.getAttribute("status") === "ComingSoon") {
+                            return 1;
+                        } else if (b.getAttribute("status") === "ComingSoon") {
+                            return -1;
+                        } else {
+                            return (b.getAttribute("filter") || "")
+                                .localeCompare(a.getAttribute("filter") || "");
+                        }
+                    });
+                }
+
+                catalog.forEach(function (pattern) {
+                    cardsContainer.appendChild(pattern);
+                });
+
+                if (typeof window.applyCatalogFilters === "function") {
+                    window.applyCatalogFilters();
+                }
             });
         }
-        document.addEventListener("click", function (e) {
-            if (e.target.matches("#category-div input, #compatibility-div input, #cardpatterntype-div input")) {
-                lastApplied = "filters";
-            }
-        });
-        sortSelect.addEventListener("change", function () {
-            var sortValue = this.value;
-            var cardsContainer = document.querySelector(".row");
-            var cards = cardsContainer.querySelectorAll(".patternCard");
 
-            var catalog = Array.from(cards);
+        function debounce(func, wait) {
+            var timeout;
+            return function () {
+                var context = this;
+                var args = arguments;
+                clearTimeout(timeout);
+                timeout = setTimeout(function () {
+                    func.apply(context, args);
+                }, wait);
+            };
+        }
 
-            if (sortValue === "asc") {
-                catalog = catalog.sort(function (a, b) {
-                    if (a.getAttribute("status") === "ComingSoon") {
-                        return 1;
-                    } else if (b.getAttribute("status") === "ComingSoon") {
-                        return -1;
-                    } else {
-                        return a
-                            .getAttribute("filter")
-                            .localeCompare(b.getAttribute("filter"));
-                    }
-                });
-            } else if (sortValue === "desc") {
-                catalog = catalog.sort(function (a, b) {
-                    if (a.getAttribute("status") === "ComingSoon") {
-                        return 1;
-                    } else if (b.getAttribute("status") === "ComingSoon") {
-                        return -1;
-                    } else {
-                        return b
-                            .getAttribute("filter")
-                            .localeCompare(a.getAttribute("filter"));
-                    }
-                });
-            }
+        var searchInput = document.getElementById("search");
+        if (searchInput) {
+            var handleSearchInput = debounce(function () {
+                if (typeof window.applyCatalogFilters === "function") {
+                    window.applyCatalogFilters();
+                }
+            }, 200);
 
-            catalog.forEach(function (pattern) {
-                cardsContainer.appendChild(pattern);
-            });
-
-            // Re-paginate in the new order, starting from page 1, re-applying
-            // whichever view (search or filters) the user applied last
-            var searchInput = document.getElementById("search");
-            if (searchInput && lastApplied === "search") {
-                searchInput.dispatchEvent(new Event("input"));
-            } else {
-                document.dispatchEvent(new Event("catalog:reordered"));
-            }
-        });
-    // Search functionality
-    function setupSearchFunction() {
-    const searchInput = document.getElementById("search");
-    if (!searchInput) {
-        return;
-    }
-    
-    searchInput.addEventListener("input", function() {
-        const searchTerm = this.value.toLowerCase();
-        const allPatternCards = Array.from(document.querySelectorAll(".patternCard"));
-        const paginationButtons = document.querySelector(".pagination");
-        const prevButton = document.getElementById("designs-prev") || document.getElementById("models-prev") || document.getElementById("filters-prev");
-        const nextButton = document.getElementById("designs-next") || document.getElementById("models-next") || document.getElementById("filters-next");
-        
-        // Check each card against the search term
-        let matchingCards = allPatternCards.filter(card => {
-        const filterValue = card.getAttribute("filter")?.toLowerCase();
-        return filterValue?.includes(searchTerm);
-        });
-
-        let currentPage = 0;
-
-        // Hide all cards first (batch operation)
-        allPatternCards.forEach(card => {
-        card.style.display = "none";
+            searchInput.addEventListener("input", handleSearchInput);
+        }
     });
-
-    // Update "not found" message
-    const noCard = document.getElementById("not-found");
-    noCard.style.display = matchingCards.length > 0 ? "none" : "block";
-
-    // Function to update pagination display
-    function updatePagination() {
-        const totalPages = Math.ceil(matchingCards.length / itemsPerPage);
-        prevButton.disabled = currentPage === 0;
-        nextButton.disabled = currentPage + 1 >= totalPages || totalPages === 0;
-    }
-    
-    // Function to show the current page of cards
-    function showCardsForPage() {
-        // Calculate range for current page
-        const start = currentPage * itemsPerPage;
-        const end = Math.min(start + itemsPerPage, matchingCards.length);
-        
-        // Show only cards for current page
-        for (let i = 0; i < matchingCards.length; i++) {
-        matchingCards[i].style.display = (i >= start && i < end) ? "block" : "none";
-        }
-        
-        updatePagination();
-    }
-    
-    // Set up pagination handlers
-    prevButton.onclick = function() {
-        if (currentPage > 0) {
-        currentPage--;
-        showCardsForPage();
-        }
-    };
-    
-    nextButton.onclick = function() {
-        const totalPages = Math.ceil(matchingCards.length / itemsPerPage);
-        if (currentPage + 1 < totalPages) {
-        currentPage++;
-        showCardsForPage();
-        }
-    };
-    
-    // Initialize pagination for both filtered and unfiltered cases
-    paginationButtons.style.display = matchingCards.length > itemsPerPage ? "flex" : "none";
-    
-    // Show initial page
-    currentPage = 0;
-    showCardsForPage();
-    });
-    }
-
-    // Initialize search functionality
-    setupSearchFunction();
-});
 </script>
