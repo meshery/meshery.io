@@ -1,7 +1,10 @@
-{% assign file_path = extension.path | default: "" %}
-{% assign file_name = file_path | split: '/' | last | replace: '.md', '' %}
-{% assign modal_slug = file_name | slugify %}
-{% if modal_slug == "" %}{% assign modal_slug = extension.name | default: "extension" | slugify %}{% endif %}
+{% assign modal_slug = include.modal_key | default: "" | strip | slugify %}
+{% if modal_slug == "" %}
+  {% assign file_path = extension.path | default: "" %}
+  {% assign file_name = file_path | split: '/' | last | replace: '.md', '' %}
+  {% assign modal_slug = file_name | slugify %}
+  {% if modal_slug == "" %}{% assign modal_slug = extension.name | default: "extension" | slugify %}{% endif %}
+{% endif %}
 {% assign ext_modal_id = "open-modal-" | append: modal_slug %}
 {% assign ext_name = extension.name | default: "" | escape %}
 
@@ -19,7 +22,6 @@
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="{{ extension.whiteImage | relative_url | escape }}"
           data-logo-for-dark="{{ extension.colorImage | relative_url | escape }}"
-          src="{{ extension.colorImage | relative_url | escape }}"
           alt="{{ ext_name }}"
           loading="lazy"/>
         </div>

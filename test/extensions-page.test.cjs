@@ -326,7 +326,6 @@ test('extension descriptions contain no HTML tags', () => {
 });
 
 test('extensions modal and card escape XSS payloads, preserve line breaks, and block unsafe URLs', () => {
-  const cardTpl = read('_includes', 'extensions', 'card.html');
   const modalTpl = read('_includes', 'extensions', 'modal.html');
 
   const extension = {
@@ -341,21 +340,29 @@ test('extensions modal and card escape XSS payloads, preserve line breaks, and b
     URL: '/\\evil.example',
   };
 
-  const cardHtml = liquid.parseAndRenderSync(cardTpl, { extension, site: { baseurl: '' } });
-  const modalHtml = liquid.parseAndRenderSync(modalTpl, { extension, site: { baseurl: '' } });
+  const cardHtml = liquid.parseAndRenderSync(
+    '{% include extensions/card.html modal_key="sample-ext-1-1" %}',
+    { extension, site: { baseurl: '' } }
+  );
+  const modalHtml = liquid.parseAndRenderSync(
+    '{% include extensions/modal.html modal_key="sample-ext-1-1" %}',
+    { extension, site: { baseurl: '' } }
+  );
 
   assert.match(cardHtml, /<div class="card link">/);
   assert.doesNotMatch(cardHtml, /role="button"/);
   assert.match(cardHtml, /<h4 class="pattern-name">[^<]*<\/h4>/);
-  assert.match(cardHtml, /<button[\s\S]*type="button"[\s\S]*class="extension-card-trigger"[\s\S]*aria-controls="open-modal-sample-ext"[\s\S]*data-modal-id="open-modal-sample-ext"/);
-  assert.match(cardHtml, /src="\/assets\/images\/color\.svg"/);
+  assert.match(cardHtml, /<button[\s\S]*type="button"[\s\S]*class="extension-card-trigger"[\s\S]*aria-controls="open-modal-sample-ext-1-1"[\s\S]*data-modal-id="open-modal-sample-ext-1-1"/);
+  assert.match(cardHtml, /data-logo-for-light="\/assets\/images\/white\.svg"/);
+  assert.match(cardHtml, /data-logo-for-dark="\/assets\/images\/color\.svg"/);
+  assert.doesNotMatch(cardHtml, /<img[^>]*extension-image[^>]*\bsrc="/);
 
-  assert.match(modalHtml, /id="open-modal-sample-ext"/);
+  assert.match(modalHtml, /id="open-modal-sample-ext-1-1"/);
   assert.doesNotMatch(modalHtml, /id="open-modal"/);
   assert.doesNotMatch(modalHtml, /id="copy-url"/);
-  assert.match(modalHtml, /id="copy-url-sample-ext"/);
-  assert.match(modalHtml, /id="extension-actions-sample-ext"/);
-  assert.match(modalHtml, /role="dialog"[\s\S]*aria-modal="true"[\s\S]*aria-labelledby="modal-title-sample-ext"[\s\S]*aria-hidden="true"/);
+  assert.match(modalHtml, /id="copy-url-sample-ext-1-1"/);
+  assert.match(modalHtml, /id="extension-actions-sample-ext-1-1"/);
+  assert.match(modalHtml, /role="dialog"[\s\S]*aria-modal="true"[\s\S]*aria-labelledby="modal-title-sample-ext-1-1"[\s\S]*aria-hidden="true"/);
   assert.match(modalHtml, /Line one &lt;script&gt;alert\(1\)&lt;\/script&gt;<br\/>Line two/);
   assert.match(modalHtml, /Caveat &lt;img src=x onerror=alert\(2\)&gt;/);
   assert.doesNotMatch(modalHtml, /<script>alert\(1\)<\/script>/);
@@ -374,6 +381,75 @@ test('extensions modal and card escape XSS payloads, preserve line breaks, and b
   assert.match(safeModalHtml, /<a[^>]*class="import-secondary extension-modal-action"[^>]*href="https:\/\/docs\.meshery\.io\/extensions\/sample"[^>]*>Learn More<\/a>/);
   assert.match(safeModalHtml, /<a[^>]*class="import extension-modal-action"[^>]*href="https:\/\/meshery\.io\/extensions\/sample-ext"[^>]*>Visit<\/a>/);
   assert.doesNotMatch(safeModalHtml, /<a[^>]*>\s*<button/);
+  const pageTpl = read('collections', '_pages', 'extensions.html');
+  const loopMatch = pageTpl.match(
+    /\{\%\s*for group in categories\s*\%\}[\s\S]*?<\/section>\s*\{\%\s*endfor\s*\%\}/
+  );
+  assert.ok(loopMatch, 'extensions page loop should exist');
+  const collisionHtml = liquid.parseAndRenderSync(loopMatch[0], {
+    categories: [
+      {
+        name: 'Configuration',
+        items: [
+          {
+            path: 'collections/_extensions/meshery_catalog.md',
+            name: 'Meshery Underscore Catalog',
+            type: 'Configuration',
+            compatibility: [],
+            whiteImage: '/a.svg',
+            colorImage: '/b.svg',
+          },
+          {
+            path: 'collections/_extensions/meshery-catalog.md',
+            name: 'Meshery Hyphen Catalog',
+            type: 'Configuration',
+            compatibility: [],
+            whiteImage: '/c.svg',
+            colorImage: '/d.svg',
+          },
+        ],
+      },
+    ],
+    site: { baseurl: '' },
+  });
+  const collisionIds = Array.from(collisionHtml.matchAll(/[\s<]id="([^"]+)"/g), (m) => m[1]);
+  assert.equal(new Set(collisionIds).size, collisionIds.length);
+  const triggerModalIds = Array.from(
+    collisionHtml.matchAll(/data-modal-id="([^"]+)"/g),
+    (m) => m[1]
+  );
+  assert.equal(new Set(triggerModalIds).size, 2);
+});
+
+test('extensions page syncs initial card logos to current theme immediately', () => {
+  const pageTpl = read('collections', '_pages', 'extensions.html');
+  const syncMatch = pageTpl.match(/(\(function syncInitialExtensionLogos\(\)[\s\S]*?\)\(\);)/);
+  assert.ok(syncMatch, 'initial logo sync IIFE should exist on extensions page');
+
+  for (const [isDark, expectedSrc] of [
+    [false, '/assets/images/white.svg'],
+    [true, '/assets/images/color.svg'],
+  ]) {
+    const logo = {
+      src: '',
+      dataset: {
+        logoForLight: '/assets/images/white.svg',
+        logoForDark: '/assets/images/color.svg',
+      },
+    };
+    const sandbox = {
+      document: {
+        body: {
+          classList: {
+            contains: (name) => name === 'dark-mode' && isDark,
+          },
+        },
+        querySelectorAll: (sel) => (sel === '.extensionCard .logo-dark-light' ? [logo] : []),
+      },
+    };
+    vm.runInNewContext(syncMatch[1], sandbox);
+    assert.equal(logo.src, expectedSrc);
+  }
 });
 
 test('all live extensions render unique IDs, accessible controls, and valid links in Jekyll HTML5', { skip: !hasJekyllAndNokogiri }, () => {
@@ -388,64 +464,75 @@ test('all live extensions render unique IDs, accessible controls, and valid link
     })
     .filter((ext) => Boolean(ext.extensionInfo || ext.patternInfo));
 
-  const cardTpl = read('_includes', 'extensions', 'card.html');
-  const modalTpl = read('_includes', 'extensions', 'modal.html');
-  const combinedTpl = `{% for extension in extensions %}<div class="extensionCard">${cardTpl}${modalTpl}</div>{% endfor %}`;
+  const combinedIncludeTpl =
+    '{% for extension in extensions %}' +
+    '{% assign ext_file_name = extension.path | default: "" | split: "/" | last | replace: ".md", "" %}' +
+    '{% assign ext_slug = ext_file_name | slugify %}' +
+    '{% if ext_slug == "" %}{% assign ext_slug = extension.name | default: "extension" | slugify %}{% endif %}' +
+    '{% assign ext_key = ext_slug | append: "-1-" | append: forloop.index %}' +
+    '<div class="extensionCard">{% include extensions/card.html modal_key=ext_key %}{% include extensions/modal.html modal_key=ext_key %}</div>' +
+    '{% endfor %}';
+
+  const rubyProgram = `
+    require "json"
+    require "jekyll"
+    require "nokogiri"
+
+    payload = JSON.parse(STDIN.read)
+    config = Jekyll.configuration("source" => payload["root"], "quiet" => true)
+    site = Jekyll::Site.new(config)
+    site.reset
+
+    tpl = site.liquid_renderer.file("extensions-combined.html").parse(payload["combinedTpl"])
+    rendered = tpl.render!(
+      site.site_payload.merge("extensions" => payload["extensions"]),
+      :registers => { :site => site },
+      :strict_filters => true
+    )
+    doc = Nokogiri::HTML5.fragment(rendered)
+
+    cards = doc.css(".extensionCard > .card.link")
+    triggers = cards.css("button.extension-card-trigger")
+    card_headings = cards.css("h4.pattern-name")
+    headings_inside_buttons = doc.css("button h4, [role='button'] h4").length
+    modals = doc.css(".extensionCard > .modal-window")
+    all_ids = doc.css("[id]").map { |n| n["id"] }
+    close_buttons = modals.css("button.modal-close")
+    nested_a_btn = doc.css("a button").length
+    target_blank = modals.css('a[target="_blank"]')
+
+    puts JSON.generate(
+      count: payload["extensions"].length,
+      cardCount: cards.length,
+      triggerCount: triggers.length,
+      headingCount: card_headings.length,
+      headingsInsideButtons: headings_inside_buttons,
+      cardsArePlainContainers: cards.none? { |c| c.has_attribute?("role") || c.has_attribute?("tabindex") || c.has_attribute?("data-modal-id") },
+      modalCount: modals.length,
+      totalIdCount: all_ids.length,
+      uniqueIdCount: all_ids.uniq.length,
+      emptyIdCount: all_ids.count(&:empty?),
+      triggersAccessible: triggers.length == payload["extensions"].length && triggers.all? { |t| t["type"] == "button" && t["aria-haspopup"] == "dialog" && t["aria-expanded"] == "false" && !t["aria-label"].to_s.empty? },
+      triggerIdsMatch: triggers.map { |t| t["data-modal-id"] } == modals.map { |m| m["id"] } && triggers.map { |t| t["aria-controls"] } == modals.map { |m| m["id"] },
+      cardImgsHaveLogoAttrs: cards.css("img.extension-image").all? { |img| !img["data-logo-for-light"].to_s.empty? && !img["data-logo-for-dark"].to_s.empty? },
+      modalsAccessible: modals.all? { |m| m["role"] == "dialog" && m["aria-modal"] == "true" && m["aria-hidden"] == "true" && m.has_attribute?("inert") && !m.at_css("#" + m["aria-labelledby"].to_s).nil? },
+      closeButtonsValid: close_buttons.length == modals.length && close_buttons.all? { |b| b["type"] == "button" && !b["aria-label"].to_s.empty? },
+      nestedAnchorButtons: nested_a_btn,
+      missingRelNoopener: target_blank.count { |a| rels = a["rel"].to_s.split; !(rels.include?("noopener") && rels.include?("noreferrer")) }
+    )
+  `;
 
   const result = spawnSync(
     'ruby',
-    ['-'],
+    ['-e', rubyProgram],
     {
       cwd: root,
       env: rubyEnv,
-      input: `
-        require "json"
-        require "jekyll"
-        require "nokogiri"
-
-        config = Jekyll.configuration("source" => ${JSON.stringify(root)}, "quiet" => true)
-        site = Jekyll::Site.new(config)
-        site.reset
-
-        exts = JSON.parse(${JSON.stringify(JSON.stringify(extensions))})
-        tpl = site.liquid_renderer.file("extensions-combined.html").parse(${JSON.stringify(combinedTpl)})
-        rendered = tpl.render!(
-          site.site_payload.merge("extensions" => exts),
-          :registers => { :site => site },
-          :strict_filters => true
-        )
-        doc = Nokogiri::HTML5.fragment(rendered)
-
-        cards = doc.css(".extensionCard > .card.link")
-        triggers = cards.css("button.extension-card-trigger")
-        card_headings = cards.css("h4.pattern-name")
-        headings_inside_buttons = doc.css("button h4, [role='button'] h4").length
-        modals = doc.css(".extensionCard > .modal-window")
-        all_ids = doc.css("[id]").map { |n| n["id"] }
-        close_buttons = modals.css("button.modal-close")
-        nested_a_btn = doc.css("a button").length
-        target_blank = modals.css('a[target="_blank"]')
-
-        puts JSON.generate(
-          count: exts.length,
-          cardCount: cards.length,
-          triggerCount: triggers.length,
-          headingCount: card_headings.length,
-          headingsInsideButtons: headings_inside_buttons,
-          cardsArePlainContainers: cards.none? { |c| c.has_attribute?("role") || c.has_attribute?("tabindex") || c.has_attribute?("data-modal-id") },
-          modalCount: modals.length,
-          totalIdCount: all_ids.length,
-          uniqueIdCount: all_ids.uniq.length,
-          emptyIdCount: all_ids.count(&:empty?),
-          triggersAccessible: triggers.length == exts.length && triggers.all? { |t| t["type"] == "button" && t["aria-haspopup"] == "dialog" && t["aria-expanded"] == "false" && !t["aria-label"].to_s.empty? },
-          triggerIdsMatch: triggers.map { |t| t["data-modal-id"] } == modals.map { |m| m["id"] } && triggers.map { |t| t["aria-controls"] } == modals.map { |m| m["id"] },
-          cardImgsHaveSrc: cards.css("img.extension-image").all? { |img| !img["src"].to_s.empty? },
-          modalsAccessible: modals.all? { |m| m["role"] == "dialog" && m["aria-modal"] == "true" && m["aria-hidden"] == "true" && m.has_attribute?("inert") && !m.at_css("#" + m["aria-labelledby"].to_s).nil? },
-          closeButtonsValid: close_buttons.length == modals.length && close_buttons.all? { |b| b["type"] == "button" && !b["aria-label"].to_s.empty? },
-          nestedAnchorButtons: nested_a_btn,
-          missingRelNoopener: target_blank.count { |a| rels = a["rel"].to_s.split; !(rels.include?("noopener") && rels.include?("noreferrer")) }
-        )
-      `,
+      input: JSON.stringify({
+        root,
+        combinedTpl: combinedIncludeTpl,
+        extensions: [...extensions, { ...extensions[0], path: 'collections/_extensions/meshery_catalog.md' }],
+      }),
       encoding: 'utf8',
     }
   );
@@ -463,7 +550,7 @@ test('all live extensions render unique IDs, accessible controls, and valid link
   assert.equal(parsed.emptyIdCount, 0);
   assert.equal(parsed.triggersAccessible, true);
   assert.equal(parsed.triggerIdsMatch, true);
-  assert.equal(parsed.cardImgsHaveSrc, true);
+  assert.equal(parsed.cardImgsHaveLogoAttrs, true);
   assert.equal(parsed.modalsAccessible, true);
   assert.equal(parsed.closeButtonsValid, true);
   assert.equal(parsed.nestedAnchorButtons, 0);
