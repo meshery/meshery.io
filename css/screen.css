@@ -3708,6 +3708,41 @@ a:has(> .card):focus-visible:not(:active) .card-inner {
   box-shadow: 0 6px 12px 0 rgba(0, 0, 0, 0.3);
 }
 
+.card.link[role=button] {
+  border-radius: 15px;
+}
+.card.link[role=button]:focus-visible {
+  outline: 3px solid var(--color-secondary-dark);
+  outline-offset: 4px;
+}
+.card.link[role=button]:focus-visible:not(:active) .card-inner {
+  transform: translateY(-2%);
+  box-shadow: 0 6px 12px 0 rgba(0, 0, 0, 0.3);
+}
+
+.extension-card-trigger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  cursor: pointer;
+  z-index: 3;
+}
+.extension-card-trigger:focus-visible {
+  outline: 3px solid var(--color-secondary-dark);
+  outline-offset: 4px;
+}
+
+.card.link:has(.extension-card-trigger:focus-visible):not(:active) .card-inner {
+  transform: translateY(-2%);
+  box-shadow: 0 6px 12px 0 rgba(0, 0, 0, 0.3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card,
   .card .card-inner {
@@ -4505,6 +4540,35 @@ input[type=checkbox] {
   pointer-events: none;
   visibility: hidden;
   transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.modal-window.is-open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.extension-modal .extension-modal-action {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 7rem;
+  text-align: center;
+  text-decoration: none;
+}
+.extension-modal .extension-modal-action:focus-visible {
+  outline: 3px solid var(--color-secondary-dark);
+  outline-offset: 3px;
+}
+
+.close:focus-visible,
+.extension-modal a:focus-visible {
+  outline: 3px solid var(--color-secondary-dark);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .modal-section {
