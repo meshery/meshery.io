@@ -1,47 +1,196 @@
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+  (function () {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (window.__extensionModalInitialized) return;
+    window.__extensionModalInitialized = true;
 
-    var modal = document.querySelectorAll('.modal-window');
-    var btnOpen = document.querySelectorAll('.link');
-    var btnClose = document.querySelectorAll('.close');
-    var cont = document.querySelectorAll('.pattern')
-    var modal_container = document.querySelectorAll('.click-container')
+    const lastTriggerByModal = new WeakMap();
 
-    for (i = 0; i < cont.length; i++) {
+    function isModalOpen(modal) {
+      return Boolean(
+        modal &&
+        ((modal.classList && modal.classList.contains('is-open')) ||
+          (modal.style && modal.style.visibility === 'visible'))
+      );
+    }
 
-        if (i % 2 != 0) {
-            cont[i].style.flexDirection = "row-reverse";
+    function getOpenModal() {
+      const modals = document.querySelectorAll('.modal-window');
+      for (let i = 0; i < modals.length; i++) {
+        if (isModalOpen(modals[i])) return modals[i];
+      }
+      return null;
+    }
+
+    function getFocusableElements(modal) {
+      if (!modal || typeof modal.querySelectorAll !== 'function') return [];
+      const candidates = modal.querySelectorAll(
+        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      );
+      const focusable = [];
+      for (let i = 0; i < candidates.length; i++) {
+        const el = candidates[i];
+        if (!el.getAttribute || el.getAttribute('aria-hidden') !== 'true') {
+          focusable.push(el);
         }
+      }
+      return focusable;
     }
 
-    for (let i = 0; i < modal.length; i++){
-        btnOpen[i].addEventListener('click', function () {
-            modal[i].style.visibility = "visible";
-            modal[i].style.opacity = "1";
-            modal[i].style.pointerEvents = "auto";
+    function closeModal(modal, options) {
+      if (!isModalOpen(modal)) return;
+      const shouldRestoreFocus = !options || options.restoreFocus !== false;
 
+      if (modal.classList) modal.classList.remove('is-open');
+      modal.style.visibility = 'hidden';
+      modal.style.opacity = '0';
+      modal.style.pointerEvents = 'none';
+      if (typeof modal.setAttribute === 'function') {
+        modal.setAttribute('aria-hidden', 'true');
+        modal.setAttribute('inert', '');
+      }
 
-        });
+      if (!getOpenModal() && document.body && document.body.classList) {
+        document.body.classList.remove('modal-open');
+      }
 
-        btnClose[i].addEventListener('click', function () {
-            modal[i].style.visibility = "hidden";
-            modal[i].style.opacity = "0";
-            modal[i].style.pointerEvents = "none";
-
-        });
-
-        modal[i].addEventListener('click', function (event) {
-            let clickId = event.target.id
-            if (clickId === "open-modal") {
-                modal[i].style.visibility = "hidden";
-                modal[i].style.opacity = "0";
-                modal[i].style.pointerEvents = "none";
-            }
-        })
-
+      const trigger = lastTriggerByModal.get(modal);
+      lastTriggerByModal.delete(modal);
+      if (trigger && typeof trigger.setAttribute === 'function') {
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+      if (shouldRestoreFocus && trigger && typeof trigger.focus === 'function') {
+        trigger.focus();
+      }
     }
-});
 
+    function openModal(modal, triggerEl) {
+      if (!modal) return;
 
+      const currentlyOpen = getOpenModal();
+      if (currentlyOpen && currentlyOpen !== modal) {
+        closeModal(currentlyOpen, { restoreFocus: false });
+      }
 
+      const trigger = triggerEl || document.activeElement || null;
+      lastTriggerByModal.set(modal, trigger);
+
+      if (modal.classList) modal.classList.add('is-open');
+      modal.style.visibility = 'visible';
+      modal.style.opacity = '1';
+      modal.style.pointerEvents = 'auto';
+      if (typeof modal.setAttribute === 'function') {
+        modal.setAttribute('aria-hidden', 'false');
+      }
+      if (typeof modal.removeAttribute === 'function') {
+        modal.removeAttribute('inert');
+      }
+      if (trigger && typeof trigger.setAttribute === 'function') {
+        trigger.setAttribute('aria-expanded', 'true');
+      }
+      if (document.body && document.body.classList) {
+        document.body.classList.add('modal-open');
+      }
+
+      const closeButton = modal.querySelector ? modal.querySelector('.modal-close') : null;
+      if (closeButton && typeof closeButton.focus === 'function') {
+        closeButton.focus();
+      } else if (typeof modal.focus === 'function') {
+        modal.focus();
+      }
+    }
+
+    function resolveModalForTrigger(trigger) {
+      if (!trigger || typeof trigger.getAttribute !== 'function') return null;
+      const card = trigger.closest ? trigger.closest('.extensionCard') : null;
+      const localModal = card && card.querySelector ? card.querySelector('.modal-window') : null;
+      if (localModal) return localModal;
+      const modalId = trigger.getAttribute('data-modal-id');
+      if (modalId && typeof document.getElementById === 'function') {
+        const byId = document.getElementById(modalId);
+        if (byId) return byId;
+      }
+      return null;
+    }
+
+    function hasOpenImagePreview() {
+      return Boolean(
+        typeof document.querySelector === 'function' &&
+          document.querySelector('[data-fullscreen-image="true"], [id^="fullScreenImageContainer"]')
+      );
+    }
+
+    function initExtensionModals() {
+      const triggers = document.querySelectorAll('[data-modal-id]');
+      triggers.forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+          openModal(resolveModalForTrigger(trigger), trigger);
+        });
+        trigger.addEventListener('keydown', (event) => {
+          if (!event) return;
+          if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+            event.preventDefault();
+            openModal(resolveModalForTrigger(trigger), trigger);
+          }
+        });
+      });
+
+      const closeButtons = document.querySelectorAll('.modal-close');
+      closeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const modal = btn.closest ? btn.closest('.modal-window') : null;
+          closeModal(modal);
+        });
+      });
+
+      // Preserve existing window.onclick handlers
+      window.addEventListener('click', (event) => {
+        const target = event && event.target;
+        if (target && target.classList && target.classList.contains('modal-window') && isModalOpen(target)) {
+          closeModal(target);
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        const open = getOpenModal();
+        if (!open || !event) return;
+        if (event.defaultPrevented || hasOpenImagePreview()) return;
+
+        if (event.key === 'Escape' || event.key === 'Esc') {
+          event.preventDefault();
+          closeModal(open);
+          return;
+        }
+
+        if (event.key === 'Tab') {
+          const focusable = getFocusableElements(open);
+          if (focusable.length === 0) return;
+
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          const active = document.activeElement;
+          const insideModal = typeof open.contains === 'function'
+            ? open.contains(active)
+            : focusable.indexOf(active) !== -1;
+
+          if (!insideModal) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+          } else if (event.shiftKey && active === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && active === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initExtensionModals);
+    } else {
+      initExtensionModals();
+    }
+  })();
 </script>
