@@ -23,12 +23,12 @@
 <meta property="og:url" content="https://meshery.io/pr-preview/pr-3492/extensions/" />
 <meta property="og:site_name" content="Meshery" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-12-18T09:11:49+00:00" />
-<meta property="article:modified_time" content="2026-12-18T09:11:49+00:00" />
+<meta property="article:published_time" content="2026-12-19T07:28:25+00:00" />
+<meta property="article:modified_time" content="2026-12-19T07:28:25+00:00" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Extensions" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-18T09:11:49+00:00","datePublished":"2026-12-18T09:11:49+00:00","description":"The extensible cloud native manager. Confidently wrangle cloud native infrastructure with Meshery.","headline":"Extensions","mainEntityOfPage":{"@type":"WebPage","@id":"https://meshery.io/pr-preview/pr-3492/extensions/"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/pr-preview/pr-3492/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/pr-preview/pr-3492/extensions/"}</script>
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-19T07:28:25+00:00","datePublished":"2026-12-19T07:28:25+00:00","description":"The extensible cloud native manager. Confidently wrangle cloud native infrastructure with Meshery.","headline":"Extensions","mainEntityOfPage":{"@type":"WebPage","@id":"https://meshery.io/pr-preview/pr-3492/extensions/"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/pr-preview/pr-3492/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/pr-preview/pr-3492/extensions/"}</script>
 <!-- End Jekyll SEO tag -->
  <link type="application/atom+xml" rel="alternate" href="https://meshery.io/pr-preview/pr-3492/feed.xml" title="Meshery" /> 
     <link
@@ -825,13 +825,15 @@
 
     function resolveModalForTrigger(trigger) {
       if (!trigger || typeof trigger.getAttribute !== 'function') return null;
+      const card = trigger.closest ? trigger.closest('.extensionCard') : null;
+      const localModal = card && card.querySelector ? card.querySelector('.modal-window') : null;
+      if (localModal) return localModal;
       const modalId = trigger.getAttribute('data-modal-id');
       if (modalId && typeof document.getElementById === 'function') {
         const byId = document.getElementById(modalId);
         if (byId) return byId;
       }
-      const card = trigger.closest ? trigger.closest('.extensionCard') : null;
-      return card && card.querySelector ? card.querySelector('.modal-window') : null;
+      return null;
     }
 
     function hasOpenImagePreview() {
@@ -875,9 +877,9 @@
       document.addEventListener('keydown', (event) => {
         const open = getOpenModal();
         if (!open || !event) return;
+        if (event.defaultPrevented || hasOpenImagePreview()) return;
 
         if (event.key === 'Escape' || event.key === 'Esc') {
-          if (event.defaultPrevented || hasOpenImagePreview()) return;
           event.preventDefault();
           closeModal(open);
           return;
@@ -1064,6 +1066,10 @@
         <div class="row">
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="DigitalOcean Academy"
@@ -1073,8 +1079,6 @@
             style="display: none"
           >
             
-
-
 
 
 
@@ -1091,7 +1095,6 @@
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/extensions/do-vertical-blue.png"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/extensions/do-vertical-white.png"
-          src="/pr-preview/pr-3492/assets/images/extensions/do-vertical-white.png"
           alt="DigitalOcean Academy"
           loading="lazy"/>
         </div>
@@ -1099,10 +1102,10 @@
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-digitalocean-academy"
+          aria-controls="open-modal-digitalocean-academy-1-1"
           aria-expanded="false"
           aria-label="Open details for DigitalOcean Academy"
-          data-modal-id="open-modal-digitalocean-academy"
+          data-modal-id="open-modal-digitalocean-academy-1-1"
         ></button>
       </div>
       <div class="back">
@@ -1151,11 +1154,11 @@
 
 
 <div
-  id="open-modal-digitalocean-academy"
+  id="open-modal-digitalocean-academy-1-1"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-digitalocean-academy"
+  aria-labelledby="modal-title-digitalocean-academy-1-1"
   aria-hidden="true"
   inert
 >
@@ -1167,13 +1170,14 @@
         data-logo-for-light="/pr-preview/pr-3492/assets/images/extensions/do-vertical-blue.png"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/extensions/do-vertical-white.png"
         src="/pr-preview/pr-3492/assets/images/extensions/do-vertical-white.png"
+        alt="DigitalOcean Academy logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-digitalocean-academy">
+        <h2 class="modal-h2" id="modal-title-digitalocean-academy-1-1">
           <a href="/pr-preview/pr-3492/extensions/digitalocean-academy" target="_blank" rel="noopener noreferrer">DIGITALOCEAN ACADEMY
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -1194,9 +1198,9 @@
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-digitalocean-academy" class="copy-url">
+        <div id="copy-url-digitalocean-academy-1-1" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-digitalocean-academy">
+            <div class="vertical-center" id="extension-actions-digitalocean-academy-1-1">
               <div class="btn-grp">
                 
                 
@@ -1223,6 +1227,10 @@
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Exoscale Academy"
@@ -1232,8 +1240,6 @@
             style="display: none"
           >
             
-
-
 
 
 
@@ -1250,7 +1256,6 @@
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/extensions/exoscale-icon.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/extensions/exoscale-icon.svg"
-          src="/pr-preview/pr-3492/assets/images/extensions/exoscale-icon.svg"
           alt="Exoscale Academy"
           loading="lazy"/>
         </div>
@@ -1258,10 +1263,10 @@
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-exoscale-academy"
+          aria-controls="open-modal-exoscale-academy-1-2"
           aria-expanded="false"
           aria-label="Open details for Exoscale Academy"
-          data-modal-id="open-modal-exoscale-academy"
+          data-modal-id="open-modal-exoscale-academy-1-2"
         ></button>
       </div>
       <div class="back">
@@ -1310,11 +1315,11 @@
 
 
 <div
-  id="open-modal-exoscale-academy"
+  id="open-modal-exoscale-academy-1-2"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-exoscale-academy"
+  aria-labelledby="modal-title-exoscale-academy-1-2"
   aria-hidden="true"
   inert
 >
@@ -1326,13 +1331,14 @@
         data-logo-for-light="/pr-preview/pr-3492/assets/images/extensions/exoscale-icon.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/extensions/exoscale-icon.svg"
         src="/pr-preview/pr-3492/assets/images/extensions/exoscale-icon.svg"
+        alt="Exoscale Academy logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-exoscale-academy">
+        <h2 class="modal-h2" id="modal-title-exoscale-academy-1-2">
           <a href="/pr-preview/pr-3492/extensions/exoscale-academy" target="_blank" rel="noopener noreferrer">EXOSCALE ACADEMY
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -1353,9 +1359,9 @@
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-exoscale-academy" class="copy-url">
+        <div id="copy-url-exoscale-academy-1-2" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-exoscale-academy">
+            <div class="vertical-center" id="extension-actions-exoscale-academy-1-2">
               <div class="btn-grp">
                 
                 
@@ -1382,6 +1388,10 @@
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Layer5 Academy"
@@ -1391,8 +1401,6 @@
             style="display: none"
           >
             
-
-
 
 
 
@@ -1409,7 +1417,6 @@
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/extensions/dual-layer5-academy-color.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/extensions/dual-layer5-academy-color.svg"
-          src="/pr-preview/pr-3492/assets/images/extensions/dual-layer5-academy-color.svg"
           alt="Layer5 Academy"
           loading="lazy"/>
         </div>
@@ -1417,10 +1424,10 @@
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-layer5-academy"
+          aria-controls="open-modal-layer5-academy-1-3"
           aria-expanded="false"
           aria-label="Open details for Layer5 Academy"
-          data-modal-id="open-modal-layer5-academy"
+          data-modal-id="open-modal-layer5-academy-1-3"
         ></button>
       </div>
       <div class="back">
@@ -1469,11 +1476,11 @@
 
 
 <div
-  id="open-modal-layer5-academy"
+  id="open-modal-layer5-academy-1-3"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-layer5-academy"
+  aria-labelledby="modal-title-layer5-academy-1-3"
   aria-hidden="true"
   inert
 >
@@ -1485,13 +1492,14 @@
         data-logo-for-light="/pr-preview/pr-3492/assets/images/extensions/dual-layer5-academy-color.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/extensions/dual-layer5-academy-color.svg"
         src="/pr-preview/pr-3492/assets/images/extensions/dual-layer5-academy-color.svg"
+        alt="Layer5 Academy logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-layer5-academy">
+        <h2 class="modal-h2" id="modal-title-layer5-academy-1-3">
           <a href="/pr-preview/pr-3492/extensions/layer5-academy" target="_blank" rel="noopener noreferrer">LAYER5 ACADEMY
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -1512,9 +1520,9 @@
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-layer5-academy" class="copy-url">
+        <div id="copy-url-layer5-academy-1-3" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-layer5-academy">
+            <div class="vertical-center" id="extension-actions-layer5-academy-1-3">
               <div class="btn-grp">
                 
                 
@@ -1541,6 +1549,10 @@
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Academy"
@@ -1550,8 +1562,6 @@
             style="display: none"
           >
             
-
-
 
 
 
@@ -1568,7 +1578,6 @@
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/meshery-logo-light.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/meshery-logo-light.svg"
-          src="/pr-preview/pr-3492/assets/images/logos/meshery-logo-light.svg"
           alt="Meshery Academy"
           loading="lazy"/>
         </div>
@@ -1576,10 +1585,10 @@
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-academy"
+          aria-controls="open-modal-meshery-academy-1-4"
           aria-expanded="false"
           aria-label="Open details for Meshery Academy"
-          data-modal-id="open-modal-meshery-academy"
+          data-modal-id="open-modal-meshery-academy-1-4"
         ></button>
       </div>
       <div class="back">
@@ -1628,11 +1637,11 @@
 
 
 <div
-  id="open-modal-meshery-academy"
+  id="open-modal-meshery-academy-1-4"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-academy"
+  aria-labelledby="modal-title-meshery-academy-1-4"
   aria-hidden="true"
   inert
 >
@@ -1644,13 +1653,14 @@
         data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/meshery-logo-light.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/meshery-logo-light.svg"
         src="/pr-preview/pr-3492/assets/images/logos/meshery-logo-light.svg"
+        alt="Meshery Academy logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-academy">
+        <h2 class="modal-h2" id="modal-title-meshery-academy-1-4">
           <a href="/pr-preview/pr-3492/extensions/meshery-academy" target="_blank" rel="noopener noreferrer">MESHERY ACADEMY
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -1671,9 +1681,9 @@
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-academy" class="copy-url">
+        <div id="copy-url-meshery-academy-1-4" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-academy">
+            <div class="vertical-center" id="extension-actions-meshery-academy-1-4">
               <div class="btn-grp">
                 
                 
@@ -1700,6 +1710,10 @@
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="TCS Labs Academy"
@@ -1709,8 +1723,6 @@
             style="display: none"
           >
             
-
-
 
 
 
@@ -1727,7 +1739,6 @@
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/extensions/tcslabs-academy-color.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/extensions/tcslabs-academy-color.svg"
-          src="/pr-preview/pr-3492/assets/images/extensions/tcslabs-academy-color.svg"
           alt="TCS Labs Academy"
           loading="lazy"/>
         </div>
@@ -1735,10 +1746,10 @@
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-tcslabs-academy"
+          aria-controls="open-modal-tcslabs-academy-1-5"
           aria-expanded="false"
           aria-label="Open details for TCS Labs Academy"
-          data-modal-id="open-modal-tcslabs-academy"
+          data-modal-id="open-modal-tcslabs-academy-1-5"
         ></button>
       </div>
       <div class="back">
@@ -1787,11 +1798,11 @@
 
 
 <div
-  id="open-modal-tcslabs-academy"
+  id="open-modal-tcslabs-academy-1-5"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-tcslabs-academy"
+  aria-labelledby="modal-title-tcslabs-academy-1-5"
   aria-hidden="true"
   inert
 >
@@ -1803,13 +1814,14 @@
         data-logo-for-light="/pr-preview/pr-3492/assets/images/extensions/tcslabs-academy-color.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/extensions/tcslabs-academy-color.svg"
         src="/pr-preview/pr-3492/assets/images/extensions/tcslabs-academy-color.svg"
+        alt="TCS Labs Academy logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-tcslabs-academy">
+        <h2 class="modal-h2" id="modal-title-tcslabs-academy-1-5">
           <a href="/pr-preview/pr-3492/extensions/tcslabs-academy" target="_blank" rel="noopener noreferrer">TCS LABS ACADEMY
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -1829,9 +1841,9 @@
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-tcslabs-academy" class="copy-url">
+        <div id="copy-url-tcslabs-academy-1-5" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-tcslabs-academy">
+            <div class="vertical-center" id="extension-actions-tcslabs-academy-1-5">
               <div class="btn-grp">
                 
                 
@@ -1871,6 +1883,10 @@
         <div class="row">
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Kanvas"
@@ -1880,8 +1896,6 @@
             style="display: none"
           >
             
-
-
 
 
 
@@ -1898,7 +1912,6 @@
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/kanvas-icon-color.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/kanvas-icon-color.svg"
-          src="/pr-preview/pr-3492/assets/images/kanvas-icon-color.svg"
           alt="Kanvas"
           loading="lazy"/>
         </div>
@@ -1906,10 +1919,10 @@
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-kanvas"
+          aria-controls="open-modal-kanvas-2-1"
           aria-expanded="false"
           aria-label="Open details for Kanvas"
-          data-modal-id="open-modal-kanvas"
+          data-modal-id="open-modal-kanvas-2-1"
         ></button>
       </div>
       <div class="back">
@@ -1958,11 +1971,11 @@
 
 
 <div
-  id="open-modal-kanvas"
+  id="open-modal-kanvas-2-1"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-kanvas"
+  aria-labelledby="modal-title-kanvas-2-1"
   aria-hidden="true"
   inert
 >
@@ -1974,13 +1987,14 @@
         data-logo-for-light="/pr-preview/pr-3492/assets/images/kanvas-icon-color.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/kanvas-icon-color.svg"
         src="/pr-preview/pr-3492/assets/images/kanvas-icon-color.svg"
+        alt="Kanvas logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-kanvas">
+        <h2 class="modal-h2" id="modal-title-kanvas-2-1">
           <a href="/pr-preview/pr-3492/extensions/kanvas" target="_blank" rel="noopener noreferrer">KANVAS
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -1998,9 +2012,9 @@
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-kanvas" class="copy-url">
+        <div id="copy-url-kanvas-2-1" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-kanvas">
+            <div class="vertical-center" id="extension-actions-kanvas-2-1">
               <div class="btn-grp">
                 
                 
@@ -2027,6 +2041,10 @@
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Design Embed"
@@ -2036,8 +2054,6 @@
             style="display: none"
           >
             
-
-
 
 
 
@@ -2054,7 +2070,6 @@
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/meshery-logo.png"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/meshery-logo-light.svg"
-          src="/pr-preview/pr-3492/assets/images/logos/meshery-logo-light.svg"
           alt="Meshery Design Embed"
           loading="lazy"/>
         </div>
@@ -2062,10 +2077,10 @@
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-design-embed"
+          aria-controls="open-modal-meshery-design-embed-2-2"
           aria-expanded="false"
           aria-label="Open details for Meshery Design Embed"
-          data-modal-id="open-modal-meshery-design-embed"
+          data-modal-id="open-modal-meshery-design-embed-2-2"
         ></button>
       </div>
       <div class="back">
@@ -2114,11 +2129,11 @@
 
 
 <div
-  id="open-modal-meshery-design-embed"
+  id="open-modal-meshery-design-embed-2-2"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-design-embed"
+  aria-labelledby="modal-title-meshery-design-embed-2-2"
   aria-hidden="true"
   inert
 >
@@ -2130,13 +2145,14 @@
         data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/meshery-logo.png"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/meshery-logo-light.svg"
         src="/pr-preview/pr-3492/assets/images/logos/meshery-logo-light.svg"
+        alt="Meshery Design Embed logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-design-embed">
+        <h2 class="modal-h2" id="modal-title-meshery-design-embed-2-2">
           <a href="/pr-preview/pr-3492/extensions/meshery-design-embed" target="_blank" rel="noopener noreferrer">MESHERY DESIGN EMBED
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -2156,9 +2172,9 @@
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-design-embed" class="copy-url">
+        <div id="copy-url-meshery-design-embed-2-2" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-design-embed">
+            <div class="vertical-center" id="extension-actions-meshery-design-embed-2-2">
               <div class="btn-grp">
                 
                 
@@ -2185,6 +2201,10 @@
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Docker Extension"
@@ -2194,8 +2214,6 @@
             style="display: none"
           >
             
-
-
 
 
 
@@ -2212,7 +2230,6 @@
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/docker-color.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/docker-white-silhouette.svg"
-          src="/pr-preview/pr-3492/assets/images/logos/docker-white-silhouette.svg"
           alt="Meshery Docker Extension"
           loading="lazy"/>
         </div>
@@ -2220,10 +2237,10 @@
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-docker-extension"
+          aria-controls="open-modal-meshery-docker-extension-2-3"
           aria-expanded="false"
           aria-label="Open details for Meshery Docker Extension"
-          data-modal-id="open-modal-meshery-docker-extension"
+          data-modal-id="open-modal-meshery-docker-extension-2-3"
         ></button>
       </div>
       <div class="back">
@@ -2272,11 +2289,11 @@
 
 
 <div
-  id="open-modal-meshery-docker-extension"
+  id="open-modal-meshery-docker-extension-2-3"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-docker-extension"
+  aria-labelledby="modal-title-meshery-docker-extension-2-3"
   aria-hidden="true"
   inert
 >
@@ -2288,13 +2305,14 @@
         data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/docker-color.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/docker-white-silhouette.svg"
         src="/pr-preview/pr-3492/assets/images/logos/docker-white-silhouette.svg"
+        alt="Meshery Docker Extension logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-docker-extension">
+        <h2 class="modal-h2" id="modal-title-meshery-docker-extension-2-3">
           <a href="/pr-preview/pr-3492/extensions/meshery-docker-extension" target="_blank" rel="noopener noreferrer">MESHERY DOCKER EXTENSION
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -2314,9 +2332,9 @@
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-docker-extension" class="copy-url">
+        <div id="copy-url-meshery-docker-extension-2-3" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-docker-extension">
+            <div class="vertical-center" id="extension-actions-meshery-docker-extension-2-3">
               <div class="btn-grp">
                 
                 
@@ -2343,6 +2361,10 @@
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Shape Builder"
@@ -2352,8 +2374,6 @@
             style="display: none"
           >
             
-
-
 
 
 
@@ -2370,7 +2390,6 @@
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/extensions/shape-builder.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/extensions/shape-builder.svg"
-          src="/pr-preview/pr-3492/assets/images/extensions/shape-builder.svg"
           alt="Shape Builder"
           loading="lazy"/>
         </div>
@@ -2378,10 +2397,10 @@
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-shape-builder"
+          aria-controls="open-modal-shape-builder-2-4"
           aria-expanded="false"
           aria-label="Open details for Shape Builder"
-          data-modal-id="open-modal-shape-builder"
+          data-modal-id="open-modal-shape-builder-2-4"
         ></button>
       </div>
       <div class="back">
@@ -2430,11 +2449,11 @@
 
 
 <div
-  id="open-modal-shape-builder"
+  id="open-modal-shape-builder-2-4"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-shape-builder"
+  aria-labelledby="modal-title-shape-builder-2-4"
   aria-hidden="true"
   inert
 >
@@ -2446,13 +2465,14 @@
         data-logo-for-light="/pr-preview/pr-3492/assets/images/extensions/shape-builder.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/extensions/shape-builder.svg"
         src="/pr-preview/pr-3492/assets/images/extensions/shape-builder.svg"
+        alt="Shape Builder logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-shape-builder">
+        <h2 class="modal-h2" id="modal-title-shape-builder-2-4">
           <a href="/pr-preview/pr-3492/extensions/shape-builder" target="_blank" rel="noopener noreferrer">SHAPE BUILDER
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -2472,9 +2492,9 @@
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-shape-builder" class="copy-url">
+        <div id="copy-url-shape-builder-2-4" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-shape-builder">
+            <div class="vertical-center" id="extension-actions-shape-builder-2-4">
               <div class="btn-grp">
                 
                 
@@ -2514,6 +2534,10 @@
         <div class="row">
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Helm Plugin for Kanvas Snapshot"
@@ -2523,8 +2547,6 @@
             style="display: none"
           >
             
-
-
 
 
 
@@ -2541,7 +2563,6 @@
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/helm-dark.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/helm-white.svg"
-          src="/pr-preview/pr-3492/assets/images/helm-white.svg"
           alt="Helm Plugin for Kanvas Snapshot"
           loading="lazy"/>
         </div>
@@ -2549,10 +2570,10 @@
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-helm-kanvas-snapshot"
+          aria-controls="open-modal-helm-kanvas-snapshot-3-1"
           aria-expanded="false"
           aria-label="Open details for Helm Plugin for Kanvas Snapshot"
-          data-modal-id="open-modal-helm-kanvas-snapshot"
+          data-modal-id="open-modal-helm-kanvas-snapshot-3-1"
         ></button>
       </div>
       <div class="back">
@@ -2601,11 +2622,11 @@
 
 
 <div
-  id="open-modal-helm-kanvas-snapshot"
+  id="open-modal-helm-kanvas-snapshot-3-1"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-helm-kanvas-snapshot"
+  aria-labelledby="modal-title-helm-kanvas-snapshot-3-1"
   aria-hidden="true"
   inert
 >
@@ -2617,13 +2638,14 @@
         data-logo-for-light="/pr-preview/pr-3492/assets/images/helm-dark.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/helm-white.svg"
         src="/pr-preview/pr-3492/assets/images/helm-white.svg"
+        alt="Helm Plugin for Kanvas Snapshot logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-helm-kanvas-snapshot">
+        <h2 class="modal-h2" id="modal-title-helm-kanvas-snapshot-3-1">
           <a href="/pr-preview/pr-3492/extensions/helm-kanvas-snapshot" target="_blank" rel="noopener noreferrer">HELM PLUGIN FOR KANVAS SNAPSHOT
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -2646,9 +2668,9 @@ Helm charts can be complex, especially when custom configurations are applied vi
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-helm-kanvas-snapshot" class="copy-url">
+        <div id="copy-url-helm-kanvas-snapshot-3-1" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-helm-kanvas-snapshot">
+            <div class="vertical-center" id="extension-actions-helm-kanvas-snapshot-3-1">
               <div class="btn-grp">
                 
                 
@@ -2675,6 +2697,10 @@ Helm charts can be complex, especially when custom configurations are applied vi
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Kubectl Plugin for MeshSync Snapshot"
@@ -2684,8 +2710,6 @@ Helm charts can be complex, especially when custom configurations are applied vi
             style="display: none"
           >
             
-
-
 
 
 
@@ -2702,7 +2726,6 @@ Helm charts can be complex, especially when custom configurations are applied vi
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/meshsync.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/meshsync.svg"
-          src="/pr-preview/pr-3492/assets/images/logos/meshsync.svg"
           alt="Kubectl Plugin for MeshSync Snapshot"
           loading="lazy"/>
         </div>
@@ -2710,10 +2733,10 @@ Helm charts can be complex, especially when custom configurations are applied vi
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-kubectl-meshsync-snapshot"
+          aria-controls="open-modal-kubectl-meshsync-snapshot-3-2"
           aria-expanded="false"
           aria-label="Open details for Kubectl Plugin for MeshSync Snapshot"
-          data-modal-id="open-modal-kubectl-meshsync-snapshot"
+          data-modal-id="open-modal-kubectl-meshsync-snapshot-3-2"
         ></button>
       </div>
       <div class="back">
@@ -2762,11 +2785,11 @@ Helm charts can be complex, especially when custom configurations are applied vi
 
 
 <div
-  id="open-modal-kubectl-meshsync-snapshot"
+  id="open-modal-kubectl-meshsync-snapshot-3-2"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-kubectl-meshsync-snapshot"
+  aria-labelledby="modal-title-kubectl-meshsync-snapshot-3-2"
   aria-hidden="true"
   inert
 >
@@ -2778,13 +2801,14 @@ Helm charts can be complex, especially when custom configurations are applied vi
         data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/meshsync.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/meshsync.svg"
         src="/pr-preview/pr-3492/assets/images/logos/meshsync.svg"
+        alt="Kubectl Plugin for MeshSync Snapshot logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-kubectl-meshsync-snapshot">
+        <h2 class="modal-h2" id="modal-title-kubectl-meshsync-snapshot-3-2">
           <a href="/pr-preview/pr-3492/extensions/kubectl-meshsync-snapshot" target="_blank" rel="noopener noreferrer">KUBECTL PLUGIN FOR MESHSYNC SNAPSHOT
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -2805,9 +2829,9 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-kubectl-meshsync-snapshot" class="copy-url">
+        <div id="copy-url-kubectl-meshsync-snapshot-3-2" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-kubectl-meshsync-snapshot">
+            <div class="vertical-center" id="extension-actions-kubectl-meshsync-snapshot-3-2">
               <div class="btn-grp">
                 
                 
@@ -2832,6 +2856,10 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Catalog"
@@ -2841,8 +2869,6 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
             style="display: none"
           >
             
-
-
 
 
 
@@ -2859,7 +2885,6 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/meshery-catalog.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/meshery-catalog.svg"
-          src="/pr-preview/pr-3492/assets/images/meshery-catalog.svg"
           alt="Meshery Catalog"
           loading="lazy"/>
         </div>
@@ -2867,10 +2892,10 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-catalog"
+          aria-controls="open-modal-meshery-catalog-3-3"
           aria-expanded="false"
           aria-label="Open details for Meshery Catalog"
-          data-modal-id="open-modal-meshery-catalog"
+          data-modal-id="open-modal-meshery-catalog-3-3"
         ></button>
       </div>
       <div class="back">
@@ -2919,11 +2944,11 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
 
 
 <div
-  id="open-modal-meshery-catalog"
+  id="open-modal-meshery-catalog-3-3"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-catalog"
+  aria-labelledby="modal-title-meshery-catalog-3-3"
   aria-hidden="true"
   inert
 >
@@ -2935,13 +2960,14 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
         data-logo-for-light="/pr-preview/pr-3492/assets/images/meshery-catalog.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/meshery-catalog.svg"
         src="/pr-preview/pr-3492/assets/images/meshery-catalog.svg"
+        alt="Meshery Catalog logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-catalog">
+        <h2 class="modal-h2" id="modal-title-meshery-catalog-3-3">
           <a href="/pr-preview/pr-3492/extensions/meshery-catalog" target="_blank" rel="noopener noreferrer">MESHERY CATALOG
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -2961,9 +2987,9 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-catalog" class="copy-url">
+        <div id="copy-url-meshery-catalog-3-3" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-catalog">
+            <div class="vertical-center" id="extension-actions-meshery-catalog-3-3">
               <div class="btn-grp">
                 
                 
@@ -2990,6 +3016,10 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Snapshot Kubectl Plugin"
@@ -3003,8 +3033,6 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
 
 
 
-
-
 <div class="card link">
     <div class="card-inner">
       <div class="front">
@@ -3014,12 +3042,11 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
         <h4 class="pattern-name">Snapshot Kubectl Plugin</h4>
         <div class="pattern-image-container">
           
-          <img class="extensions-coming-soon" height="auto" width="auto" src="/pr-preview/pr-3492/assets/images/coming-soon.png" />
+          <img class="extensions-coming-soon" height="auto" width="auto" src="/pr-preview/pr-3492/assets/images/coming-soon.png" alt="Coming soon" />
           
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/kubernetes-namespace.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/kubernetes-namespace.svg"
-          src="/pr-preview/pr-3492/assets/images/kubernetes-namespace.svg"
           alt="Snapshot Kubectl Plugin"
           loading="lazy"/>
         </div>
@@ -3027,10 +3054,10 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-kubectl-kanvas-snapshot"
+          aria-controls="open-modal-kubectl-kanvas-snapshot-3-4"
           aria-expanded="false"
           aria-label="Open details for Snapshot Kubectl Plugin"
-          data-modal-id="open-modal-kubectl-kanvas-snapshot"
+          data-modal-id="open-modal-kubectl-kanvas-snapshot-3-4"
         ></button>
       </div>
       <div class="back">
@@ -3079,11 +3106,11 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
 
 
 <div
-  id="open-modal-kubectl-kanvas-snapshot"
+  id="open-modal-kubectl-kanvas-snapshot-3-4"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-kubectl-kanvas-snapshot"
+  aria-labelledby="modal-title-kubectl-kanvas-snapshot-3-4"
   aria-hidden="true"
   inert
 >
@@ -3095,13 +3122,14 @@ This snapshot of state of your Kubernetes clusters can then be imported into Mes
         data-logo-for-light="/pr-preview/pr-3492/assets/images/kubernetes-namespace.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/kubernetes-namespace.svg"
         src="/pr-preview/pr-3492/assets/images/kubernetes-namespace.svg"
+        alt="Snapshot Kubectl Plugin logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-kubectl-kanvas-snapshot">
+        <h2 class="modal-h2" id="modal-title-kubectl-kanvas-snapshot-3-4">
           <a href="/pr-preview/pr-3492/extensions/kubectl-kanvas-snapshot" target="_blank" rel="noopener noreferrer">SNAPSHOT KUBECTL PLUGIN
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -3124,9 +3152,9 @@ Kubernetes manifests, particularly collections of them, can be complex. This Mes
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-kubectl-kanvas-snapshot" class="copy-url">
+        <div id="copy-url-kubectl-kanvas-snapshot-3-4" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-kubectl-kanvas-snapshot">
+            <div class="vertical-center" id="extension-actions-kubectl-kanvas-snapshot-3-4">
               <div class="btn-grp">
                 
                 
@@ -3149,6 +3177,10 @@ Kubernetes manifests, particularly collections of them, can be complex. This Mes
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="mesheryctl-axi"
@@ -3158,8 +3190,6 @@ Kubernetes manifests, particularly collections of them, can be complex. This Mes
             style="display: none"
           >
             
-
-
 
 
 
@@ -3176,7 +3206,6 @@ Kubernetes manifests, particularly collections of them, can be complex. This Mes
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/terminal.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/terminal.svg"
-          src="/pr-preview/pr-3492/assets/images/logos/terminal.svg"
           alt="mesheryctl-axi"
           loading="lazy"/>
         </div>
@@ -3184,10 +3213,10 @@ Kubernetes manifests, particularly collections of them, can be complex. This Mes
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-mesheryctl-axi"
+          aria-controls="open-modal-mesheryctl-axi-3-5"
           aria-expanded="false"
           aria-label="Open details for mesheryctl-axi"
-          data-modal-id="open-modal-mesheryctl-axi"
+          data-modal-id="open-modal-mesheryctl-axi-3-5"
         ></button>
       </div>
       <div class="back">
@@ -3236,11 +3265,11 @@ Kubernetes manifests, particularly collections of them, can be complex. This Mes
 
 
 <div
-  id="open-modal-mesheryctl-axi"
+  id="open-modal-mesheryctl-axi-3-5"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-mesheryctl-axi"
+  aria-labelledby="modal-title-mesheryctl-axi-3-5"
   aria-hidden="true"
   inert
 >
@@ -3252,13 +3281,14 @@ Kubernetes manifests, particularly collections of them, can be complex. This Mes
         data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/terminal.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/terminal.svg"
         src="/pr-preview/pr-3492/assets/images/logos/terminal.svg"
+        alt="mesheryctl-axi logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-mesheryctl-axi">
+        <h2 class="modal-h2" id="modal-title-mesheryctl-axi-3-5">
           <a href="/pr-preview/pr-3492/extensions/mesheryctl-axi" target="_blank" rel="noopener noreferrer">MESHERYCTL-AXI
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -3281,9 +3311,9 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-mesheryctl-axi" class="copy-url">
+        <div id="copy-url-mesheryctl-axi-3-5" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-mesheryctl-axi">
+            <div class="vertical-center" id="extension-actions-mesheryctl-axi-3-5">
               <div class="btn-grp">
                 
                 
@@ -3323,6 +3353,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         <div class="row">
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="GitHub Action Performance Analysis"
@@ -3332,8 +3366,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
             style="display: none"
           >
             
-
-
 
 
 
@@ -3350,7 +3382,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/meshmark-dark.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/meshmark-dark.svg"
-          src="/pr-preview/pr-3492/assets/images/meshmark-dark.svg"
           alt="GitHub Action Performance Analysis"
           loading="lazy"/>
         </div>
@@ -3358,10 +3389,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-github-action-performance-analysis"
+          aria-controls="open-modal-github-action-performance-analysis-4-1"
           aria-expanded="false"
           aria-label="Open details for GitHub Action Performance Analysis"
-          data-modal-id="open-modal-github-action-performance-analysis"
+          data-modal-id="open-modal-github-action-performance-analysis-4-1"
         ></button>
       </div>
       <div class="back">
@@ -3410,11 +3441,11 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
 
 
 <div
-  id="open-modal-github-action-performance-analysis"
+  id="open-modal-github-action-performance-analysis-4-1"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-github-action-performance-analysis"
+  aria-labelledby="modal-title-github-action-performance-analysis-4-1"
   aria-hidden="true"
   inert
 >
@@ -3426,13 +3457,14 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         data-logo-for-light="/pr-preview/pr-3492/assets/images/meshmark-dark.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/meshmark-dark.svg"
         src="/pr-preview/pr-3492/assets/images/meshmark-dark.svg"
+        alt="GitHub Action Performance Analysis logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-github-action-performance-analysis">
+        <h2 class="modal-h2" id="modal-title-github-action-performance-analysis-4-1">
           <a href="/pr-preview/pr-3492/extensions/github-action-performance-analysis" target="_blank" rel="noopener noreferrer">GITHUB ACTION PERFORMANCE ANALYSIS
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -3452,9 +3484,9 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-github-action-performance-analysis" class="copy-url">
+        <div id="copy-url-github-action-performance-analysis-4-1" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-github-action-performance-analysis">
+            <div class="vertical-center" id="extension-actions-github-action-performance-analysis-4-1">
               <div class="btn-grp">
                 
                 
@@ -3481,6 +3513,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="GitHub Action Snapshot"
@@ -3490,8 +3526,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
             style="display: none"
           >
             
-
-
 
 
 
@@ -3508,7 +3542,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/github-color.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/github-white.svg"
-          src="/pr-preview/pr-3492/assets/images/logos/github-white.svg"
           alt="GitHub Action Snapshot"
           loading="lazy"/>
         </div>
@@ -3516,10 +3549,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-github-action-meshery-snapshot"
+          aria-controls="open-modal-github-action-meshery-snapshot-4-2"
           aria-expanded="false"
           aria-label="Open details for GitHub Action Snapshot"
-          data-modal-id="open-modal-github-action-meshery-snapshot"
+          data-modal-id="open-modal-github-action-meshery-snapshot-4-2"
         ></button>
       </div>
       <div class="back">
@@ -3568,11 +3601,11 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
 
 
 <div
-  id="open-modal-github-action-meshery-snapshot"
+  id="open-modal-github-action-meshery-snapshot-4-2"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-github-action-meshery-snapshot"
+  aria-labelledby="modal-title-github-action-meshery-snapshot-4-2"
   aria-hidden="true"
   inert
 >
@@ -3584,13 +3617,14 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         data-logo-for-light="/pr-preview/pr-3492/assets/images/github-color.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/github-white.svg"
         src="/pr-preview/pr-3492/assets/images/logos/github-white.svg"
+        alt="GitHub Action Snapshot logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-github-action-meshery-snapshot">
+        <h2 class="modal-h2" id="modal-title-github-action-meshery-snapshot-4-2">
           <a href="/pr-preview/pr-3492/extensions/github-action-meshery-snapshot" target="_blank" rel="noopener noreferrer">GITHUB ACTION SNAPSHOT
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -3610,9 +3644,9 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-github-action-meshery-snapshot" class="copy-url">
+        <div id="copy-url-github-action-meshery-snapshot-4-2" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-github-action-meshery-snapshot">
+            <div class="vertical-center" id="extension-actions-github-action-meshery-snapshot-4-2">
               <div class="btn-grp">
                 
                 
@@ -3652,6 +3686,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         <div class="row">
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Adapter for Cilium Service Mesh"
@@ -3661,8 +3699,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
             style="display: none"
           >
             
-
-
 
 
 
@@ -3679,7 +3715,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/images/integrations/cilium/icons/color/cilium-color.svg"
           data-logo-for-dark="/pr-preview/pr-3492/images/integrations/cilium/icons/color/cilium-color-dark.svg"
-          src="/pr-preview/pr-3492/images/integrations/cilium/icons/color/cilium-color-dark.svg"
           alt="Meshery Adapter for Cilium Service Mesh"
           loading="lazy"/>
         </div>
@@ -3687,10 +3722,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-adapter-cilium"
+          aria-controls="open-modal-meshery-adapter-cilium-5-1"
           aria-expanded="false"
           aria-label="Open details for Meshery Adapter for Cilium Service Mesh"
-          data-modal-id="open-modal-meshery-adapter-cilium"
+          data-modal-id="open-modal-meshery-adapter-cilium-5-1"
         ></button>
       </div>
       <div class="back">
@@ -3739,11 +3774,11 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
 
 
 <div
-  id="open-modal-meshery-adapter-cilium"
+  id="open-modal-meshery-adapter-cilium-5-1"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-adapter-cilium"
+  aria-labelledby="modal-title-meshery-adapter-cilium-5-1"
   aria-hidden="true"
   inert
 >
@@ -3755,13 +3790,14 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         data-logo-for-light="/pr-preview/pr-3492/images/integrations/cilium/icons/color/cilium-color.svg"
         data-logo-for-dark="/pr-preview/pr-3492/images/integrations/cilium/icons/color/cilium-color-dark.svg"
         src="/pr-preview/pr-3492/images/integrations/cilium/icons/color/cilium-color-dark.svg"
+        alt="Meshery Adapter for Cilium Service Mesh logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-adapter-cilium">
+        <h2 class="modal-h2" id="modal-title-meshery-adapter-cilium-5-1">
           <a href="/pr-preview/pr-3492/extensions/meshery-adapter-cilium" target="_blank" rel="noopener noreferrer">MESHERY ADAPTER FOR CILIUM SERVICE MESH
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -3781,9 +3817,9 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-adapter-cilium" class="copy-url">
+        <div id="copy-url-meshery-adapter-cilium-5-1" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-adapter-cilium">
+            <div class="vertical-center" id="extension-actions-meshery-adapter-cilium-5-1">
               <div class="btn-grp">
                 
                 
@@ -3808,6 +3844,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Adapter for Consul"
@@ -3817,8 +3857,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
             style="display: none"
           >
             
-
-
 
 
 
@@ -3835,7 +3873,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/images/integrations/consul/icons/color/consul-color.svg"
           data-logo-for-dark="/pr-preview/pr-3492/images/integrations/consul/icons/color/consul-color.svg"
-          src="/pr-preview/pr-3492/images/integrations/consul/icons/color/consul-color.svg"
           alt="Meshery Adapter for Consul"
           loading="lazy"/>
         </div>
@@ -3843,10 +3880,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-adapter-consul"
+          aria-controls="open-modal-meshery-adapter-consul-5-2"
           aria-expanded="false"
           aria-label="Open details for Meshery Adapter for Consul"
-          data-modal-id="open-modal-meshery-adapter-consul"
+          data-modal-id="open-modal-meshery-adapter-consul-5-2"
         ></button>
       </div>
       <div class="back">
@@ -3895,11 +3932,11 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
 
 
 <div
-  id="open-modal-meshery-adapter-consul"
+  id="open-modal-meshery-adapter-consul-5-2"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-adapter-consul"
+  aria-labelledby="modal-title-meshery-adapter-consul-5-2"
   aria-hidden="true"
   inert
 >
@@ -3911,13 +3948,14 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         data-logo-for-light="/pr-preview/pr-3492/images/integrations/consul/icons/color/consul-color.svg"
         data-logo-for-dark="/pr-preview/pr-3492/images/integrations/consul/icons/color/consul-color.svg"
         src="/pr-preview/pr-3492/images/integrations/consul/icons/color/consul-color.svg"
+        alt="Meshery Adapter for Consul logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-adapter-consul">
+        <h2 class="modal-h2" id="modal-title-meshery-adapter-consul-5-2">
           <a href="/pr-preview/pr-3492/extensions/meshery-adapter-consul" target="_blank" rel="noopener noreferrer">MESHERY ADAPTER FOR CONSUL
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -3937,9 +3975,9 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-adapter-consul" class="copy-url">
+        <div id="copy-url-meshery-adapter-consul-5-2" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-adapter-consul">
+            <div class="vertical-center" id="extension-actions-meshery-adapter-consul-5-2">
               <div class="btn-grp">
                 
                 
@@ -3964,6 +4002,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Adapter for Istio"
@@ -3973,8 +4015,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
             style="display: none"
           >
             
-
-
 
 
 
@@ -3991,7 +4031,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/images/integrations/istio-operator/icons/color/istio-operator-color.svg"
           data-logo-for-dark="/pr-preview/pr-3492/images/integrations/istio-operator/icons/color/istio-operator-color.svg"
-          src="/pr-preview/pr-3492/images/integrations/istio-operator/icons/color/istio-operator-color.svg"
           alt="Meshery Adapter for Istio"
           loading="lazy"/>
         </div>
@@ -3999,10 +4038,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-adapter-istio"
+          aria-controls="open-modal-meshery-adapter-istio-5-3"
           aria-expanded="false"
           aria-label="Open details for Meshery Adapter for Istio"
-          data-modal-id="open-modal-meshery-adapter-istio"
+          data-modal-id="open-modal-meshery-adapter-istio-5-3"
         ></button>
       </div>
       <div class="back">
@@ -4051,11 +4090,11 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
 
 
 <div
-  id="open-modal-meshery-adapter-istio"
+  id="open-modal-meshery-adapter-istio-5-3"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-adapter-istio"
+  aria-labelledby="modal-title-meshery-adapter-istio-5-3"
   aria-hidden="true"
   inert
 >
@@ -4067,13 +4106,14 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         data-logo-for-light="/pr-preview/pr-3492/images/integrations/istio-operator/icons/color/istio-operator-color.svg"
         data-logo-for-dark="/pr-preview/pr-3492/images/integrations/istio-operator/icons/color/istio-operator-color.svg"
         src="/pr-preview/pr-3492/images/integrations/istio-operator/icons/color/istio-operator-color.svg"
+        alt="Meshery Adapter for Istio logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-adapter-istio">
+        <h2 class="modal-h2" id="modal-title-meshery-adapter-istio-5-3">
           <a href="/pr-preview/pr-3492/extensions/meshery-adapter-istio" target="_blank" rel="noopener noreferrer">MESHERY ADAPTER FOR ISTIO
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -4093,9 +4133,9 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-adapter-istio" class="copy-url">
+        <div id="copy-url-meshery-adapter-istio-5-3" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-adapter-istio">
+            <div class="vertical-center" id="extension-actions-meshery-adapter-istio-5-3">
               <div class="btn-grp">
                 
                 
@@ -4120,6 +4160,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Adapter for Kuma"
@@ -4129,8 +4173,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
             style="display: none"
           >
             
-
-
 
 
 
@@ -4147,7 +4189,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/images/integrations/kuma/icons/color/kuma-color.svg"
           data-logo-for-dark="/pr-preview/pr-3492/images/integrations/kuma/icons/color/kuma-color.svg"
-          src="/pr-preview/pr-3492/images/integrations/kuma/icons/color/kuma-color.svg"
           alt="Meshery Adapter for Kuma"
           loading="lazy"/>
         </div>
@@ -4155,10 +4196,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-adapter-kuma"
+          aria-controls="open-modal-meshery-adapter-kuma-5-4"
           aria-expanded="false"
           aria-label="Open details for Meshery Adapter for Kuma"
-          data-modal-id="open-modal-meshery-adapter-kuma"
+          data-modal-id="open-modal-meshery-adapter-kuma-5-4"
         ></button>
       </div>
       <div class="back">
@@ -4207,11 +4248,11 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
 
 
 <div
-  id="open-modal-meshery-adapter-kuma"
+  id="open-modal-meshery-adapter-kuma-5-4"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-adapter-kuma"
+  aria-labelledby="modal-title-meshery-adapter-kuma-5-4"
   aria-hidden="true"
   inert
 >
@@ -4223,13 +4264,14 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         data-logo-for-light="/pr-preview/pr-3492/images/integrations/kuma/icons/color/kuma-color.svg"
         data-logo-for-dark="/pr-preview/pr-3492/images/integrations/kuma/icons/color/kuma-color.svg"
         src="/pr-preview/pr-3492/images/integrations/kuma/icons/color/kuma-color.svg"
+        alt="Meshery Adapter for Kuma logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-adapter-kuma">
+        <h2 class="modal-h2" id="modal-title-meshery-adapter-kuma-5-4">
           <a href="/pr-preview/pr-3492/extensions/meshery-adapter-kuma" target="_blank" rel="noopener noreferrer">MESHERY ADAPTER FOR KUMA
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -4249,9 +4291,9 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-adapter-kuma" class="copy-url">
+        <div id="copy-url-meshery-adapter-kuma-5-4" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-adapter-kuma">
+            <div class="vertical-center" id="extension-actions-meshery-adapter-kuma-5-4">
               <div class="btn-grp">
                 
                 
@@ -4276,6 +4318,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Adapter for Linkerd"
@@ -4285,8 +4331,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
             style="display: none"
           >
             
-
-
 
 
 
@@ -4303,7 +4347,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/images/integrations/linkerd/icons/color/linkerd-color.svg"
           data-logo-for-dark="/pr-preview/pr-3492/images/integrations/linkerd/icons/color/linkerd-color.svg"
-          src="/pr-preview/pr-3492/images/integrations/linkerd/icons/color/linkerd-color.svg"
           alt="Meshery Adapter for Linkerd"
           loading="lazy"/>
         </div>
@@ -4311,10 +4354,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-adapter-linkerd"
+          aria-controls="open-modal-meshery-adapter-linkerd-5-5"
           aria-expanded="false"
           aria-label="Open details for Meshery Adapter for Linkerd"
-          data-modal-id="open-modal-meshery-adapter-linkerd"
+          data-modal-id="open-modal-meshery-adapter-linkerd-5-5"
         ></button>
       </div>
       <div class="back">
@@ -4363,11 +4406,11 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
 
 
 <div
-  id="open-modal-meshery-adapter-linkerd"
+  id="open-modal-meshery-adapter-linkerd-5-5"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-adapter-linkerd"
+  aria-labelledby="modal-title-meshery-adapter-linkerd-5-5"
   aria-hidden="true"
   inert
 >
@@ -4379,13 +4422,14 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         data-logo-for-light="/pr-preview/pr-3492/images/integrations/linkerd/icons/color/linkerd-color.svg"
         data-logo-for-dark="/pr-preview/pr-3492/images/integrations/linkerd/icons/color/linkerd-color.svg"
         src="/pr-preview/pr-3492/images/integrations/linkerd/icons/color/linkerd-color.svg"
+        alt="Meshery Adapter for Linkerd logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-adapter-linkerd">
+        <h2 class="modal-h2" id="modal-title-meshery-adapter-linkerd-5-5">
           <a href="/pr-preview/pr-3492/extensions/meshery-adapter-linkerd" target="_blank" rel="noopener noreferrer">MESHERY ADAPTER FOR LINKERD
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -4405,9 +4449,9 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-adapter-linkerd" class="copy-url">
+        <div id="copy-url-meshery-adapter-linkerd-5-5" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-adapter-linkerd">
+            <div class="vertical-center" id="extension-actions-meshery-adapter-linkerd-5-5">
               <div class="btn-grp">
                 
                 
@@ -4432,6 +4476,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Adapter for Network Service Mesh"
@@ -4441,8 +4489,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
             style="display: none"
           >
             
-
-
 
 
 
@@ -4459,7 +4505,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/adapters/nsm.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/adapters/nsm.svg"
-          src="/pr-preview/pr-3492/assets/images/adapters/nsm.svg"
           alt="Meshery Adapter for Network Service Mesh"
           loading="lazy"/>
         </div>
@@ -4467,10 +4512,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-adapter-network-sm"
+          aria-controls="open-modal-meshery-adapter-network-sm-5-6"
           aria-expanded="false"
           aria-label="Open details for Meshery Adapter for Network Service Mesh"
-          data-modal-id="open-modal-meshery-adapter-network-sm"
+          data-modal-id="open-modal-meshery-adapter-network-sm-5-6"
         ></button>
       </div>
       <div class="back">
@@ -4519,11 +4564,11 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
 
 
 <div
-  id="open-modal-meshery-adapter-network-sm"
+  id="open-modal-meshery-adapter-network-sm-5-6"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-adapter-network-sm"
+  aria-labelledby="modal-title-meshery-adapter-network-sm-5-6"
   aria-hidden="true"
   inert
 >
@@ -4535,13 +4580,14 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         data-logo-for-light="/pr-preview/pr-3492/assets/images/adapters/nsm.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/adapters/nsm.svg"
         src="/pr-preview/pr-3492/assets/images/adapters/nsm.svg"
+        alt="Meshery Adapter for Network Service Mesh logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-adapter-network-sm">
+        <h2 class="modal-h2" id="modal-title-meshery-adapter-network-sm-5-6">
           <a href="/pr-preview/pr-3492/extensions/meshery-adapter-network-sm" target="_blank" rel="noopener noreferrer">MESHERY ADAPTER FOR NETWORK SERVICE MESH
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -4561,9 +4607,9 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-adapter-network-sm" class="copy-url">
+        <div id="copy-url-meshery-adapter-network-sm-5-6" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-adapter-network-sm">
+            <div class="vertical-center" id="extension-actions-meshery-adapter-network-sm-5-6">
               <div class="btn-grp">
                 
                 
@@ -4588,6 +4634,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           </div>
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Adapter for Traefik Mesh"
@@ -4597,8 +4647,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
             style="display: none"
           >
             
-
-
 
 
 
@@ -4615,7 +4663,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/adapters/traefik-mesh.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/adapters/traefik-mesh.svg"
-          src="/pr-preview/pr-3492/assets/images/adapters/traefik-mesh.svg"
           alt="Meshery Adapter for Traefik Mesh"
           loading="lazy"/>
         </div>
@@ -4623,10 +4670,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-adapter-traefik-mesh"
+          aria-controls="open-modal-meshery-adapter-traefik-mesh-5-7"
           aria-expanded="false"
           aria-label="Open details for Meshery Adapter for Traefik Mesh"
-          data-modal-id="open-modal-meshery-adapter-traefik-mesh"
+          data-modal-id="open-modal-meshery-adapter-traefik-mesh-5-7"
         ></button>
       </div>
       <div class="back">
@@ -4675,11 +4722,11 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
 
 
 <div
-  id="open-modal-meshery-adapter-traefik-mesh"
+  id="open-modal-meshery-adapter-traefik-mesh-5-7"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-adapter-traefik-mesh"
+  aria-labelledby="modal-title-meshery-adapter-traefik-mesh-5-7"
   aria-hidden="true"
   inert
 >
@@ -4691,13 +4738,14 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         data-logo-for-light="/pr-preview/pr-3492/assets/images/adapters/traefik-mesh.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/adapters/traefik-mesh.svg"
         src="/pr-preview/pr-3492/assets/images/adapters/traefik-mesh.svg"
+        alt="Meshery Adapter for Traefik Mesh logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-adapter-traefik-mesh">
+        <h2 class="modal-h2" id="modal-title-meshery-adapter-traefik-mesh-5-7">
           <a href="/pr-preview/pr-3492/extensions/meshery-adapter-traefik-mesh" target="_blank" rel="noopener noreferrer">MESHERY ADAPTER FOR TRAEFIK MESH
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -4717,9 +4765,9 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-adapter-traefik-mesh" class="copy-url">
+        <div id="copy-url-meshery-adapter-traefik-mesh-5-7" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-adapter-traefik-mesh">
+            <div class="vertical-center" id="extension-actions-meshery-adapter-traefik-mesh-5-7">
               <div class="btn-grp">
                 
                 
@@ -4759,6 +4807,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         <div class="row">
           
           
+          
+          
+          
+          
           <div
             class="column column-lg extensionCard"
             filter="Meshery Adapter for Nighthawk"
@@ -4768,8 +4820,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
             style="display: none"
           >
             
-
-
 
 
 
@@ -4786,7 +4836,6 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           <img class="pattern-image extension-image logo-dark-light"
           data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/nighthawk-logo.svg"
           data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/nighthawk-logo.svg"
-          src="/pr-preview/pr-3492/assets/images/logos/nighthawk-logo.svg"
           alt="Meshery Adapter for Nighthawk"
           loading="lazy"/>
         </div>
@@ -4794,10 +4843,10 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
           type="button"
           class="extension-card-trigger"
           aria-haspopup="dialog"
-          aria-controls="open-modal-meshery-adapter-nighthawk"
+          aria-controls="open-modal-meshery-adapter-nighthawk-6-1"
           aria-expanded="false"
           aria-label="Open details for Meshery Adapter for Nighthawk"
-          data-modal-id="open-modal-meshery-adapter-nighthawk"
+          data-modal-id="open-modal-meshery-adapter-nighthawk-6-1"
         ></button>
       </div>
       <div class="back">
@@ -4846,11 +4895,11 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
 
 
 <div
-  id="open-modal-meshery-adapter-nighthawk"
+  id="open-modal-meshery-adapter-nighthawk-6-1"
   class="modal-window extension-modal"
   role="dialog"
   aria-modal="true"
-  aria-labelledby="modal-title-meshery-adapter-nighthawk"
+  aria-labelledby="modal-title-meshery-adapter-nighthawk-6-1"
   aria-hidden="true"
   inert
 >
@@ -4862,13 +4911,14 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
         data-logo-for-light="/pr-preview/pr-3492/assets/images/logos/nighthawk-logo.svg"
         data-logo-for-dark="/pr-preview/pr-3492/assets/images/logos/nighthawk-logo.svg"
         src="/pr-preview/pr-3492/assets/images/logos/nighthawk-logo.svg"
+        alt="Meshery Adapter for Nighthawk logo, select to enlarge"
         onerror="this.src='/pr-preview/pr-3492/assets/images/meshery-color.svg'" loading="lazy" onclick="toggleFullScreenImage(this.src, 'extension')" />
       </div>
       <div class="vertical-line"></div>
       <div class="modal-info">
-        <h2 class="modal-h2" id="modal-title-meshery-adapter-nighthawk">
+        <h2 class="modal-h2" id="modal-title-meshery-adapter-nighthawk-6-1">
           <a href="/pr-preview/pr-3492/extensions/meshery-adapter-nighthawk" target="_blank" rel="noopener noreferrer">MESHERY ADAPTER FOR NIGHTHAWK
-             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg"/>
+             <img class="internal-link" src="/pr-preview/pr-3492/assets/images/buttons/external-link_black.svg" alt=""/>
           </a>
         </h2>
         <h3 class="modal-h3">Description</h3>
@@ -4888,9 +4938,9 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
     <span class="redirect">Read more</span>
 </a>
   </span> -->
-        <div id="copy-url-meshery-adapter-nighthawk" class="copy-url">
+        <div id="copy-url-meshery-adapter-nighthawk-6-1" class="copy-url">
           <div class="btn-class">
-            <div class="vertical-center" id="extension-actions-meshery-adapter-nighthawk">
+            <div class="vertical-center" id="extension-actions-meshery-adapter-nighthawk-6-1">
               <div class="btn-grp">
                 
                 
@@ -4924,6 +4974,14 @@ Run it with npx -y mesheryctl-axi. It spawns your existing mesheryctl binary, so
 </div>
 
 <script>
+  (function syncInitialExtensionLogos() {
+    var isDark = document.body && document.body.classList.contains("dark-mode");
+    document.querySelectorAll(".extensionCard .logo-dark-light").forEach(function (logo) {
+      var nextSrc = isDark ? logo.dataset.logoForDark : logo.dataset.logoForLight;
+      if (nextSrc) logo.src = nextSrc;
+    });
+  })();
+
   const categorySections = document.querySelectorAll(".extension-category");
   const categoryCheckboxes = document.querySelectorAll(
     "#extensions-category-div input[type='checkbox']"
