@@ -102,13 +102,15 @@
 
     function resolveModalForTrigger(trigger) {
       if (!trigger || typeof trigger.getAttribute !== 'function') return null;
+      const card = trigger.closest ? trigger.closest('.extensionCard') : null;
+      const localModal = card && card.querySelector ? card.querySelector('.modal-window') : null;
+      if (localModal) return localModal;
       const modalId = trigger.getAttribute('data-modal-id');
       if (modalId && typeof document.getElementById === 'function') {
         const byId = document.getElementById(modalId);
         if (byId) return byId;
       }
-      const card = trigger.closest ? trigger.closest('.extensionCard') : null;
-      return card && card.querySelector ? card.querySelector('.modal-window') : null;
+      return null;
     }
 
     function hasOpenImagePreview() {
@@ -152,9 +154,9 @@
       document.addEventListener('keydown', (event) => {
         const open = getOpenModal();
         if (!open || !event) return;
+        if (event.defaultPrevented || hasOpenImagePreview()) return;
 
         if (event.key === 'Escape' || event.key === 'Esc') {
-          if (event.defaultPrevented || hasOpenImagePreview()) return;
           event.preventDefault();
           closeModal(open);
           return;

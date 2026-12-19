@@ -370,6 +370,9 @@ test('extensions modal and card escape XSS payloads, preserve line breaks, and b
   assert.doesNotMatch(modalHtml, /javascript:alert/);
   assert.doesNotMatch(modalHtml, /\/\\evil\.example/);
   assert.doesNotMatch(modalHtml, /Learn More|Visit/);
+  assert.match(modalHtml, /alt="Sample &lt;img src=x onerror=alert\(1\)&gt; logo, select to enlarge"/);
+  assert.match(modalHtml, /external-link_black\.svg" alt=""/);
+  assert.doesNotMatch(modalHtml, /<<<<<<<|=======|>>>>>>>/);
   assert.match(modalHtml, /rel="noopener noreferrer"/);
 
   const safeExtension = {
@@ -728,14 +731,27 @@ test('image preview closes on first Escape, keeps extension modal open, and pres
   // Open image preview inside extension modal
   toggleFullScreenImage('/assets/images/color.svg', 'extension');
   assert.equal(dom.document.body.style.overflow, 'hidden');
-  assert.ok(dom.document.querySelector('[data-fullscreen-image="true"]'));
+  const preview = dom.document.querySelector('[data-fullscreen-image="true"]');
+  assert.ok(preview);
+  assert.equal(preview.getAttribute('role'), 'dialog');
+  assert.equal(preview.getAttribute('aria-modal'), 'true');
+  assert.equal(dom.document.activeElement, preview);
+  assert.equal(dom.alpha.modal.hasAttribute('inert'), true);
+  assert.equal(dom.alpha.modal.getAttribute('aria-hidden'), 'true');
 
-  // First Escape closes only the image preview; extension modal stays open with modal-open lock intact
+  // Tab while preview is open stays on the preview overlay and does not cycle covered modal controls
+  const tabWhilePreview = dom.dispatch('document', 'keydown', { key: 'Tab', shiftKey: false });
+  assert.equal(tabWhilePreview.preventDefaultCalled, true);
+  assert.equal(dom.document.activeElement, preview);
+
+  // First Escape closes only the image preview; extension modal stays open, unsuspended, and keeps modal-open lock
   dom.dispatch('document', 'keydown', { key: 'Escape' });
   assert.equal(dom.document.querySelector('[data-fullscreen-image="true"]'), null);
+  assert.equal(dom.alpha.modal.hasAttribute('inert'), false);
   assert.equal(dom.alpha.modal.getAttribute('aria-hidden'), 'false');
   assert.equal(dom.document.body.classList.contains('modal-open'), true);
   assert.equal(dom.document.body.style.overflow, '');
+  assert.equal(dom.document.activeElement, dom.alpha.closeBtn);
 
   // Second Escape closes the extension modal and restores trigger focus
   dom.dispatch('document', 'keydown', { key: 'Escape' });
@@ -743,14 +759,39 @@ test('image preview closes on first Escape, keeps extension modal open, and pres
   assert.equal(dom.document.body.classList.contains('modal-open'), false);
   assert.equal(dom.document.activeElement, dom.alpha.trigger);
 
-  // Clicking preview overlay while extension modal is open also preserves modal-open lock
+  // Clicking preview overlay while extension modal is open also restores modal and preserves modal-open lock
   dom.beta.trigger.click();
   toggleFullScreenImage('/assets/images/color.svg', 'extension');
   const overlay = dom.document.querySelector('[data-fullscreen-image="true"]');
   assert.ok(overlay);
+  assert.equal(dom.beta.modal.hasAttribute('inert'), true);
   overlay.click();
   assert.equal(dom.document.querySelector('[data-fullscreen-image="true"]'), null);
+  assert.equal(dom.beta.modal.hasAttribute('inert'), false);
   assert.equal(dom.beta.modal.getAttribute('aria-hidden'), 'false');
   assert.equal(dom.document.body.classList.contains('modal-open'), true);
   assert.equal(dom.document.body.style.overflow, '');
+  assert.equal(dom.document.activeElement, dom.beta.closeBtn);
+
+  // Enter dismisses the preview overlay without closing the extension modal behind it
+  toggleFullScreenImage('/assets/images/color.svg', 'extension');
+  const enterPreview = dom.document.querySelector('[data-fullscreen-image="true"]');
+  assert.ok(enterPreview);
+  const enterEvt = dom.dispatch('document', 'keydown', { key: 'Enter' });
+  assert.equal(enterEvt.preventDefaultCalled, true);
+  assert.equal(dom.document.querySelector('[data-fullscreen-image="true"]'), null);
+  assert.equal(dom.beta.modal.hasAttribute('inert'), false);
+  assert.equal(dom.beta.modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(dom.document.activeElement, dom.beta.closeBtn);
+
+  // Space dismisses the preview overlay without closing the extension modal behind it
+  toggleFullScreenImage('/assets/images/color.svg', 'extension');
+  const spacePreview = dom.document.querySelector('[data-fullscreen-image="true"]');
+  assert.ok(spacePreview);
+  const spaceEvt = dom.dispatch('document', 'keydown', { key: ' ' });
+  assert.equal(spaceEvt.preventDefaultCalled, true);
+  assert.equal(dom.document.querySelector('[data-fullscreen-image="true"]'), null);
+  assert.equal(dom.beta.modal.hasAttribute('inert'), false);
+  assert.equal(dom.beta.modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(dom.document.activeElement, dom.beta.closeBtn);
 });

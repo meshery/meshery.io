@@ -78,12 +78,41 @@ function toggleFullScreenImage(patternId, patternType) {
 }
 
 function createFullScreenContainer(patternId, patternType, idKey, previousOverflow){
+  var previousActiveElement =
+    document.activeElement && typeof document.activeElement.focus === "function"
+      ? document.activeElement
+      : null;
+  var suspendedModals = [];
+  if (typeof document.querySelectorAll === "function") {
+    var dialogs = document.querySelectorAll(".modal-window");
+    for (var i = 0; i < dialogs.length; i += 1) {
+      var dialog = dialogs[i];
+      var isOpen =
+        (dialog.classList && dialog.classList.contains("is-open")) ||
+        (dialog.style && dialog.style.visibility === "visible");
+      if (!isOpen) continue;
+      suspendedModals.push({
+        el: dialog,
+        hadInert: typeof dialog.hasAttribute === "function" ? dialog.hasAttribute("inert") : false,
+        prevAriaHidden: typeof dialog.getAttribute === "function" ? dialog.getAttribute("aria-hidden") : null,
+      });
+      if (typeof dialog.setAttribute === "function") {
+        dialog.setAttribute("inert", "");
+        dialog.setAttribute("aria-hidden", "true");
+      }
+    }
+  }
+
   var safeKey = idKey || encodeURIComponent(String(patternId || ""));
   var fullScreenContainer = document.createElement("div");
   fullScreenContainer.id = `fullScreenImageContainer${safeKey}`;
   fullScreenContainer.className = "fullscreen-image-overlay";
   if (typeof fullScreenContainer.setAttribute === "function") {
     fullScreenContainer.setAttribute("data-fullscreen-image", "true");
+    fullScreenContainer.setAttribute("role", "dialog");
+    fullScreenContainer.setAttribute("aria-modal", "true");
+    fullScreenContainer.setAttribute("aria-label", "Full screen image preview");
+    fullScreenContainer.setAttribute("tabindex", "-1");
   }
   fullScreenContainer.style.position = "fixed";
   fullScreenContainer.style.top = "0";
@@ -126,19 +155,38 @@ function createFullScreenContainer(patternId, patternType, idKey, previousOverfl
   fullScreenContainer.appendChild(fullScreenImage);
 
   document.body.appendChild(fullScreenContainer);
+  if (typeof fullScreenContainer.focus === "function") {
+    fullScreenContainer.focus();
+  }
 
 function closeFullScreen() {
   if (document.body.contains(fullScreenContainer)) {
     document.body.removeChild(fullScreenContainer);
+    for (var j = 0; j < suspendedModals.length; j += 1) {
+      var entry = suspendedModals[j];
+      if (!entry.hadInert && typeof entry.el.removeAttribute === "function") {
+        entry.el.removeAttribute("inert");
+      }
+      if (entry.prevAriaHidden === null) {
+        if (typeof entry.el.removeAttribute === "function") {
+          entry.el.removeAttribute("aria-hidden");
+        }
+      } else if (typeof entry.el.setAttribute === "function") {
+        entry.el.setAttribute("aria-hidden", entry.prevAriaHidden);
+      }
+    }
+    suspendedModals = [];
     if (document.body.style) {
       document.body.style.overflow = previousOverflow || "";
     }
-    document.removeEventListener("keydown", handleEscape, true);
+    document.removeEventListener("keydown", handlePreviewKeydown, true);
+    if (previousActiveElement && typeof previousActiveElement.focus === "function") {
+      previousActiveElement.focus();
+    }
   }
 }
 
-function handleEscape(event) {
-  if (!event || (event.key !== "Escape" && event.key !== "Esc")) return;
+function stopEvent(event) {
   if (typeof event.preventDefault === "function") {
     event.preventDefault();
   }
@@ -147,10 +195,25 @@ function handleEscape(event) {
   } else if (typeof event.stopPropagation === "function") {
     event.stopPropagation();
   }
-  closeFullScreen();
 }
 
-document.addEventListener("keydown", handleEscape, true);
+function handlePreviewKeydown(event) {
+  if (!event) return;
+  if (event.key === "Escape" || event.key === "Esc") {
+    stopEvent(event);
+    closeFullScreen();
+  } else if (event.key === "Tab") {
+    stopEvent(event);
+    if (typeof fullScreenContainer.focus === "function") {
+      fullScreenContainer.focus();
+    }
+  } else if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+    stopEvent(event);
+    closeFullScreen();
+  }
+}
+
+document.addEventListener("keydown", handlePreviewKeydown, true);
 fullScreenContainer.onclick = closeFullScreen;
 }
 
