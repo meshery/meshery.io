@@ -275,3 +275,26 @@ test('falls back cleanly when localStorage throws', () => {
   env.toggleBtn.onclick();
   assert.equal(env.body.classList.contains('dark-mode'), true);
 });
+
+test('header and homepage use logo-dark-light class instead of duplicate ids', () => {
+  const homePageHtml = fs.readFileSync(
+    path.join(__dirname, '..', '_includes', 'home-page.html'),
+    'utf8'
+  );
+
+  for (const [name, html] of [
+    ['_includes/header.html', headerHtml],
+    ['_includes/home-page.html', homePageHtml],
+  ]) {
+    assert.doesNotMatch(
+      html,
+      /\bid\s*=\s*["']logo-dark-light["']/i,
+      `${name} should not use id="logo-dark-light"`
+    );
+    assert.match(
+      html,
+      /\bclass\s*=\s*["'][^"']*\blogo-dark-light\b[^"']*["']/i,
+      `${name} should apply the logo-dark-light class`
+    );
+  }
+});
