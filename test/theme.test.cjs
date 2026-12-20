@@ -315,7 +315,7 @@ test('header and homepage use logo-dark-light class instead of duplicate ids', (
     for (const [marker, requiredClasses] of checks) {
       const matchingTags = imgTags.filter((tag) => tag.includes(marker));
       assert.equal(matchingTags.length, 1, `${name} should contain one <img> matching ${marker}`);
-      const classMatch = matchingTags[0].match(/\bclass\s*=\s*["']([^"']*)["']/i);
+      const classMatch = matchingTags[0].match(/(?<![\w-])class\s*=\s*["']([^"']*)["']/i);
       assert.ok(classMatch, `${name} <img> (${marker}) should have a class attribute`);
       const classes = classMatch[1].trim().split(/\s+/);
       for (const cls of requiredClasses) {
