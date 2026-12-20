@@ -282,19 +282,45 @@ test('header and homepage use logo-dark-light class instead of duplicate ids', (
     'utf8'
   );
 
-  for (const [name, html] of [
-    ['_includes/header.html', headerHtml],
-    ['_includes/home-page.html', homePageHtml],
-  ]) {
+  const expectedImages = [
+    [
+      '_includes/header.html',
+      headerHtml,
+      [
+        ['meshery-logo-text', ['logo-dark-light']],
+        ['mode-toggle-icon-', ['nav-text', 'logo-dark-light']],
+      ],
+    ],
+    [
+      '_includes/home-page.html',
+      homePageHtml,
+      [
+        ['Hewlett Packard logo', ['logo-dark-light']],
+        ['SolarWinds logo', ['logo-dark-light']],
+        ['Bootlabs logo', ['logo-dark-light']],
+        ['RedHat logo', ['logo-dark-light']],
+        ['Cloud Native Computing Foundation Logo', ['cncf-img', 'logo-dark-light']],
+      ],
+    ],
+  ];
+
+  for (const [name, html, checks] of expectedImages) {
     assert.doesNotMatch(
       html,
-      /\bid\s*=\s*["']logo-dark-light["']/i,
+      /\bid\s*=\s*(?:["']logo-dark-light["']|logo-dark-light(?=[\s/>]))/i,
       `${name} should not use id="logo-dark-light"`
     );
-    assert.match(
-      html,
-      /\bclass\s*=\s*["'][^"']*\blogo-dark-light\b[^"']*["']/i,
-      `${name} should apply the logo-dark-light class`
-    );
+
+    const imgTags = html.match(/<img\b[^>]*>/gi) || [];
+    for (const [marker, requiredClasses] of checks) {
+      const matchingTags = imgTags.filter((tag) => tag.includes(marker));
+      assert.equal(matchingTags.length, 1, `${name} should contain one <img> matching ${marker}`);
+      const classMatch = matchingTags[0].match(/\bclass\s*=\s*["']([^"']*)["']/i);
+      assert.ok(classMatch, `${name} <img> (${marker}) should have a class attribute`);
+      const classes = classMatch[1].trim().split(/\s+/);
+      for (const cls of requiredClasses) {
+        assert.ok(classes.includes(cls), `${name} <img> (${marker}) should include class ${cls}`);
+      }
+    }
   }
 });
