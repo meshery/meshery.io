@@ -4,7 +4,7 @@ item-type: model
 name: Vald
 subtitle: Collaborative and visual infrastructure as design for Vald
 colorIcon: /assets/images/integration/vald/icons/color/vald-color.svg
-whiteIcon: /assets/images/integration/vald/icons/color/vald-color.svg
+whiteIcon: /assets/images/integration/vald/icons/white/vald-white.svg
 docURL: https://docs.meshery.io/extensibility/integrations/vald
 description: 
 category: App Definition and Development

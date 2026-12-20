@@ -4,7 +4,7 @@ item-type: model
 name: Solr Operator
 subtitle: Collaborative and visual infrastructure as design for Solr Operator
 colorIcon: /assets/images/integration/solr-operator/icons/color/solr-operator-color.svg
-whiteIcon: /assets/images/integration/solr-operator/icons/color/solr-operator-color.svg
+whiteIcon: /assets/images/integration/solr-operator/icons/white/solr-operator-white.svg
 docURL: https://docs.meshery.io/extensibility/integrations/solr-operator
 description: 
 category: Analytics
