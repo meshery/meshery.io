@@ -56,6 +56,9 @@ jobs:
   deploy:
     needs: read-metadata
     runs-on: ubuntu-24.04
+    concurrency:
+      group: gh-pages-write
+      cancel-in-progress: false
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
@@ -98,9 +101,12 @@ jobs:
                 || format('📖 Pull request preview: {0}', steps.preview.outputs.preview-url) }}
 
   prune:
-    needs: read-metadata
+    needs: [read-metadata, deploy]
     runs-on: ubuntu-24.04
-    if: needs.read-metadata.outputs.action != 'closed'
+    if: ${{ !cancelled() && needs.read-metadata.result == 'success' && needs.read-metadata.outputs.action != 'closed' }}
+    concurrency:
+      group: gh-pages-write
+      cancel-in-progress: false
     outputs:
       removed_prs: ${{ steps.prune-previews.outputs.removed_prs }}
       removed_prs_json: ${{ steps.prune-previews.outputs.removed_prs_json }}
