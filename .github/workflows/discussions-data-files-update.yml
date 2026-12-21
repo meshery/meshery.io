@@ -32,7 +32,7 @@ jobs:
       - name: Fetch data for meshery tag
         run: |
           mkdir -p _data/discuss
-          curl -fsSL --retry 3 --connect-timeout 10 --max-time 60 https://meshery.io -o "$RUNNER_TEMP/meshery.json"
+          curl -fsSL --retry 3 --connect-timeout 10 --max-time 60 https://discuss.meshery.io/tag/meshery.json -o "$RUNNER_TEMP/meshery.json"
           # Keep the committed file unless the response is one JSON document with
           # a non-empty topic list. Jekyll reads data files as YAML, so an HTML
           # error page here fails the build.
@@ -46,7 +46,7 @@ jobs:
           file_pattern: _data/discuss/*.json
           commit_user_name: Discussions bot
           commit_user_email: discussions@meshery.io
-          commit_author: ${{ github.actor }} <${{ github.actor }}@https://github.com>
+          commit_author: ${{ github.actor }} <${{ github.actor }}@users.noreply.github.com>
           commit_options: "--signoff"
           commit_message: "latest discussion data files added"
           branch: master
@@ -57,10 +57,15 @@ jobs:
         if: steps.auto-commit.outputs.changes_detected == 'true'
         env:
           GH_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          GIT_COMMITTER_NAME: Discussions bot
+          GIT_COMMITTER_EMAIL: discussions@meshery.io
         run: |
           AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           for i in 1 2 3; do
-            git fetch origin master
+            if ! git fetch origin master; then
+              sleep $((i * 2))
+              continue
+            fi
             if ! git rebase -X theirs origin/master; then
               git rebase --abort || true
               exit 1
