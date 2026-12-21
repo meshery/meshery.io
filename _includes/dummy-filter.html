@@ -36,7 +36,8 @@
     var categoryDATA =[];
     var compDATA = [];
     var techDATA = [];
-    var allPatterns = {{ site.data.patterns | jsonify }};
+    {%- capture esc_closing -%}<\/{%- endcapture -%}
+    var allPatterns = {{ site.data.patterns | jsonify | replace: '</', esc_closing }};
     var finalCategories = [];
     var finalCompatibility = [];
     var finalTechnology = [];
