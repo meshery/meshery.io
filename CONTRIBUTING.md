@@ -19,7 +19,7 @@ Before working on an existing Issue please follow these steps:
 1. Comment asking for the Issue to be assigned to you.
 1. To best position yourself for Issue assignment, we recommend that you:
     1. Confirm that you have read the CONTRIBUTING.md.
-    1. Have a functional development environment (have built and are able to run the project).
+    1. Have a functional development environment (have built and are able to run the project; see [README.md](README.md#contributing-to-the-mesheryio-website)).
     1. Convey your intended approach to solving the issue.
     1. Put each of these items in writing in one or more comments.
 1. After the Issue is assigned to you, you can start working on it.
@@ -33,6 +33,15 @@ Before working on an existing Issue please follow these steps:
 > - If an Issue is unclear, ask questions to get more clarity before asking to have the Issue assigned to you; avoid asking "what do I do next? how do I fix this?" (see the preceding assignment guidance)
 > - An Issue can be assigned to multiple people if you all agree to collaborate on the Issue (the Pull Request can contain commits from different collaborators).
 > - Any Issue that has no activity after 2 weeks will be unassigned and reassigned to someone else.
+
+### Submitting a Pull Request
+
+When preparing a Pull Request against `master`, follow the repository's [pull request template](.github/PULL_REQUEST_TEMPLATE.md):
+
+1. Follow the [local setup, serving, and validation steps](README.md#contributing-to-the-mesheryio-website) in `README.md` (`make site` to preview locally; after `npm ci` on Node.js 20 or newer and fetching `upstream/master` or `origin/master`, `make lint` for the ESLint/Prettier checks CI runs on changed JS (`.js`, `.mjs`, `.cjs`) and new CSS/SCSS files; and `npm test` for JavaScript unit tests in `test/`, which are not executed by CI).
+1. Sign off every commit for the [Developer Certificate of Origin (DCO)](https://docs.meshery.io/project/contributing#general-contribution-flow) using `git commit -s -m "your commit message"`.
+1. Prefix your PR title with the component in brackets (for example, `[Website]`, `[Catalog]`, or `[Docs]`).
+1. Reference the related Issue in the PR description (for example, `This PR fixes #123`).
 
 ## Reviewing Pull Requests
 
@@ -50,7 +59,10 @@ We welcome everyone to review Pull Requests. It is a great way to learn, network
 - Do not blindly approve Pull Requests to improve your GitHub contributors graph
 
 ## Style Guide
-The Meshery.io site is built using Jekyll and JavaScript.
+The Meshery.io site is built using Jekyll, Liquid, Sass/SCSS, and JavaScript.
+
+- Follow [DESIGN.md](DESIGN.md) for visual design-system guidance (typography, spacing, contrast, and the UI change checklist).
+- Register any new Sass partials added under `_sass/` in `css/screen.scss` using `@use`.
 
 ## Working with themes
 
@@ -68,10 +80,10 @@ Use these predefined CSS custom properties when styling theme-dependent elements
 To change the text color in CSS, you can use:
 
 ```css
-color: var(--color-primary-light);
+color: var(--color-secondary-dark);
 ```
 
-
+For standard text colors on light/dark page surfaces, use foreground tokens such as `--color-secondary-dark`, `--color-secondary-medium`, or `--color-secondary-light` (see `_sass/elements.scss`). Note that `--color-primary-light` is a surface/inverted color (`#fff` in light mode and `#212529` in dark mode), not a general text color.
 
 To change the background color in CSS, you can use:
 
@@ -88,14 +100,14 @@ The format for SVG or other images is as follows:
 ```html
 <img
   src="path/to/light-theme-image.svg"
-  id="logo-dark-light"
+  class="logo-dark-light"
   data-logo-for-dark="path/to/dark-theme-image.svg"
   data-logo-for-light="path/to/light-theme-image.svg"
   alt="Description of the image"
 />
 ```
-The `logo-dark-light` ID is used as a CSS selector and ensures that the image is affected by the theme changes.
+The `logo-dark-light` class is queried by the theme-switching JavaScript in `_includes/header.html` (`document.querySelectorAll("#logo-dark-light, .logo-dark-light")`) to swap the image `src` between `data-logo-for-dark` and `data-logo-for-light` when the theme changes. Prefer `class="logo-dark-light"` rather than `id="logo-dark-light"` to avoid duplicate `id` attributes when multiple theme-aware images appear on the same page.
 
 The images can be found in the `assets/images/` directory.
 
-See the set of contributing guides at https://docs.meshery.io/project/contributing
+For local setup, serving, and linting commands, see [README.md](README.md#contributing-to-the-mesheryio-website). For broader Meshery ecosystem contribution guides, see https://docs.meshery.io/project/contributing.

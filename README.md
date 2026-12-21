@@ -16,8 +16,8 @@
 
 [![Docker Pulls](https://img.shields.io/docker/pulls/meshery/meshery.svg)](https://hub.docker.com/r/meshery/meshery)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/meshery/meshery.io/jekyll.yml?branch=master)](https://github.com/meshery/meshery.io/actions)
-[![GitHub](https://img.shields.io/github/license/meshery/meshery.svg)](LICENSE)
-[![GitHub issues by-label](https://img.shields.io/github/issues/meshery/meshery/help%20wanted.svg)](https://github.com/issues?q=is%3Aopen%20is%3Aissue%20archived%3Afalse%20(org%3Ameshery%20OR%20org%3Aservice-mesh-performance%20OR%20org%3Aservice-mesh-patterns%20OR%20org%3Ameshery-extensions)%20label%3A%22help%20wanted%22)
+[![GitHub](https://img.shields.io/github/license/meshery/meshery.io.svg)](LICENSE)
+[![GitHub issues by-label](https://img.shields.io/github/issues/meshery/meshery/help%20wanted.svg)](https://github.com/issues?q=is%3Aopen%20is%3Aissue%20archived%3Afalse%20(org%3Ameshery%20OR%20org%3Aservice-mesh-performance%20OR%20org%3Aservice-mesh-patterns%20OR%20org%3Ameshery-extensions%20OR%20org%3Ablowhorn-ai)%20label%3A%22help%20wanted%22)
 [![Website](https://img.shields.io/website?url=https:%2F%2Fmeshery.io)](https://meshery.io/)
 [![Twitter Follow](https://img.shields.io/twitter/follow/mesheryio)](https://twitter.com/intent/follow?screen_name=mesheryio)
 [![Discuss Users](https://img.shields.io/discourse/users?server=https%3A%2F%2Fdiscuss.meshery.io)](https://discuss.meshery.io)
@@ -48,7 +48,7 @@ For further information, refer to the [Meshery Docs](https://docs.meshery.io).
 
 ## Join the Meshery community!
 
-<a name="contributing"></a><a name="community"></a>
+<a name="community"></a>
 Our projects are community-built and welcome collaboration. 👍 Be sure to see the <a href="https://meshery.io/community/newcomers">Newcomers' Guide</a> for a tour of resources available to you and jump into our <a href="https://slack.meshery.io">Slack</a> to engage!
 
 <p style="clear:both;">
@@ -69,7 +69,7 @@ Find out more about the <a href="https://meshery.io/community">Meshery community
 <picture align="right">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/images/logos/slack-dark-128.png"  width="110px" align="right" style="margin-left:10px;margin-top:10px;">
   <source media="(prefers-color-scheme: light)" srcset="./assets/images/logos/slack-128.png" width="110px" align="right" style="margin-left:10px;padding-top:5px;">
-  <img alt="Shows an illustrated light mode meshery logo in light color mode and a dark mode meshery logo dark color mode." src="./assets/images/logos/slack-128.png" width="110px" align="right" style="margin-left:10px;padding-top:13px;">
+  <img alt="Join the Meshery community on Slack" src="./assets/images/logos/slack-128.png" width="110px" align="right" style="margin-left:10px;padding-top:13px;">
 </picture>
 </a>
 
@@ -82,10 +82,9 @@ Find out more about the <a href="https://meshery.io/community">Meshery community
 ✔️ <em><strong>Watch</strong></em> community <a href="https://www.youtube.com/@mesheryio?sub_confirmation=1">meeting recordings</a>.<br />
 ✔️ <em><strong>Access</strong></em> the <b>Community Drive</b>-by completing a community <a href="https://meshery.io/newcomer">Member Form</a>.<br />
 ✔️ <em><strong>Discuss</strong></em> in the <a href="https://discuss.meshery.io">Community Forum</a>.<br />
-✔️ <em><strong>RSVP</strong></em> to the <a href="https://community.cncf.io/meshery-community/">CNCF Meshery Community</a> meetings.<br />
 </p>
 <p align="center">
-<i>Not sure where to start?</i> Grab an open issue with the <a href="https://github.com/issues?q=is%3Aopen%20is%3Aissue%20archived%3Afalse%20(org%3Ameshery%20OR%20org%3Aservice-mesh-performance%20OR%20org%3Aservice-mesh-patterns%20OR%20org%3Ameshery-extensions)%20label%3A%22help%20wanted%22">help-wanted label</a>.
+<i>Not sure where to start?</i> Grab an open issue with the <a href="https://github.com/issues?q=is%3Aopen%20is%3Aissue%20archived%3Afalse%20(org%3Ameshery%20OR%20org%3Aservice-mesh-performance%20OR%20org%3Aservice-mesh-patterns%20OR%20org%3Ameshery-extensions%20OR%20org%3Ablowhorn-ai)%20label%3A%22help%20wanted%22">help-wanted label</a>.
 </p>
 
 <div>&nbsp;</div>
@@ -120,7 +119,19 @@ Before contributing, please review the [Contribution Flow](https://github.com/me
   ```bash
   $ make site
   ```
-  _Note: The Makefile prefers Docker (if available and the daemon is running) and will run Jekyll inside the official jekyll container. If Docker isn't running, the Makefile will only serve locally if required gems are already installed; otherwise it will prompt to start Docker or run `bundle install --path vendor/bundle`._
+  _Note: The Makefile prefers Docker (if available and the daemon is running) and will run Jekyll inside the official jekyll container. If Docker isn't running, the Makefile will only serve locally if required gems are already installed; otherwise it will prompt to start Docker or run `bundle config set --local path vendor/bundle && bundle install`._
+
+#### Windows Notes
+On Windows (such as when using Git Bash), `make` is not included by default and running `make site` may result in `bash: make: command not found`. Windows contributors can use either of these options:
+
+- **Option 1: Run Jekyll directly (no `make` required)**
+  ```bash
+  $ bundle config set --local path vendor/bundle
+  $ bundle install
+  $ bundle exec jekyll serve --drafts --incremental --livereload --config _config_dev.yml
+  ```
+- **Option 2: Install `make` on Windows**
+  Install `make` using a package manager such as [Chocolatey](https://chocolatey.org/) (`choco install make`), [Scoop](https://scoop.sh/) (`scoop install make`), or Winget (`winget install GnuWin32.Make`). Once installed and in your PATH, you can run `make site` normally.
 
 ### 4. Lint your changes
 
@@ -137,19 +148,12 @@ Before contributing, please review the [Contribution Flow](https://github.com/me
 
   _On Windows, run `make lint` and `make lint-fix` from Git Bash or WSL, since the Makefile uses POSIX shell syntax._
 
+- Run the JavaScript unit tests (`test/`) when your change touches JavaScript; they are not executed by CI
+```bash
+  $ npm test
+```
+
 ### 5. Create a Pull Request
-#### Windows Notes
-On Windows (such as when using Git Bash), `make` is not included by default and running `make site` may result in `bash: make: command not found`. Windows contributors can use either of these options:
-
-- **Option 1: Run Jekyll directly (no `make` required)**
-  ```bash
-  $ bundle install --path vendor/bundle
-  $ bundle exec jekyll serve --drafts --incremental --livereload --config _config_dev.yml
-  ```
-- **Option 2: Install `make` on Windows**
-  Install `make` using a package manager such as [Chocolatey](https://chocolatey.org/) (`choco install make`), [Scoop](https://scoop.sh/) (`scoop install make`), or Winget (`winget install GnuWin32.Make`). Once installed and in your PATH, you can run `make site` normally.
-
-### 4. Create a Pull Request
 
 - After making changes, don't forget to commit with the sign-off flag (-s)
   ```bash
@@ -164,9 +168,9 @@ On Windows (such as when using Git Bash), `make` is not included by default and 
 ### Stargazers
 
 <p align="center">
-  <i>If you like Meshery, please <a href="../../stargazers">★</a> star this repository to show your support! 🤩</i>
+  <i>If you like Meshery, please <a href="https://github.com/meshery/meshery.io">★</a> star this repository to show your support! 🤩</i>
  <br />
-<a href="../../stargazers">
+<a href="https://github.com/meshery/meshery.io">
  <img align="center" src="https://star-history.dera.page/svg?repos=meshery/meshery.io&type=Date" />
 </a></p>
 

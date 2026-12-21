@@ -12,7 +12,12 @@ const catalogStore = fs.readFileSync(
   'utf8'
 );
 const catalogScript = catalogStore.match(/<script>\s*([\s\S]*?)\s*<\/script>/)[1];
-const liquid = new Liquid({ strictFilters: true });
+const liquid = new Liquid({
+  root: path.join(__dirname, '..', '_includes'),
+  extname: '.html',
+  strictFilters: true,
+  jekyllInclude: true,
+});
 liquid.registerFilter('relative_url', (url) => url);
 liquid.registerFilter('where_exp', (items, variable, expression) => items.filter((item) => (
   liquid.parseAndRenderSync(`{% if ${expression} %}true{% endif %}`, { [variable]: item }) === 'true'
@@ -22,11 +27,15 @@ function element(properties = {}) {
   const listeners = {};
   return {
     _listeners: listeners,
+    attributes: {},
     children: [],
     dataset: {},
     hidden: false,
     style: {},
     ...properties,
+    setAttribute(name, value) {
+      this.attributes[name] = value;
+    },
     addEventListener(event, listener) {
       listeners[event] = listener;
     },
@@ -46,7 +55,7 @@ function element(properties = {}) {
   };
 }
 
-function runCatalog(cards, sortBy) {
+function runCatalog(cards, sortBy, query = '') {
   const grid = element();
   let gridCards = cards.slice();
   grid.querySelectorAll = (selector) => (selector === '.cstore-card' ? gridCards.slice() : []);
@@ -69,6 +78,7 @@ function runCatalog(cards, sortBy) {
     'cstore-more': more,
     'cstore-empty': element(),
     'cstore-active': element(),
+    'cstore-cats': element(),
     'cstore-techs': element(),
     'cstore-tech-search': element({ value: '' }),
     'cstore-clear': element(),
@@ -87,8 +97,13 @@ function runCatalog(cards, sortBy) {
     createElement() {
       return element();
     },
+    createTextNode(text) {
+      return { nodeType: 3, textContent: text };
+    },
   };
-  const location = { search: `?sort=${sortBy}`, pathname: '/catalog' };
+  const params = new URLSearchParams({ sort: sortBy });
+  if (query) params.set('q', query);
+  const location = { search: `?${params}`, pathname: '/catalog' };
   const context = {
     URLSearchParams,
     clearTimeout,
@@ -99,12 +114,12 @@ function runCatalog(cards, sortBy) {
   };
 
   vm.runInNewContext(catalogScript, context);
-  return { grid, sort };
+  return { categoryBox: elements['cstore-cats'], grid, sort };
 }
 
-function card(name, heading, alt) {
+function card(name, heading, alt, type = '', text = '') {
   return element({
-    dataset: { created: '2026-01-01', name, tech: '', text: '', type: '' },
+    dataset: { created: '2026-01-01', name, tech: '', text, type },
     heading,
     alt,
   });
@@ -113,8 +128,20 @@ function card(name, heading, alt) {
 function renderCatalogCards(designs) {
   const output = liquid.parseAndRenderSync(catalogStore, { site: { catalog: designs } });
   return [...output.matchAll(
-    /<li class="cstore-card" data-name="([^"]*)"[^>]*>[\s\S]*?<img alt="([^"]*)"[\s\S]*?<h3 class="cstore-name">([\s\S]*?)<\/h3>/g
-  )].map(([, name, alt, heading]) => card(name, heading.trim(), alt));
+    /<li class="cstore-card" data-name="([^"]*)" data-type="([^"]*)"[^>]*?data-text="([^"]*)"[^>]*>[\s\S]*?<img alt="([^"]*)"[\s\S]*?<h3 class="cstore-name">([\s\S]*?)<\/h3>/g
+  )].map(([, name, type, text, alt, heading]) => card(name, heading.trim(), alt, type, text));
+}
+
+function shownTitles(grid) {
+  return grid.order().filter((item) => !item.hidden).map((item) => item.heading);
+}
+
+function renderEligibleDesignCount(designs) {
+  const output = liquid.parseAndRenderSync(
+    '{% capture eligible_design_count %}{% include catalog-design-count.html %}{% endcapture %}{% assign total_designs = eligible_design_count | strip | size %}{{ total_designs }}',
+    { site: { catalog: designs } }
+  );
+  return Number(output.trim());
 }
 
 const designs = [
@@ -145,6 +172,75 @@ test('Catalog cards render normalized design titles', () => {
     cards.map((item) => item.alt),
     expectedTitles.map((title) => `Snapshot of the ${title} design`)
   );
+});
+
+test('landing page count matches the storefront eligibility rules', () => {
+  const catalog = [
+    { name: 'A valid design', patternId: 'valid', type: 'example', compatibility: [], url: '/' },
+    { name: 'Another valid design', patternId: 'valid-2', type: 'example', compatibility: [], url: '/' },
+    { name: 'Design without a pattern ID', type: 'example', compatibility: [], url: '/' },
+    { name: 'Coming soon design', patternId: 'coming-soon', Status: 'ComingSoon', type: 'example', compatibility: [], url: '/' },
+    { name: 'Untitled Design fixture', patternId: 'untitled', type: 'example', compatibility: [], url: '/' },
+    { name: 'E2E TEST fixture', patternId: 'e2e', type: 'example', compatibility: [], url: '/' },
+    { name: 'Publishing Test fixture', patternId: 'publishing', type: 'example', compatibility: [], url: '/' },
+  ];
+
+  const renderedCards = renderCatalogCards(catalog);
+  const rawCountOutput = liquid.parseAndRenderSync(
+    '{% include catalog-design-count.html %}',
+    { site: { catalog: catalog } }
+  );
+  const landingPageCount = renderEligibleDesignCount(catalog);
+
+  assert.equal(rawCountOutput, '11');
+  assert.equal(landingPageCount, 2);
+  assert.equal(landingPageCount, renderedCards.length);
+  assert.deepEqual(
+    renderedCards.map((item) => item.heading),
+    ['A valid design', 'Another valid design']
+  );
+});
+
+test('Catalog builds category checkboxes and counts from eligible typed cards', () => {
+  const typedCatalog = [
+    { name: 'Deployment One', patternId: 'dep-1', type: 'deployment', compatibility: [], url: '/' },
+    { name: 'Deployment Two', patternId: 'dep-2', type: 'deployment', compatibility: [], url: '/' },
+    { name: 'Traffic Control', patternId: 'traf-1', type: 'traffic-management', compatibility: [], url: '/' },
+    { name: 'Hidden Deployment', type: 'deployment', compatibility: [], url: '/' },
+  ];
+
+  const cards = renderCatalogCards(typedCatalog);
+  const { categoryBox } = runCatalog(cards, 'newest');
+
+  const categories = categoryBox.children.map((label) => {
+    const checkbox = label.children[0];
+    const titleSpan = label.children[2];
+    const countSpan = label.children[3];
+    return {
+      name: checkbox.name,
+      type: checkbox.type,
+      value: checkbox.value,
+      title: titleSpan.textContent,
+      countAttr: countSpan.attributes['data-count-cat'],
+    };
+  });
+
+  assert.deepEqual(categories, [
+    {
+      name: 'category',
+      type: 'checkbox',
+      value: 'deployment',
+      title: 'Deployment',
+      countAttr: 'deployment',
+    },
+    {
+      name: 'category',
+      type: 'checkbox',
+      value: 'traffic-management',
+      title: 'Traffic management',
+      countAttr: 'traffic-management',
+    },
+  ]);
 });
 
 test('Catalog name sorting uses normalized displayed design titles', () => {
@@ -190,4 +286,43 @@ test('Catalog name sorting uses normalized displayed design titles', () => {
       .map((item) => item.heading),
     ['Alpha', 'alpha']
   );
+});
+
+test('Catalog search matches every query word in any order', () => {
+  const searchCatalog = [
+    { name: 'WordPress on Kubernetes with MySQL', patternId: 'wp-mysql', type: 'deployment', compatibility: ['kubernetes'], url: '/' },
+    { name: 'WordPress Deployment', patternId: 'wp', type: 'deployment', compatibility: ['kubernetes'], url: '/' },
+    { name: 'MySQL Operator', patternId: 'mysql', type: 'workloads', compatibility: ['kubernetes'], url: '/' },
+    { name: 'Prometheus Monitoring', patternId: 'prom', patternInfo: 'Scrapes metrics for Grafana dashboards', type: 'observability', compatibility: ['prometheus'], url: '/' },
+  ];
+  const search = (query) => shownTitles(runCatalog(renderCatalogCards(searchCatalog), 'az', query).grid);
+
+  // Empty and single-word queries behave as before.
+  assert.deepEqual(search(''), [
+    'MySQL Operator',
+    'Prometheus Monitoring',
+    'WordPress Deployment',
+    'WordPress on Kubernetes with MySQL',
+  ]);
+  assert.deepEqual(search('wordpress'), ['WordPress Deployment', 'WordPress on Kubernetes with MySQL']);
+  assert.deepEqual(search('MySQL'), ['MySQL Operator', 'WordPress on Kubernetes with MySQL']);
+
+  // Multi-word queries need every word, in any order, with any spacing.
+  assert.deepEqual(search('wordpress mysql'), ['WordPress on Kubernetes with MySQL']);
+  assert.deepEqual(search('mysql wordpress'), ['WordPress on Kubernetes with MySQL']);
+  assert.deepEqual(search('  wordpress   mysql '), ['WordPress on Kubernetes with MySQL']);
+
+  // A whitespace-only ?q= value (the URL restore does not trim) shows every design.
+  assert.deepEqual(search('   '), [
+    'MySQL Operator',
+    'Prometheus Monitoring',
+    'WordPress Deployment',
+    'WordPress on Kubernetes with MySQL',
+  ]);
+
+  // Words can come from different fields, such as the name and the description.
+  assert.deepEqual(search('grafana prometheus'), ['Prometheus Monitoring']);
+
+  // A design missing any one of the words is not shown.
+  assert.deepEqual(search('wordpress redis'), []);
 });

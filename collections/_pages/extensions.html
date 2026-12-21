@@ -202,6 +202,10 @@ published: true
         <div class="row">
           {% for extension in group.items %}
           {% assign last = extension.compatibility | last %}
+          {% assign ext_file_name = extension.path | default: "" | split: '/' | last | replace: '.md', '' %}
+          {% assign ext_slug = ext_file_name | slugify %}
+          {% if ext_slug == "" %}{% assign ext_slug = extension.name | default: "extension" | slugify %}{% endif %}
+          {% assign ext_key = ext_slug | append: "-" | append: forloop.parentloop.index | append: "-" | append: forloop.index %}
           <div
             class="column column-lg extensionCard"
             filter="{{ extension.name }}"
@@ -210,9 +214,9 @@ published: true
             status="{{ extension.status }}"
             style="display: none"
           >
-            {% include extensions/card.html %}
+            {% include extensions/card.html modal_key=ext_key %}
             <!-- modal included -->
-            {% include extensions/modal.html %}
+            {% include extensions/modal.html modal_key=ext_key %}
           </div>
           {% endfor %}
         </div>
@@ -223,6 +227,14 @@ published: true
 </div>
 
 <script>
+  (function syncInitialExtensionLogos() {
+    var isDark = document.body && document.body.classList.contains("dark-mode");
+    document.querySelectorAll(".extensionCard .logo-dark-light").forEach(function (logo) {
+      var nextSrc = isDark ? logo.dataset.logoForDark : logo.dataset.logoForLight;
+      if (nextSrc) logo.src = nextSrc;
+    });
+  })();
+
   const categorySections = document.querySelectorAll(".extension-category");
   const categoryCheckboxes = document.querySelectorAll(
     "#extensions-category-div input[type='checkbox']"
@@ -419,3 +431,4 @@ published: true
   });
 </script>
 <script src="{{ site.baseurl }}/assets/js/catalog-modal.js"></script>
+<script src="{{ site.baseurl }}/assets/js/thumbnail-clickable.js"></script>

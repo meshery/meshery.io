@@ -23,6 +23,7 @@ const {
   showMoreResults,
   syncQueryToUrl,
   executeSearch,
+  handleSearchInput,
 } = require('../js/blog-search.js');
 
 test('escapeHTML turns HTML special chars into entities', () => {
@@ -350,7 +351,7 @@ test('clearSearch smoothly resets DOM elements without reloading the page', () =
       return null;
     },
     querySelector(sel) {
-      if (sel === '.blog-posts') return blogPostsEl;
+      if (sel === '.blog-posts:not(.search-results-list)') return blogPostsEl;
       if (sel === '.pagination') return paginationEl;
       return null;
     },
@@ -570,7 +571,7 @@ test('renderResults shows first page and functional Show More button for >20 res
       return null;
     },
     querySelector(sel) {
-      if (sel === '.blog-posts') return mockBlogPosts;
+      if (sel === '.blog-posts:not(.search-results-list)') return mockBlogPosts;
       return null;
     },
     createElement(tag) {
@@ -638,3 +639,170 @@ test('syncQueryToUrl sets and clears the URL query parameter ?q=', () => {
 });
 
 
+
+function mockSearchPage(inputValue) {
+  const els = {
+    input: { value: inputValue, focusCalls: 0, focus() { this.focusCalls++; } },
+    clearBtn: { style: { display: 'block' } },
+    results: { innerHTML: '<ul><li>old result</li></ul>', style: { display: 'block' } },
+    summary: { innerHTML: 'Found 2 results for "kubernetes"', style: { display: 'flex' } },
+    posts: { style: { display: 'none' } },
+    pagination: { style: { display: 'none' } },
+  };
+  global.document = {
+    getElementById(id) {
+      return {
+        'blog-search-input': els.input,
+        'clear-search-btn': els.clearBtn,
+        'search-results': els.results,
+        'search-summary': els.summary,
+      }[id] || null;
+    },
+    querySelector(sel) {
+      if (sel === '.blog-posts:not(.search-results-list)') return els.posts;
+      if (sel === '.pagination') return els.pagination;
+      return null;
+    },
+  };
+  const urls = [];
+  global.window = {
+    location: { href: 'https://meshery.io/blog/?q=kubernetes', origin: 'https://meshery.io' },
+    history: { replaceState(state, title, url) { urls.push(url); } },
+  };
+  return { els, urls };
+}
+
+async function waitFor(condition, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error(`condition not met within ${timeoutMs}ms`);
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+}
+
+function restoreGlobals() {
+  delete global.document;
+  delete global.window;
+  delete global.fetch;
+}
+
+test('shortening the query to one character drops stale results but keeps the input', async () => {
+  const { els, urls } = mockSearchPage('k');
+  try {
+    handleSearchInput({ target: els.input });
+    await waitFor(() => els.results.style.display === 'none');
+
+    assert.equal(els.input.value, 'k');
+    assert.equal(els.input.focusCalls, 0);
+    assert.equal(els.clearBtn.style.display, 'block');
+    assert.equal(els.results.style.display, 'none');
+    assert.equal(els.results.innerHTML, '');
+    assert.equal(els.summary.style.display, 'none');
+    assert.equal(els.posts.style.display, '');
+    assert.equal(els.pagination.style.display, '');
+    assert.equal(urls.at(-1), 'https://meshery.io/blog/');
+  } finally {
+    restoreGlobals();
+  }
+});
+
+test('a search that resolves after the query was shortened does not wipe the input', async () => {
+  const { els, urls } = mockSearchPage('k');
+  global.fetch = async () => Response.json([
+    { title: 'Kubernetes tips', url: '/blog/k8s/', date: '2026-01-01', categories: [], excerpt: 'kubernetes' },
+  ]);
+  try {
+    await executeSearch('kubernetes');
+
+    assert.equal(els.input.value, 'k');
+    assert.equal(els.input.focusCalls, 0);
+    assert.equal(els.results.style.display, 'none');
+    assert.equal(els.posts.style.display, '');
+    assert.equal(urls.at(-1), 'https://meshery.io/blog/');
+  } finally {
+    restoreGlobals();
+  }
+});
+
+test('clearing a search shows the original post list again', () => {
+  // Mirrors blog/index.html: the rendered results list (also .blog-posts)
+  // comes before the original post list in document order.
+  const resultsList = { classes: ['blog-posts', 'search-results-list'], style: { display: '' } };
+  const postsList = { classes: ['blog-posts'], style: { display: 'none' } };
+  const ordered = [resultsList, postsList];
+  const els = {
+    'blog-search-input': { value: 'kubernetes', focus() {} },
+    'clear-search-btn': { style: { display: 'block' } },
+    'search-results': { innerHTML: '<ul class="blog-posts search-results-list"></ul>', style: { display: 'block' } },
+    'search-summary': { innerHTML: 'Found 2', style: { display: 'flex' } },
+  };
+  global.document = {
+    getElementById: id => els[id] || null,
+    querySelector(sel) {
+      const m = sel.match(/^\.([\w-]+)(?::not\(\.([\w-]+)\))?$/);
+      if (!m) return null;
+      return ordered.find(el => el.classes.includes(m[1]) && !(m[2] && el.classes.includes(m[2]))) || null;
+    },
+  };
+  try {
+    clearSearch();
+    assert.equal(postsList.style.display, '');
+  } finally {
+    restoreGlobals();
+  }
+});
+
+// Render the real blog/search.json template, the way Jekyll builds the index.
+function renderSearchIndex(posts) {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { Liquid } = require('liquidjs');
+  const template = fs
+    .readFileSync(path.join(__dirname, '..', 'blog', 'search.json'), 'utf8')
+    .replace(/^---[\s\S]*?---\s*/, '');
+  const liquid = new Liquid();
+  liquid.registerFilter('relative_url', (url) => url);
+  return JSON.parse(liquid.parseAndRenderSync(template, { site: { posts } }));
+}
+
+test('search.json indexes full post content so words late in a post are found', () => {
+  const intro = 'Today, at KubeCon + CloudNativeCon Europe 2026, Meshery maintainers announced v1.0. '.repeat(6);
+  const index = renderSearchIndex([
+    {
+      id: '/2026/03/23/meshery-v1.0-general-availability',
+      title: 'Meshery v1.0 is Generally Available',
+      url: '/blog/meshery-v1.0-general-availability/',
+      date: new Date('2026-03-23T00:00:00Z'),
+      author: 'Meshery Maintainers',
+      categories: ['meshery', 'releases'],
+      excerpt: '<p>Today, at KubeCon + CloudNativeCon Europe 2026, Meshery maintainers announced v1.0.</p>',
+      content: `<p>${intro}</p>\n<h2>Infrastructure as Design</h2>\n<p><strong>Kanvas Designer (GA)</strong> is a visual design interface.</p>`,
+    },
+    {
+      id: '/2025/01/01/helm-charts',
+      title: 'Working with Helm Charts',
+      url: '/blog/helm-charts/',
+      date: new Date('2025-01-01T00:00:00Z'),
+      author: 'Meshery Authors',
+      categories: ['helm'],
+      excerpt: '<p>Import Helm charts into Meshery.</p>',
+      content: '<p>Import Helm charts into Meshery.</p>',
+    },
+  ]);
+
+  const gaPost = index.find((post) => post.title === 'Meshery v1.0 is Generally Available');
+
+  // The full text is indexed, not just the first 400 characters.
+  assert.ok(gaPost.content.indexOf('Kanvas') > 400, 'Kanvas appears after the first 400 characters');
+  assert.equal(gaPost.snippet, undefined);
+
+  // Line breaks between HTML blocks become spaces, so words don't run together.
+  assert.ok(gaPost.content.includes('Infrastructure as Design Kanvas Designer (GA)'));
+
+  // A word that appears late in a post is found, as a single word and as a phrase.
+  assert.deepEqual(performClientSearch('Kanvas', index).map((post) => post.title), ['Meshery v1.0 is Generally Available']);
+  assert.deepEqual(performClientSearch('kanvas designer', index).map((post) => post.title), ['Meshery v1.0 is Generally Available']);
+
+  // Words near the start of a post are still found.
+  assert.deepEqual(performClientSearch('helm', index).map((post) => post.title), ['Working with Helm Charts']);
+});

@@ -41,15 +41,24 @@
     width: 100%;
     height: 100%;
     text-align: center;
-    transition: transform 0.6s;
+    transition: transform 0.6s, box-shadow 0.6s;
     transform-style: preserve-3d;
     box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2);
     border-radius: 15px;
   }
 
-  &:hover .card-inner {
-    // transform: rotateY(180deg);
-    transform: translateY(-2%);
+  @media (hover: hover) {
+    &:hover .card-inner {
+      // transform: rotateY(180deg);
+      transform: translateY(-2%);
+    }
+  }
+
+  &:active .card-inner,
+  a:active > & > .card-inner {
+    transform: translateY(1%) scale(0.98);
+    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.15);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
   }
 
   .front,
@@ -80,6 +89,72 @@
   // .chip {
   //   // background: rgba(182, 215, 168, 0.4);
   // }
+}
+
+a:has(> .card) {
+  display: inline-block;
+  border-radius: 15px;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-secondary-dark);
+    outline-offset: 4px;
+
+    .catalog-container & {
+      outline-color: var(--color-white);
+    }
+
+    &:not(:active) .card-inner {
+      transform: translateY(-2%);
+      box-shadow: 0 6px 12px 0 rgba(0, 0, 0, 0.3);
+    }
+  }
+}
+
+.card.link[role="button"] {
+  border-radius: 15px;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-secondary-dark);
+    outline-offset: 4px;
+
+    &:not(:active) .card-inner {
+      transform: translateY(-2%);
+      box-shadow: 0 6px 12px 0 rgba(0, 0, 0, 0.3);
+    }
+  }
+}
+
+.extension-card-trigger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  cursor: pointer;
+  z-index: 3;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-secondary-dark);
+    outline-offset: 4px;
+  }
+}
+
+.card.link:has(.extension-card-trigger:focus-visible):not(:active) .card-inner {
+  transform: translateY(-2%);
+  box-shadow: 0 6px 12px 0 rgba(0, 0, 0, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card .card-inner {
+    transition: none !important;
+    transform: none !important;
+  }
 }
 .pattern-image-overlay {
   opacity: 0.2;
@@ -183,6 +258,11 @@ p {
   // padding: 0 10px;
   display: block;
   // margin: 0 1rem;
+}
+// The homepage catalog preview renders only the cards it shows, so keep them
+// visible without :has(), which older browsers (such as Safari 15.3) lack.
+.catalog-preview-section .catalog-grid .patternCard {
+  display: block;
 }
 .smp-overlay {
   width: 16px;
@@ -945,6 +1025,36 @@ input[type="checkbox"] {
   visibility: hidden;
   transition: opacity 0.3s ease, visibility 0.3s ease;
 }
+.modal-window.is-open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.extension-modal .extension-modal-action {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 7rem;
+  text-align: center;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-secondary-dark);
+    outline-offset: 3px;
+  }
+}
+
+.close:focus-visible,
+.extension-modal a:focus-visible {
+  outline: 3px solid var(--color-secondary-dark);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 .modal-section {
   display: flex;
   flex-direction: column;

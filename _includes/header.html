@@ -5,9 +5,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Google Tag Manager -->
-    {% if page.patternInfo %}
-    <meta name="description" content="{{ page.patternInfo | url_decode }}" />
-    {% endif %}
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
     j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
@@ -15,6 +12,13 @@
     })(window,document,'script','dataLayer','GTM-KL6SSW5');</script>
     <!-- End Google Tag Manager -->
     {% seo %} {% feed_meta %} 
+    <link
+      rel="preload"
+      href="{{ site.baseurl }}/assets/fonts/qanelas-soft/QanelasSoftRegular.otf"
+      as="font"
+      type="font/otf"
+      crossorigin
+    />
     <link rel="stylesheet" href="{{ site.baseurl }}/css/stellarnav.css" />
     <!-- {% if jekyll.environment == 'production' %}
     
@@ -51,13 +55,14 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css?family=Open+Sans"
     />
+    {%- capture esc_closing -%}<\/{%- endcapture -%}
     <script type="application/ld+json">
       {
         "@context": "http://schema.org",
         "@type": "WebSite",
-        "url": "{{ site.url }}",
-        "name": "{{ site.title }}",
-        "description": "{{ site.description }}"
+        "url": {{ site.url | jsonify | replace: '</', esc_closing }},
+        "name": {{ site.title | jsonify | replace: '</', esc_closing }},
+        "description": {{ site.description | jsonify | replace: '</', esc_closing }}
       }
       </script>
     <link
@@ -120,40 +125,74 @@
             document.documentElement.classList.add("banner-dismissed");
           }
     
-        if (localStorage.getItem("mode") === "light-mode") {
-          body.classList.remove("dark-mode");
-    
-          let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-          allLogos.forEach(e => e.src = e.dataset.logoForLight);
+        const THEME_KEY = "mode";
+        const systemThemeQuery = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)");
+
+        function getSavedTheme() {
+          try {
+            const saved = localStorage.getItem(THEME_KEY);
+            return saved === "light-mode" || saved === "dark-mode" ? saved : null;
+          } catch {
+            return null;
+          }
         }
 
-        // Automatically set logos based on initial theme
-        document.addEventListener('DOMContentLoaded', () => {
-          let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-          allLogos.forEach(e => {
-            e.src = body.classList.contains("dark-mode") ? e.dataset.logoForDark : e.dataset.logoForLight;
+        function getResolvedTheme() {
+          return getSavedTheme() || (systemThemeQuery && systemThemeQuery.matches ? "light-mode" : "dark-mode");
+        }
+
+        function applyTheme(mode, { persist = false, emit = true } = {}) {
+          const isDark = mode === "dark-mode";
+          body.classList.toggle("dark-mode", isDark);
+
+          document.querySelectorAll("#logo-dark-light, .logo-dark-light").forEach((logo) => {
+            const src = isDark ? logo.dataset.logoForDark : logo.dataset.logoForLight;
+            if (src) logo.src = src;
           });
 
-          // emit the theme event
-          document.dispatchEvent(new CustomEvent("themeChange",{
-			      detail : {value : localStorage.getItem("mode")},
-			      bubbles: true ,
-		      }))
+          const toggleBtn = document.getElementById("mode-toggle-btn");
+          if (toggleBtn) toggleBtn.setAttribute("aria-pressed", String(isDark));
+
+          if (persist) {
+            try {
+              localStorage.setItem(THEME_KEY, mode);
+            } catch { /* storage unavailable */ }
+          }
+
+          if (emit) {
+            document.dispatchEvent(new CustomEvent("themeChange", {
+              detail: { value: mode },
+              bubbles: true,
+            }));
+          }
+        }
+
+        window.__applyTheme = applyTheme;
+
+        // Apply before paint to avoid flashing the wrong theme; sync full DOM on load.
+        applyTheme(getResolvedTheme(), { emit: false });
+        document.addEventListener("DOMContentLoaded", () => applyTheme(getResolvedTheme()));
+
+        if (systemThemeQuery && systemThemeQuery.addEventListener) {
+          systemThemeQuery.addEventListener("change", () => {
+            if (!getSavedTheme()) applyTheme(getResolvedTheme());
+          });
+        }
+
+        window.addEventListener("storage", (event) => {
+          if (event.key === THEME_KEY || event.key === null) {
+            applyTheme(getResolvedTheme());
+          }
         });
 
 
         document.addEventListener("DOMContentLoaded", function() {
-          // $('.sitewide-banner').animate({top: 0});
           const banner = document.querySelector(".sitewide-banner");
           if (!banner || isBannerDismissed()) {
             return;
           }
-          setTimeout(function() {
-            banner.classList.remove("hidden");
-            
-          }, 0); // Add a delay of 1 second before showing the banner
 
-        const closeBtn = banner.querySelector(".banner-close");
+          const closeBtn = banner.querySelector(".banner-close");
           if (closeBtn) {
             closeBtn.addEventListener("click", function () {
               banner.classList.add("dismissed");
@@ -161,7 +200,7 @@
                 localStorage.setItem(BANNER_KEY, "true");
               } catch { }
             });
-          };
+          }
         });
 
       </script>
@@ -174,7 +213,7 @@
 
 
 <!-- Sitewide Banner -->
-<div class="sitewide-banner hidden">
+<div class="sitewide-banner">
   <p>Meshery is a CNCF Incubating project.</p>
   <p>
     <a href="https://www.cncf.io/blog/2026/10/07/meshery-becomes-a-cncf-incubating-project/">Read the announcement</a>
@@ -200,11 +239,11 @@
         </a>
       </div>
       {% include navigation.html %}
-      <button class="nav-mode-icon" id="mode-toggle-btn" style="text-align: center; background: transparent;">
+      <button class="nav-mode-icon" id="mode-toggle-btn" type="button" aria-label="Dark mode" aria-pressed="true" style="text-align: center; background: transparent;">
         <img class="nav-text" id="logo-dark-light"
           src="{{ site.baseurl }}/assets/images/nav-icons/mode-toggle-icon-moon.png"
           data-logo-for-dark="{{ site.baseurl }}/assets/images/nav-icons/mode-toggle-icon-moon.png"
-          data-logo-for-light="{{ site.baseurl }}/assets/images/nav-icons/mode-toggle-icon-sun.png" alt="theme-logo" />
+          data-logo-for-light="{{ site.baseurl }}/assets/images/nav-icons/mode-toggle-icon-sun.png" alt="" />
       </button>
     </div>
   </header>

@@ -21,57 +21,7 @@ redirect_from:
     level=1
   %}
 </div>
-<table>
-  <thead>
-      <tr class="talks-table-row">
-          <th class="topic">Topic</th>
-          <th>Resources</th>
-          <th >Presenter</th>
-      </tr>
-  </thead>
-  <tbody>
-    {% assign slug = talk.title | slugify %}
-    {% for talk in site.data.talks %}
-      {% if talk.type != 'tutorial' %}
-        <tr class="talks-table-row">
-            <td>{{talk.title}}</td>
-            <td class = "table-cell-style">
-              {% if talk.video %}
-              <img src="{{ site.baseurl }}/assets/images/social/youtube.svg" alt="YouTube Icon" loading="lazy" class="recording-link"
-                data-modal-id="modal-{{ talk.title | slugify }}" />
-                <div id="modal-{{ talk.title | slugify }}" class="modal-window">
-                  <div class ="modal-content">
-                    <button class = "modal-close close">&times;</button>
-                    <h1>{{talk.title}}</h1>
-                    <div>
-                        <iframe width="560" height="315" src={{talk.embeded_video}} title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-                    </div>
-                    {% if talk.presentation %}
-                      <div>
-                        <div><small>Slides</small></div>
-                        <a href={{talk.presentation}} target="_blank">{{talk.title}}</a>
-                      </div>
-                    {% endif %}
-                  </div>
-                </div>
-              {% endif %}
-              {% if talk.presentation %}
-              <span><a href={{talk.presentation}} target="_blank"><img src="{{ site.baseurl }}/assets/images/social/youtube.svg" alt="YouTube Icon" loading="lazy" class="recording-link" data-modal-id="modal-{{ talk.title | slugify }}" />
-                </a></span>
-              {% endif %}
-            </td>
-            <td class="presenter">
-              <span>{{talk.presenter1}}</span>
-              {% if talk.presenter2 %}
-                <span>{{talk.presenter2}}</span>
-              {% endif %}
-            </td>
-        </tr>
-      {% endif %}
-    {% endfor %}
-
-  </tbody>
-</table>
+{% include partials/talks-table.html talks=site.data.talks section="presentations" %}
 <div class = "tutorials-heading" id="trainings"><a id="training"></a>
   {% include partials/extension-header.html
     title="Contributor Trainings"
@@ -79,58 +29,7 @@ redirect_from:
   %}
 </div>
 
-<table>
-  <thead>
-      <tr class="talks-table-row">
-          <th class="topic">Topic</th>
-          <th>Resources</th>
-          <th>Presenter</th>
-      </tr>
-  </thead>
-  <tbody>
-    {% for talk in site.data.talks %}
-      {% if talk.type == 'tutorial' %}
-        <tr class="talks-table-row">
-            <td>{{talk.title}}</td>
-            <td class = "table-cell-style">
-              {% if talk.video %}
-              <img src="{{ site.baseurl }}/assets/images/social/youtube.svg"
-            alt="Youtube Icon" loading="lazy"
-            class="recording-link" data-modal-id="modal-{{ talk.title | slugify }}"/>
-              <div id="modal-{{ talk.title | slugify }}" class="modal-window">
-                <div class ="modal-content">
-                  <button class = "modal-close close">&times;</button>
-                  <h1>{{talk.title}}</h1>
-                  <div>
-                      <iframe width="560" height="315" src={{talk.embeded_video}} title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-                  </div>
-                  {% if talk.presentation %}
-                    <div>
-                      <div><small>Slides</small></div>
-                      <a href={{talk.presentation}} target="_blank">{{talk.title}}</a>
-                    </div>
-                  {% endif %}
-                </div>
-              </div>
-            {% endif %}
-            {% if talk.presentation %}
-            <span><a href={{talk.presentation}} target="_blank"><img src="{{ site.baseurl }}/assets/images/social/presentation.svg"
-              alt="Service Mesh configuration Comparison" loading="lazy"
-              class="presentation-link"/></a></span>
-            {% endif %}
-            </td>
-            <td class="presenter">
-              <span>{{talk.presenter1}}</span>
-              {% if talk.presenter2 %}
-                <span>{{talk.presenter2}}</span>
-              {% endif %}
-            </td>
-        </tr>
-      {% endif %}
-    {% endfor %}
-
-  </tbody>
-</table>
+{% include partials/talks-table.html talks=site.data.talks section="trainings" %}
 </div>
 <script src="{{  site.baseurl }}/assets/js/talks-presentations.js"></script>
 <div class="image">

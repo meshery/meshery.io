@@ -10,20 +10,20 @@
     {% if info_clean == '' or info_clean == '""' %}
       <p class="pre-white-space"><em>No description available.</em></p>
     {% else %}
-      <p class="pre-white-space">{{ info | url_decode }}</p>
+      <p class="pre-white-space">{{ info | url_decode | escape }}</p>
     {% endif %}
 
     <h4 class="design-snapshot">Design Snapshot</h4>
     <img class="pattern-snapshot"
-      src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId}}-light.png"
-      onerror="this.src='{{ '/assets/images/logos/service-mesh-pattern.svg' | relative_url }}'" loading="lazy" decoding="async" onclick="toggleFullScreenImage('{{ pattern.patternId }}-light')"
+      src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId | append: '' | uri_escape | escape}}-light.png"
+      onerror="this.src='{{ '/assets/images/logos/service-mesh-pattern.svg' | relative_url }}'" loading="lazy" decoding="async" data-pattern-id="{{ pattern.patternId | escape }}-light" onclick="toggleFullScreenImage(this.dataset.patternId)"
       alt="{{ pattern.name | default: '' | escape }} design snapshot"/>
 
     <h3>Caveats and Consideration:</h3>
     {% if caveats_clean == '' or caveats_clean == '""' %}
       <p class="pre-white-space"><em>No description available.</em></p>
     {% else %}
-      <p class="pre-white-space">{{ caveats | url_decode }}</p>
+      <p class="pre-white-space">{{ caveats | url_decode | escape }}</p>
     {% endif %}
 
     <h3>Compatibility:</h3>
@@ -51,7 +51,7 @@
 
           <li><p>CATEGORY</p>
             {% if pattern.type %}
-            <div class="category-tag">{{pattern.type}}</div>
+            <div class="category-tag">{{ pattern.type | escape }}</div>
             {% endif %}
           </li>
 
@@ -73,7 +73,7 @@
           </li> -->
 
           <li><p>CREATED BY</p>
-            <div><a href="https://cloud.meshery.io/user/{{pattern.userId}}">{{pattern.userName}}</a></div>
+            <div><a href="https://cloud.meshery.io/user/{{ pattern.userId | append: '' | uri_escape }}">{{ pattern.userName | escape }}</a></div>
           </li>
 
           <li><p>CREATED AT</p>
@@ -82,7 +82,7 @@
 
           <li><p>VERSION</p>
             {% if pattern.publishedVersion %}
-            <div class="category-tag">{{ pattern.publishedVersion }}</div>
+            <div class="category-tag">{{ pattern.publishedVersion | escape }}</div>
             {% endif %}
           </li>
           <li>

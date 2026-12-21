@@ -5,7 +5,7 @@ This PR fixes #
 **Notes for Reviewers**
 
 
-**[Signed commits](https://docs.meshery.io/project/contributing#signing-off-on-commits-developer-certificate-of-origin)**
+**[Signed commits](https://docs.meshery.io/project/contributing#general-contribution-flow)**
 - [ ] Yes, I signed my commits.
  
 

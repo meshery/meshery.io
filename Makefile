@@ -7,16 +7,16 @@ STYLE_GLOBS := '_sass/*.css' '_sass/*.scss' 'css/*.css' 'css/*.scss'
 NEW_STYLE_FILES = $(shell { git diff --name-only --diff-filter=A $(LINT_MERGE_BASE) -- $(STYLE_GLOBS); git ls-files --others --exclude-standard -- $(STYLE_GLOBS); } | sort -u)
 LINT_MERGE_BASE = $(shell git merge-base HEAD $(LINT_BASE_REF))
 EXISTING_STYLE_FILES = $(shell git diff --name-only --diff-filter=MR $(LINT_MERGE_BASE) -- $(STYLE_GLOBS))
-JS_GLOBS := '*.js'
+JS_GLOBS := '*.js' '*.mjs' '*.cjs'
 CHANGED_JS_FILES = $(shell { git diff --name-only --diff-filter=ACMR $(LINT_MERGE_BASE) -- $(JS_GLOBS); git ls-files --others --exclude-standard -- $(JS_GLOBS); } | sort -u)
 
 site:
 	@# Prefer Docker when available and running; otherwise use local gems only if already installed
-	@if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then $(MAKE) docker; elif bundle check >/dev/null 2>&1; then $(jekyll) serve --drafts --incremental --livereload --config _config_dev.yml; else echo "Docker is not running and required gems are not installed."; echo "Start Docker (so 'make site' can run in container) or run: bundle install --path vendor/bundle"; exit 1; fi
+	@if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then $(MAKE) docker; elif bundle check >/dev/null 2>&1; then $(jekyll) serve --drafts --incremental --livereload --config _config_dev.yml; else echo "Docker is not running and required gems are not installed."; echo "Start Docker (so 'make site' can run in container) or run: bundle config set --local path vendor/bundle && bundle install"; exit 1; fi
 
 site-no-incremental:
 	@# Prefer Docker when available and running; otherwise use local gems only if already installed
-	@if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then $(MAKE) docker; elif bundle check >/dev/null 2>&1; then $(jekyll) serve --drafts --livereload --config _config_dev.yml; else echo "Docker is not running and required gems are not installed."; echo "Start Docker (so 'make site' can run in container) or run: bundle install --path vendor/bundle"; exit 1; fi
+	@if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then $(MAKE) docker; elif bundle check >/dev/null 2>&1; then $(jekyll) serve --drafts --livereload --config _config_dev.yml; else echo "Docker is not running and required gems are not installed."; echo "Start Docker (so 'make site' can run in container) or run: bundle config set --local path vendor/bundle && bundle install"; exit 1; fi
 
 build:
 	$(jekyll) build --drafts
