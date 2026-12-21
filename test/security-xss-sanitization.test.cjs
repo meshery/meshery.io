@@ -218,6 +218,64 @@ test('catalog modal escapes HTML payloads in descriptions, metadata, and onclick
   assert.doesNotMatch(html, /toggleFullScreenImage\('id'\);alert\(1\)/);
   assert.match(html, /data-pattern-id="id&#39;\);alert\(1\);\/\/"/);
   assert.match(html, /onclick="toggleFullScreenImage\(this\.dataset\.patternId\)"/);
+  assert.match(html, /class="internal-link"[^>]*alt=""/);
+});
+
+test('wasm catalog modal does not render orphan chip closing tag and card partials include alt and escaping', () => {
+  const modalTpl = readRepoFile('_includes', 'modal.html');
+  const modalHtml = liquid.parseAndRenderSync(modalTpl, {
+    pattern: {
+      patternId: 'wasm-1',
+      name: 'Rate Limit Filter',
+      type: 'deployment',
+      filters: { type: 'wasm filter' },
+      filterInfo: 'Limits%20requests',
+      filterCaveats: 'None',
+      compatibility: [],
+      URL: 'https://meshery.io/filter.wasm',
+      downloadLink: 'wasm-1/filter.wasm',
+    },
+    site: { baseurl: '', models: [], 'custom-models': [], catalog: [] },
+  });
+
+  const chipSection = modalHtml.slice(
+    modalHtml.indexOf('<div class="chip chip-modal">'),
+    modalHtml.indexOf('<button class="modal-close')
+  );
+  assert.equal((chipSection.match(/<a\b/g) || []).length, 1);
+  assert.equal((chipSection.match(/<\/a>/g) || []).length, 1);
+  assert.doesNotMatch(chipSection, /DEPLOYMENT/);
+
+  const wasmCardTpl = readRepoFile('_includes', 'wasm-card.html');
+  const wasmCardHtml = liquid.parseAndRenderSync(wasmCardTpl, {
+    pattern: {
+      patternId: 'id"><script>',
+      filterId: 'MESHERY01<b>',
+      name: 'WASM <img src=x>',
+      url: '/catalog/wasm-1',
+      filters: { type: 'wasm filter' },
+    },
+    site: { baseurl: '' },
+  });
+  assert.doesNotMatch(wasmCardHtml, /<img src=x>/);
+  assert.match(wasmCardHtml, /alt="WASM &lt;img src=x&gt;"/);
+  assert.match(wasmCardHtml, /class="wasm"[^>]*alt=""/);
+  assert.match(wasmCardHtml, /this\.onerror=null;/);
+
+  const modelCardTpl = readRepoFile('_includes', 'models', 'card.html');
+  const modelCardHtml = liquid.parseAndRenderSync(modelCardTpl, {
+    model: {
+      name: 'Istio <svg>',
+      category: 'Cloud Native <x>',
+      url: '/catalog/models/istio',
+      colorIcon: '/assets/images/meshery-color.svg',
+      whiteIcon: '/assets/images/meshery-color.svg',
+    },
+    site: { baseurl: '' },
+  });
+  assert.doesNotMatch(modelCardHtml, /<svg>/);
+  assert.match(modelCardHtml, /alt="Istio &lt;svg&gt;"/);
+  assert.match(modelCardHtml, /this\.onerror=null;/);
 });
 
 test('catalog modal preserves Markdown while escaping raw HTML under Jekyll Liquid and Kramdown', { skip: !hasJekyllGems }, () => {
