@@ -276,6 +276,21 @@ test('falls back cleanly when localStorage throws', () => {
   assert.equal(env.body.classList.contains('dark-mode'), true);
 });
 
+function parseTagAttributes(tag) {
+  const attrs = new Map();
+  const body = tag.replace(/^<\w+\s*|\s*\/?>$/g, '');
+  const attrRegex = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  let match;
+  while ((match = attrRegex.exec(body)) !== null) {
+    const name = match[1].toLowerCase();
+    const value = match[2] ?? match[3] ?? match[4] ?? '';
+    if (!attrs.has(name)) {
+      attrs.set(name, value);
+    }
+  }
+  return attrs;
+}
+
 test('header and homepage use logo-dark-light class instead of duplicate ids', () => {
   const homePageHtml = fs.readFileSync(
     path.join(__dirname, '..', '_includes', 'home-page.html'),
@@ -312,12 +327,18 @@ test('header and homepage use logo-dark-light class instead of duplicate ids', (
     );
 
     const imgTags = html.match(/<img\b[^>]*>/gi) || [];
+    for (const tag of imgTags) {
+      const attrs = parseTagAttributes(tag);
+      assert.notEqual(attrs.get('id'), 'logo-dark-light', `${name} <img> should not use id="logo-dark-light"`);
+    }
+
     for (const [marker, requiredClasses] of checks) {
       const matchingTags = imgTags.filter((tag) => tag.includes(marker));
       assert.equal(matchingTags.length, 1, `${name} should contain one <img> matching ${marker}`);
-      const classMatch = matchingTags[0].match(/(?<![\w-])class\s*=\s*["']([^"']*)["']/i);
-      assert.ok(classMatch, `${name} <img> (${marker}) should have a class attribute`);
-      const classes = classMatch[1].trim().split(/\s+/);
+      const attrs = parseTagAttributes(matchingTags[0]);
+      const classAttr = attrs.get('class');
+      assert.ok(classAttr !== undefined, `${name} <img> (${marker}) should have a class attribute`);
+      const classes = classAttr.split(/[ \t\n\f\r]+/).filter(Boolean);
       for (const cls of requiredClasses) {
         assert.ok(classes.includes(cls), `${name} <img> (${marker}) should include class ${cls}`);
       }
