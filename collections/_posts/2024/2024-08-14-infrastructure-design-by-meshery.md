@@ -18,7 +18,7 @@ On Friday, August 20, 2024, join us for a special enlightning session titled **I
 
 ## What Is Meshery?
 
-Meshery is a self-service engineering platform that enables the collaborative design and operation of cloud and cloud-native infrastructure. With over 320 [built-in integrations](https://meshery.io/integrations), Meshery seamlessly connects with every CNCF project and your existing tools across multiple clouds and Kubernetes clusters. Meshery provides a comprehensive framework to facilitate the efficient design, deployment, and management of your cloud infrastructure.
+Meshery is a self-service engineering platform that enables the collaborative design and operation of cloud and cloud-native infrastructure. With over 320 [built-in integrations](https://meshery.io/integrations/), Meshery seamlessly connects with every CNCF project and your existing tools across multiple clouds and Kubernetes clusters. Meshery provides a comprehensive framework to facilitate the efficient design, deployment, and management of your cloud infrastructure.
 
 ## Event Details
 
