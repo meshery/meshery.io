@@ -20,9 +20,16 @@ module ModelPageMetadata
     text.gsub(/\s+/, " ").strip
   end
 
-  # End a sentence with a period unless it already ends with punctuation.
+  # End a sentence with a period. Text that already ends a sentence is kept,
+  # including one closed by a quote or bracket ('said "hi."', "(see docs.)").
+  # A bare closing bracket is not an ending: "Open Policy Agent (OPA)" still
+  # gets its period. Trailing , ; : are dropped first so the snippet never
+  # reads "services:." Returns nil when nothing is left.
   def sentence(text)
-    text.match?(/[.!?]\z/) ? text : "#{text}."
+    return text if text.match?(/[.!?]["')\]]?\z/)
+
+    stripped = text.sub(/[,;:]+\z/, "").rstrip
+    stripped.empty? ? nil : "#{stripped}."
   end
 
   # Shorten at a word boundary and mark the cut with an ellipsis.
@@ -35,12 +42,14 @@ module ModelPageMetadata
   end
 
   def build_description(data)
-    subtitle = clean(data["subtitle"])
-    features = Array(data["featureList"]).map { |item| clean(item) }.reject(&:empty?)
-    parts = [subtitle, features.first].reject { |part| part.nil? || part.empty? }
+    # The frontmatter comes from a spreadsheet: use only string values, so a
+    # mapping or list never ends up in the description as Ruby inspect output.
+    subtitle = data["subtitle"].is_a?(String) ? clean(data["subtitle"]) : ""
+    features = Array(data["featureList"]).select { |item| item.is_a?(String) }.map { |item| clean(item) }.reject(&:empty?)
+    parts = [subtitle, features.first].reject { |part| part.nil? || part.empty? }.filter_map { |part| sentence(part) }
     return nil if parts.empty?
 
-    truncate(parts.map { |part| sentence(part) }.join(" "))
+    truncate(parts.join(" "))
   end
 
   def apply(document)

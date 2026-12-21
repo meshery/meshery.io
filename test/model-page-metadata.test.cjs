@@ -100,6 +100,31 @@ test('model metadata plugin sets the title from name and builds a description fr
         "subtitle" => "Shown subtitle",
         "hide_description" => false
       }),
+      colon_subtitle: Doc.new(Collection.new("models"), {
+        "name" => "Colon",
+        "subtitle" => "A suite of cloud services:",
+        "featureList" => ["Compute, storage;"]
+      }),
+      closing_quote: Doc.new(Collection.new("models"), {
+        "name" => "Quote",
+        "subtitle" => 'Its motto is "Mesh it."',
+        "featureList" => ["Deploys anywhere (see docs.)"]
+      }),
+      closing_bracket: Doc.new(Collection.new("models"), {
+        "name" => "Bracket",
+        "subtitle" => "Visual design for Open Policy Agent (OPA)",
+        "featureList" => ["Policy-based control"]
+      }),
+      punctuation_only: Doc.new(Collection.new("models"), {
+        "name" => "Punctuation Only",
+        "subtitle" => " : ",
+        "featureList" => ["Real feature"]
+      }),
+      non_string_entries: Doc.new(Collection.new("models"), {
+        "name" => "Mixed Types",
+        "subtitle" => { "text" => "not a string" },
+        "featureList" => [{ "title" => "a mapping" }, ["a", "list"], 42, "The first string feature"]
+      }),
       other_collection: Doc.new(Collection.new("catalog"), {
         "name" => "A Design",
         "subtitle" => "Should stay untouched"
@@ -143,6 +168,15 @@ test('model metadata plugin sets the title from name and builds a description fr
   assert.equal(results.custom_model.description, 'Icons by Exoscale. Use them in designs.');
 
   assert.equal(results.keeps_hide_flag.hide_description, false);
+
+  assert.equal(results.colon_subtitle.description, 'A suite of cloud services. Compute, storage.');
+  assert.equal(results.closing_quote.description, 'Its motto is "Mesh it." Deploys anywhere (see docs.)');
+  assert.equal(
+    results.closing_bracket.description,
+    'Visual design for Open Policy Agent (OPA). Policy-based control.'
+  );
+  assert.equal(results.punctuation_only.description, 'Real feature.');
+  assert.equal(results.non_string_entries.description, 'The first string feature.');
 
   assert.equal(results.other_collection.title, undefined);
   assert.equal(results.other_collection.description, undefined);
