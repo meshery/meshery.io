@@ -1,21 +1,34 @@
 name: Discussion data files update
 
+concurrency:
+  group: master-data-update
+  cancel-in-progress: false
+  queue: max
+
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 0 * * *' #runs every day at midnight
+    - cron: '0 0 * * *' # runs every day at midnight
 
 permissions:
-  contents: write
+  contents: read
+
 jobs:
   update:
     runs-on: ubuntu-24.04
     if: github.repository == 'meshery/meshery.io'
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - name: Harden Runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
         with:
-          token: ${{ secrets.GH_ACCESS_TOKEN }}
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          persist-credentials: false
+
       - name: Fetch data for meshery tag
         run: |
           mkdir -p _data/discuss
@@ -26,11 +39,9 @@ jobs:
           jq -se 'length == 1 and (.[0].topic_list.topics | type == "array" and length > 0)' "$RUNNER_TEMP/meshery.json" > /dev/null
           mv "$RUNNER_TEMP/meshery.json" _data/discuss/meshery.json
 
-      - name: Pull changes from remote
-        run: git pull origin master
-
-      - name: Commit changes
-        uses: stefanzweifel/git-auto-commit-action@v7
+      - name: Commit changes locally
+        id: auto-commit
+        uses: stefanzweifel/git-auto-commit-action@<GIT_AUTO_COMMIT_SHA> # v7.1.0
         with:
           file_pattern: _data/discuss/*.json
           commit_user_name: Discussions bot
@@ -39,3 +50,26 @@ jobs:
           commit_options: "--signoff"
           commit_message: "latest discussion data files added"
           branch: master
+          skip_push: true
+
+      - name: Push rebased changes to master
+        if: steps.auto-commit.outputs.changes_detected == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+        run: |
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          for i in 1 2 3; do
+            git fetch origin master
+            if ! git rebase -X theirs origin/master; then
+              git rebase --abort || true
+              exit 1
+            fi
+            if GIT_CONFIG_COUNT=1 \
+               GIT_CONFIG_KEY_0="http.https://github.com" \
+               GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
+               git push origin HEAD:master; then
+              exit 0
+            fi
+            sleep $((i * 2))
+          done
+          exit 1
