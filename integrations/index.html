@@ -19,14 +19,14 @@
 <meta property="og:locale" content="en_US" />
 <meta name="description" content="Built-In Integrations Support for your Cloud Native Infrastructure and Apps" />
 <meta name="twitter:description" property="og:description" content="Built-In Integrations Support for your Cloud Native Infrastructure and Apps" />
-<link rel="canonical" href="https://meshery.io/integrations" />
-<meta property="og:url" content="https://meshery.io/integrations" />
+<link rel="canonical" href="https://meshery.io/integrations/" />
+<meta property="og:url" content="https://meshery.io/integrations/" />
 <meta property="og:site_name" content="Meshery" />
 <meta property="og:type" content="website" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Integrations" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"description":"Built-In Integrations Support for your Cloud Native Infrastructure and Apps","headline":"Integrations","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/integrations"}</script>
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"description":"Built-In Integrations Support for your Cloud Native Infrastructure and Apps","headline":"Integrations","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/integrations/"}</script>
 <!-- End Jekyll SEO tag -->
  <link type="application/atom+xml" rel="alternate" href="https://meshery.io/feed.xml" title="Meshery" /> 
     <link
@@ -689,6 +689,37 @@
     color: #000000;
   }
 
+  #search {
+    margin-top: 16px;
+    text-align: center;
+  }
+
+  #integration-search {
+    width: 320px;
+    max-width: 90%;
+    height: 40px;
+    padding: 8px 14px;
+    border: 2px solid var(--brand-color-secondary);
+    border-radius: 8px;
+    font-size: 1rem;
+    background-color: var(--color-primary-light);
+    color: var(--color-secondary-dark);
+    outline: none;
+  }
+
+  #integration-search:focus-visible {
+    box-shadow: 0 0 0 3px var(--brand-color-secondary-50);
+  }
+
+  #search-status {
+    min-height: 24px;
+    margin: 4px 0 0;
+  }
+
+  .element--dimmed {
+    opacity: 0.15;
+  }
+
   .loader {
     position: absolute;
     top: 0;
@@ -749,6 +780,16 @@
     <button id="helix">HELIX</button>
     <button id="grid">GRID</button>
     <button id="list" onclick="window.open('https://docs.meshery.io/extensions/integrations', '_blank')">LIST</button>
+  </div>
+  <div id="search">
+    <input
+      type="search"
+      id="integration-search"
+      placeholder="Search integrations"
+      aria-label="Search integrations"
+      autocomplete="off"
+    />
+    <p id="search-status" aria-live="polite"></p>
   </div>
   <div id="container"><div class="loader"></div></div>
 </div>
@@ -1057,6 +1098,34 @@
       }
     }
 
+    const searchInput = document.getElementById("integration-search");
+    const searchStatus = document.getElementById("search-status");
+    // Names are slugs like "aws-lambda-controller", so "aws lambda" should match too.
+    const normalize = (text) => text.toLowerCase().replace(/[-_\s]+/g, " ").trim();
+    const names = table.map((item) => normalize(item.name));
+
+    function filterIntegrations() {
+      const query = normalize(searchInput.value);
+      let matches = 0;
+
+      objects.forEach((object, i) => {
+        const isMatch = names[i].includes(query);
+        object.element.classList.toggle("element--dimmed", !isMatch);
+        if (isMatch) matches++;
+      });
+
+      if (!query) {
+        searchStatus.textContent = "";
+      } else if (matches === 0) {
+        searchStatus.textContent = "No integrations match your search.";
+      } else {
+        searchStatus.textContent = `${matches} of ${objects.length} integrations`;
+      }
+    }
+
+    searchInput.addEventListener("input", filterIntegrations);
+    filterIntegrations();
+
     window.addEventListener("resize", onWindowResize);
   }
 
@@ -1256,7 +1325,7 @@
 						Run Meshery</a></li>
 				
 				<li><a target="_blank" 
-						href="/integrations
+						href="/integrations/
 " >
 						
 						Integrations</a></li>
