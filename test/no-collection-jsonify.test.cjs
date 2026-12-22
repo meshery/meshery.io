@@ -87,12 +87,14 @@ function findCollectionJsonify(source, labels) {
   // Follows the value through its filters in order: `map`/`size` reduce it to
   // plain values, `concat:` or `default:` with documents can bring whole
   // documents back, and every other filter (sort, where, first, last, ...)
-  // keeps what it was given.
+  // keeps what it was given. `map: "next"` / `map: "previous"` are not a
+  // reduction: on documents they return the neighbouring documents.
   const carriesDocuments = (expression) => {
     const [subject, ...filters] = splitFilters(expression);
     let documents = holdsDocuments(subject);
     for (const filter of filters) {
       const [, name, argument = ''] = filter.match(/^([\w-]+)\s*:?\s*(.*)$/s) || [];
+      if (name === 'map' && /^(["']?)(next|previous)\1$/.test(argument.trim())) continue;
       if (REDUCING_FILTER.test(filter)) documents = false;
       else if ((name === 'concat' || name === 'default') && holdsDocuments(argument.trim())) documents = true;
     }
@@ -130,12 +132,18 @@ function findCollectionJsonify(source, labels) {
           frame.merged = union(frame.merged, docVars);
           docVars = new Set(frame.before);
           if (block === 'else') frame.exhaustive = true; // one branch always runs
+          // A loop's else runs only when there is nothing to iterate, without
+          // the loop variable: from here on the name means the outer variable.
+          if (frame.isLoop && frame.hasBinding) {
+            loopBindings.pop();
+            frame.hasBinding = false;
+          }
         }
       } else if (block.startsWith('end')) {
         const frame = frames.pop();
         if (frame) {
           docVars = union(frame.merged, frame.exits, docVars, frame.exhaustive ? [] : frame.before);
-          if (frame.isLoop) loopBindings.pop();
+          if (frame.hasBinding) loopBindings.pop();
         }
       } else {
         const frame = { before: new Set(docVars), merged: new Set(), exits: new Set() };
@@ -145,6 +153,7 @@ function findCollectionJsonify(source, labels) {
           frame.isLoop = true;
           const isDocument = carriesDocuments(loop[2].split(/\s+(?:limit|offset|reversed|cols)\b/)[0]);
           loopBindings.push({ name: loop[1], isDocument });
+          frame.hasBinding = true;
         }
         frames.push(frame);
       }
@@ -322,6 +331,23 @@ test('detector flags whole-collection jsonify and allows field-level jsonify', (
     1
   );
 
+  // map: "next" / "previous" on documents returns the neighbouring documents.
+  assert.equal(findCollectionJsonify("{{ site.models | map: 'next' | jsonify }}", labels).length, 1);
+  assert.equal(findCollectionJsonify('{{ site.models | map: "previous" | jsonify }}', labels).length, 1);
+  assert.equal(
+    findCollectionJsonify("{% for n in site.models | map: 'next' %}{{ n | jsonify }}{% endfor %}", labels).length,
+    1
+  );
+
+  // A loop's else branch has no loop variable: the name means the outer one.
+  assert.equal(
+    findCollectionJsonify(
+      '{% assign m = site.models %}{% for m in page.items %}{% else %}{{ m | jsonify }}{% endfor %}',
+      labels
+    ).length,
+    1
+  );
+
   // Comment blocks are ignored, and line numbers stay correct after them.
   const commented = findCollectionJsonify(
     '{% assign m = site.models %}{% comment %}\n{% assign m = "y" %}\n{% endcomment %}\n{{ m | jsonify }}',
@@ -355,6 +381,9 @@ test('detector flags whole-collection jsonify and allows field-level jsonify', (
     '{% assign m = site.models %}{% if x %}{% assign m = 1 %}{% else %}{% assign m = 2 %}{% endif %}{{ m | jsonify }}',
     '{% assign m = "x" %}{% for m in site.models %}{% endfor %}{{ m | jsonify }}',
     '{% assign m = site.models %}{% for p in site.posts %}{% assign m = "x" %}{% endfor %}{% assign m = "y" %}{{ m | jsonify }}',
+    "{{ site.models | map: 'name' | map: 'next' | jsonify }}",
+    '{% for m in site.models %}{% else %}{{ m | jsonify }}{% endfor %}',
+    '{% assign m = "x" %}{% for m in site.models %}{% else %}{% endfor %}{{ m | jsonify }}',
   ];
   for (const source of allowed) {
     assert.deepEqual(findCollectionJsonify(source, labels), [], source);
