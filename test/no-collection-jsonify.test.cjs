@@ -13,17 +13,23 @@ const { test } = require('node:test');
 const yaml = require('js-yaml');
 
 const repoRoot = path.join(__dirname, '..');
-const SCANNED_DIRS = ['_includes', '_layouts', 'collections/_pages'];
-const SCANNED_EXTENSIONS = new Set(['.html', '.md', '.json', '.xml', '.txt', '.liquid']);
+const SCANNED_EXTENSIONS = new Set(['.html', '.md', '.json', '.xml', '.txt', '.liquid', '.js']);
+// Never part of the site source. Jekyll also skips anything starting with a dot.
+const SKIPPED_DIRS = new Set(['node_modules', 'vendor', '_site']);
+// Liquid in these is rendered by whatever includes it, front matter or not.
+const PARTIAL_DIRS = ['_includes', '_layouts'];
 
 // Filters whose output no longer contains whole documents: a count, or a
 // list of plain field values. `first` and `last` are not here: they return a
 // whole document.
 const REDUCING_FILTER = /^(size|map)\b/;
 
+function siteConfig() {
+  return yaml.load(fs.readFileSync(path.join(repoRoot, '_config.yml'), 'utf8'));
+}
+
 function collectionLabels() {
-  const config = yaml.load(fs.readFileSync(path.join(repoRoot, '_config.yml'), 'utf8'));
-  return ['posts', ...Object.keys(config.collections || {})];
+  return ['posts', ...Object.keys(siteConfig().collections || {})];
 }
 
 function frontMatter(source) {
@@ -60,6 +66,9 @@ function splitFilters(expression) {
 function findCollectionJsonify(source, labels) {
   const collectionName = new RegExp(`^site\\.(${labels.map(escapeRegex).join('|')})$`);
   let docVars = new Set();
+  // Liquid gives a for/tablerow variable its own scope, while `assign` always
+  // writes the outer scope: track loop variables separately.
+  const loopBindings = [];
 
   // An operand holds documents when it is `site.<collection>` (or
   // `site["<collection>"]`) or a variable assigned from one, optionally followed
@@ -69,6 +78,9 @@ function findCollectionJsonify(source, labels) {
     const base = operand
       .replace(/^site\s*\[\s*(["'])([\w-]+)\1\s*\]/, 'site.$2')
       .replace(/(\[\s*(-?\d+|[A-Za-z_][\w.]*)\s*\]|\.(first|last)\b)+$/, '');
+    // A loop variable shadows an outer variable of the same name inside its loop.
+    const binding = loopBindings.findLast((entry) => entry.name === base);
+    if (binding) return binding.isDocument;
     return collectionName.test(base) || docVars.has(base);
   };
 
@@ -97,18 +109,22 @@ function findCollectionJsonify(source, labels) {
   // affects the outputs after it. Each branch of an if/unless/case/for block
   // starts from the state before the block, so assigns in a branch (including
   // reductions such as `map`) apply to the rest of that branch. When the block
-  // ends, a variable holds documents if it did in any branch, or before the
-  // block when no `else` guarantees that one branch runs. A loop variable is
-  // local to its loop.
+  // ends, a variable holds documents if it did in any branch, at any `break` or
+  // `continue` inside a loop, or before the block when no `else` guarantees that
+  // one branch runs.
   const findings = [];
   const tags =
-    /\{%-?\s*(if|unless|case|for|tablerow|elsif|else|when|endif|endunless|endcase|endfor|endtablerow)\b[\s\S]*?-?%\}|\{%-?\s*assign\s+([\w-]+)\s*=\s*([\s\S]*?)-?%\}|\{\{-?([\s\S]*?)-?\}\}/g;
+    /\{%-?\s*(if|unless|case|for|tablerow|elsif|else|when|break|continue|endif|endunless|endcase|endfor|endtablerow)\b[\s\S]*?-?%\}|\{%-?\s*assign\s+([\w-]+)\s*=\s*([\s\S]*?)-?%\}|\{\{-?([\s\S]*?)-?\}\}/g;
   const frames = [];
   const union = (...sets) => new Set(sets.flatMap((set) => [...set]));
   for (const match of blankComments(source).matchAll(tags)) {
     const [, block, name, assigned, output] = match;
     if (block) {
-      if (['elsif', 'else', 'when'].includes(block)) {
+      if (block === 'break' || block === 'continue') {
+        // An early exit: the state here is one way the loop can end.
+        const loopFrame = frames.findLast((frame) => frame.isLoop);
+        if (loopFrame) loopFrame.exits = union(loopFrame.exits, docVars);
+      } else if (['elsif', 'else', 'when'].includes(block)) {
         const frame = frames[frames.length - 1];
         if (frame) {
           frame.merged = union(frame.merged, docVars);
@@ -118,21 +134,17 @@ function findCollectionJsonify(source, labels) {
       } else if (block.startsWith('end')) {
         const frame = frames.pop();
         if (frame) {
-          docVars = union(frame.merged, docVars, frame.exhaustive ? [] : frame.before);
-          if (frame.loopVar) {
-            if (frame.loopVarWasDocument) docVars.add(frame.loopVar);
-            else docVars.delete(frame.loopVar);
-          }
+          docVars = union(frame.merged, frame.exits, docVars, frame.exhaustive ? [] : frame.before);
+          if (frame.isLoop) loopBindings.pop();
         }
       } else {
-        const frame = { before: new Set(docVars), merged: new Set() };
+        const frame = { before: new Set(docVars), merged: new Set(), exits: new Set() };
         // {% for model in site.models %}: each model is a whole document.
         const loop = match[0].match(/^\{%-?\s*(?:for|tablerow)\s+([\w-]+)\s+in\s+(.+?)\s*-?%\}$/s);
         if (loop) {
-          frame.loopVar = loop[1];
-          frame.loopVarWasDocument = docVars.has(loop[1]);
-          if (carriesDocuments(loop[2].split(/\s+(?:limit|offset|reversed|cols)\b/)[0])) docVars.add(loop[1]);
-          else docVars.delete(loop[1]);
+          frame.isLoop = true;
+          const isDocument = carriesDocuments(loop[2].split(/\s+(?:limit|offset|reversed|cols)\b/)[0]);
+          loopBindings.push({ name: loop[1], isDocument });
         }
         frames.push(frame);
       }
@@ -156,16 +168,32 @@ function findCollectionJsonify(source, labels) {
   return findings;
 }
 
+// Every file Jekyll renders: partials, plus any file with front matter outside
+// the directories Jekyll skips (underscore directories other than collections,
+// and the `exclude` list in _config.yml).
 function listTemplates() {
+  const config = siteConfig();
+  const collectionsDir = config.collections_dir || '';
+  const excluded = new Set((config.exclude || []).map((entry) => entry.replace(/\/$/, '')));
   const files = [];
-  const walk = (dir) => {
+
+  const walk = (dir, isPartial) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (SCANNED_EXTENSIONS.has(path.extname(entry.name))) files.push(full);
+      const relative = path.relative(repoRoot, full);
+      if (entry.name.startsWith('.') || SKIPPED_DIRS.has(entry.name) || excluded.has(relative)) continue;
+      if (entry.isDirectory()) {
+        const underscored = entry.name.startsWith('_');
+        const inCollections = collectionsDir && path.dirname(relative) === collectionsDir;
+        if (!underscored || inCollections || isPartial) walk(full, isPartial);
+      } else if (SCANNED_EXTENSIONS.has(path.extname(entry.name))) {
+        if (isPartial || /^---\r?\n/.test(fs.readFileSync(full, 'utf8').slice(0, 5))) files.push(full);
+      }
     }
   };
-  for (const dir of SCANNED_DIRS) walk(path.join(repoRoot, dir));
+
+  walk(repoRoot, false);
+  for (const dir of PARTIAL_DIRS) walk(path.join(repoRoot, dir), true);
   return files;
 }
 
@@ -265,6 +293,35 @@ test('detector flags whole-collection jsonify and allows field-level jsonify', (
     1
   );
 
+  // Liquid scoping: `assign` writes the outer scope, the loop variable is local.
+  assert.equal(
+    findCollectionJsonify('{% for m in site.posts %}{% assign m = site.models %}{% endfor %}{{ m | jsonify }}', labels)
+      .length,
+    1,
+    'an assign to the loop name is kept after the loop'
+  );
+  assert.equal(
+    findCollectionJsonify('{% for m in site.models %}{% assign m = "x" %}{{ m | jsonify }}{% endfor %}', labels).length,
+    1,
+    'inside the loop the name still refers to the loop variable'
+  );
+
+  // break/continue: the state at the exit is one way the loop can end.
+  assert.equal(
+    findCollectionJsonify(
+      '{% for p in site.posts %}{% assign m = site.models %}{% break %}{% assign m = "x" %}{% endfor %}{{ m | jsonify }}',
+      labels
+    ).length,
+    1
+  );
+  assert.equal(
+    findCollectionJsonify(
+      '{% for p in site.posts %}{% assign m = site.models %}{% if p.x %}{% continue %}{% endif %}{% assign m = "x" %}{% endfor %}{{ m | jsonify }}',
+      labels
+    ).length,
+    1
+  );
+
   // Comment blocks are ignored, and line numbers stay correct after them.
   const commented = findCollectionJsonify(
     '{% assign m = site.models %}{% comment %}\n{% assign m = "y" %}\n{% endcomment %}\n{{ m | jsonify }}',
@@ -297,6 +354,7 @@ test('detector flags whole-collection jsonify and allows field-level jsonify', (
     '{% assign m = site.models %}{% if x %}{% assign m = site.models | map: "name" %}{{ m | jsonify }}{% endif %}',
     '{% assign m = site.models %}{% if x %}{% assign m = 1 %}{% else %}{% assign m = 2 %}{% endif %}{{ m | jsonify }}',
     '{% assign m = "x" %}{% for m in site.models %}{% endfor %}{{ m | jsonify }}',
+    '{% assign m = site.models %}{% for p in site.posts %}{% assign m = "x" %}{% endfor %}{% assign m = "y" %}{{ m | jsonify }}',
   ];
   for (const source of allowed) {
     assert.deepEqual(findCollectionJsonify(source, labels), [], source);
@@ -322,6 +380,24 @@ test('no published template serializes whole collection documents with jsonify',
     'Serialize only the fields a script needs (for example `| map: "name"`), not whole documents:\n' +
       offenders.join('\n')
   );
+});
+
+test('the scan covers every published template location', () => {
+  const scanned = new Set(listTemplates().map((file) => path.relative(repoRoot, file)));
+
+  for (const expected of [
+    'collections/_pages/models.html',
+    '_includes/header.html',
+    '_layouts/default.html',
+    'blog/search.json',
+    'index.md',
+  ]) {
+    assert.ok(scanned.has(expected), `${expected} should be scanned`);
+  }
+  for (const file of scanned) {
+    assert.ok(!/^(node_modules|_site|vendor|test)\//.test(file), `${file} should not be scanned`);
+    assert.ok(!file.split(path.sep).some((part) => part.startsWith('.')), `${file} should not be scanned`);
+  }
 });
 
 test('the models page still renders its cards from the full model list', () => {
