@@ -614,6 +614,24 @@ test('renderResults shows first page and functional Show More button for >20 res
   }
 });
 
+test('renderResultItem shows the publish date unchanged in every time zone', () => {
+  const originalTimeZone = process.env.TZ;
+
+  try {
+    for (const timeZone of ['America/Los_Angeles', 'UTC', 'Pacific/Auckland']) {
+      process.env.TZ = timeZone;
+      const html = renderResultItem({ title: 'Post', url: '/blog/post/', date: '2026-11-01' }, 'post');
+      assert.ok(html.includes('November 1, 2026'), `wrong date in ${timeZone}`);
+    }
+  } finally {
+    if (originalTimeZone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = originalTimeZone;
+    }
+  }
+});
+
 test('syncQueryToUrl sets and clears the URL query parameter ?q=', () => {
   let replacedUrl = null;
   global.window = {
