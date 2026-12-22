@@ -55,14 +55,17 @@ func main() {
 	page, err := fetchCatalogPatterns()
 	if err != nil {
 		log.Error(err)
-		return
+		os.Exit(1)
 	}
-	if page.Patterns == nil {
-		return
+	if page.Patterns == nil || len(*page.Patterns) == 0 {
+		fmt.Fprintln(os.Stderr, "no catalog patterns returned")
+		os.Exit(1)
 	}
 
+	failed := false
 	for _, pattern := range *page.Patterns {
 		if err := processPattern(pattern, token); err != nil {
+			failed = true
 			log.Error(meshkitErrors.New(ErrProcessPatternCode, meshkitErrors.Alert,
 				[]string{"unable to process catalog pattern"},
 				[]string{err.Error()},
@@ -70,6 +73,9 @@ func main() {
 				[]string{"check the catalog pattern file", "check for updated files"},
 			))
 		}
+	}
+	if failed {
+		os.Exit(1)
 	}
 }
 
