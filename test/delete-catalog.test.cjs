@@ -167,6 +167,8 @@ test('privileged workflows pass untrusted event fields via env and pin actions t
 
   const delDoc = yaml.load(read('.github/workflows/delete-catalog.yml'));
   assert.ok(delDoc.concurrency && delDoc.concurrency.group, 'delete-catalog.yml should define concurrency group');
+  assert.equal(delDoc.concurrency['cancel-in-progress'], false, 'delete-catalog.yml should not cancel in-progress runs');
+  assert.equal(delDoc.concurrency.queue, 'max', 'delete-catalog.yml should retain queued pending deletion requests');
   assert.doesNotMatch(read('.github/workflows/delete-catalog.yml'), /rm\s+-rf/);
 
   const slackRaw = read('.github/workflows/slack.yml');
