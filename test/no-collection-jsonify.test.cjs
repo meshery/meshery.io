@@ -16,9 +16,10 @@ const repoRoot = path.join(__dirname, '..');
 const SCANNED_DIRS = ['_includes', '_layouts', 'collections/_pages'];
 const SCANNED_EXTENSIONS = new Set(['.html', '.md', '.json', '.xml', '.txt', '.liquid']);
 
-// Filters that turn a list of documents into something small and safe to
-// serialize: a count, or a list of plain values.
-const REDUCING_FILTER = /\|\s*(size|map\s*:|first\b|last\b)/;
+// Filters whose output no longer contains whole documents: a count, or a
+// list of plain field values. `first` and `last` are not here: they return a
+// whole document.
+const REDUCING_FILTER = /^(size|map)\b/;
 
 function collectionLabels() {
   const config = yaml.load(fs.readFileSync(path.join(repoRoot, '_config.yml'), 'utf8'));
@@ -34,29 +35,66 @@ function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// Splits a Liquid expression on `|`, ignoring pipes inside quoted strings.
+function splitFilters(expression) {
+  const parts = [];
+  let current = '';
+  let quote = null;
+  for (const char of expression) {
+    if (quote) {
+      if (char === quote) quote = null;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '|') {
+      parts.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += char;
+  }
+  parts.push(current.trim());
+  return parts;
+}
+
 // Returns one finding per `jsonify` that serializes whole collection documents.
 function findCollectionJsonify(source, labels) {
-  const collectionRef = new RegExp(`\\bsite\\.(${labels.map(escapeRegex).join('|')})\\b(?!\\.)`);
+  const wholeCollection = new RegExp(`^site\\.(${labels.map(escapeRegex).join('|')})$`);
   const docVars = new Set();
 
-  // {% assign x = site.models | concat: site.custom-models | sort: "name" %}
-  for (const match of source.matchAll(/\{%-?\s*assign\s+([\w-]+)\s*=\s*([\s\S]*?)-?%\}/g)) {
-    const [, name, expression] = match;
-    const fromCollection =
-      collectionRef.test(expression) ||
-      [...docVars].some((v) => new RegExp(`^\\s*${escapeRegex(v)}\\b(?!\\.)`).test(expression));
-    if (fromCollection && !REDUCING_FILTER.test(expression)) docVars.add(name);
-    else docVars.delete(name);
-  }
+  // A bare variable or `site.<collection>` (no property access) that holds documents.
+  const holdsDocuments = (operand) => wholeCollection.test(operand) || docVars.has(operand);
 
+  // Follows the value through its filters in order: `map`/`size` reduce it to
+  // plain values, `concat:` with documents brings whole documents back, and
+  // every other filter (sort, where, first, last, ...) keeps what it was given.
+  const carriesDocuments = (expression) => {
+    const [subject, ...filters] = splitFilters(expression);
+    let documents = holdsDocuments(subject);
+    for (const filter of filters) {
+      const [, name, argument = ''] = filter.match(/^([\w-]+)\s*:?\s*(.*)$/s) || [];
+      if (REDUCING_FILTER.test(filter)) documents = false;
+      else if (name === 'concat' && holdsDocuments(argument.trim())) documents = true;
+    }
+    return documents;
+  };
+
+  // Walk assigns and outputs in source order, so an assign only affects the
+  // outputs after it.
   const findings = [];
-  for (const match of source.matchAll(/\{\{-?([\s\S]*?)-?\}\}/g)) {
-    const expression = match[1];
-    if (!/\|\s*jsonify\b/.test(expression) || REDUCING_FILTER.test(expression)) continue;
+  const tags = /\{%-?\s*assign\s+([\w-]+)\s*=\s*([\s\S]*?)-?%\}|\{\{-?([\s\S]*?)-?\}\}/g;
+  for (const match of source.matchAll(tags)) {
+    const [, name, assigned, output] = match;
+    if (name) {
+      if (carriesDocuments(assigned)) docVars.add(name);
+      else docVars.delete(name);
+      continue;
+    }
 
-    const subject = expression.trim().split(/\s*\|/)[0].trim();
-    const wholeCollection = new RegExp(`^site\\.(${labels.map(escapeRegex).join('|')})$`).test(subject);
-    if (wholeCollection || docVars.has(subject)) {
+    const filters = splitFilters(output);
+    const jsonifyAt = filters.findIndex((filter, index) => index > 0 && /^jsonify\b/.test(filter));
+    if (jsonifyAt === -1) continue;
+
+    if (carriesDocuments(filters.slice(0, jsonifyAt).join(' | '))) {
       const line = source.slice(0, match.index).split('\n').length;
       findings.push({ line, expression: match[0].trim() });
     }
@@ -97,6 +135,30 @@ test('detector flags whole-collection jsonify and allows field-level jsonify', (
     'follows an assigned list through another assign'
   );
 
+  // A single document is still a whole document (content, excerpt, neighbours).
+  assert.equal(findCollectionJsonify('{{ site.models | first | jsonify }}', labels).length, 1);
+  assert.equal(findCollectionJsonify('{{ site.posts | last | jsonify }}', labels).length, 1);
+  assert.equal(findCollectionJsonify('{% assign m = site.models | first %}{{ m | jsonify }}', labels).length, 1);
+
+  // Outputs are checked against the assigns before them, not after.
+  assert.equal(
+    findCollectionJsonify('{% assign models = site.models %}{{ models | jsonify }}{% assign models = "x" %}', labels)
+      .length,
+    1,
+    'a later reassign does not hide an earlier serialization'
+  );
+
+  // Filters apply in order: concat after map brings whole documents back.
+  assert.equal(
+    findCollectionJsonify('{{ site.models | map: "name" | concat: site.posts | jsonify }}', labels).length,
+    1
+  );
+  assert.equal(
+    findCollectionJsonify('{% assign x = site.models | map: "name" | concat: site.posts %}{{ x | jsonify }}', labels)
+      .length,
+    1
+  );
+
   const allowed = [
     '{{ post.title | jsonify }}',
     '{{ site.title | jsonify }}',
@@ -106,6 +168,9 @@ test('detector flags whole-collection jsonify and allows field-level jsonify', (
     '{% assign names = site.models | map: "name" %}{{ names | jsonify }}',
     '{% assign models = site.models %}{{ models.first.name | jsonify }}',
     '{% assign models = site.models %}{% assign models = "x" %}{{ models | jsonify }}',
+    '{{ site.models | concat: site.posts | map: "name" | jsonify }}',
+    '{{ site.models | map: "name" | concat: site.data.extra | jsonify }}',
+    '{{ site.models | where: "category", "a|b" | size | jsonify }}',
   ];
   for (const source of allowed) {
     assert.deepEqual(findCollectionJsonify(source, labels), [], source);
