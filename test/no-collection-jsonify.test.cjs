@@ -59,13 +59,16 @@ function splitFilters(expression) {
 // Returns one finding per `jsonify` that serializes whole collection documents.
 function findCollectionJsonify(source, labels) {
   const collectionName = new RegExp(`^site\\.(${labels.map(escapeRegex).join('|')})$`);
-  const docVars = new Set();
+  let docVars = new Set();
 
-  // An operand holds documents when it is `site.<collection>` or a variable
-  // assigned from one, optionally followed by accessors that select documents
-  // (`[0]`, `.first`, `.last`). Field access such as `site.models[0].name` does not.
+  // An operand holds documents when it is `site.<collection>` (or
+  // `site["<collection>"]`) or a variable assigned from one, optionally followed
+  // by accessors that select documents: an index such as `[0]` or `[i]`, or
+  // `.first` / `.last`. Field access, `.name` or `["name"]`, does not.
   const holdsDocuments = (operand) => {
-    const base = operand.replace(/(\[[^\]]*\]|\.(first|last)\b)+$/, '');
+    const base = operand
+      .replace(/^site\s*\[\s*(["'])([\w-]+)\1\s*\]/, 'site.$2')
+      .replace(/(\[\s*(-?\d+|[A-Za-z_][\w.]*)\s*\]|\.(first|last)\b)+$/, '');
     return collectionName.test(base) || docVars.has(base);
   };
 
@@ -91,26 +94,53 @@ function findCollectionJsonify(source, labels) {
     );
 
   // Walk block tags, assigns and outputs in source order, so an assign only
-  // affects the outputs after it. Inside a block that may not run (if, unless,
-  // case, for), an assign can add a document alias but never clears one.
+  // affects the outputs after it. Each branch of an if/unless/case/for block
+  // starts from the state before the block, so assigns in a branch (including
+  // reductions such as `map`) apply to the rest of that branch. When the block
+  // ends, a variable holds documents if it did in any branch, or before the
+  // block when no `else` guarantees that one branch runs. A loop variable is
+  // local to its loop.
   const findings = [];
   const tags =
-    /\{%-?\s*(if|unless|case|for|tablerow|endif|endunless|endcase|endfor|endtablerow)\b[\s\S]*?-?%\}|\{%-?\s*assign\s+([\w-]+)\s*=\s*([\s\S]*?)-?%\}|\{\{-?([\s\S]*?)-?\}\}/g;
-  let conditionalDepth = 0;
+    /\{%-?\s*(if|unless|case|for|tablerow|elsif|else|when|endif|endunless|endcase|endfor|endtablerow)\b[\s\S]*?-?%\}|\{%-?\s*assign\s+([\w-]+)\s*=\s*([\s\S]*?)-?%\}|\{\{-?([\s\S]*?)-?\}\}/g;
+  const frames = [];
+  const union = (...sets) => new Set(sets.flatMap((set) => [...set]));
   for (const match of blankComments(source).matchAll(tags)) {
     const [, block, name, assigned, output] = match;
     if (block) {
-      conditionalDepth = Math.max(0, conditionalDepth + (block.startsWith('end') ? -1 : 1));
-      // {% for model in site.models %}: each model is a whole document.
-      const loop = match[0].match(/^\{%-?\s*(?:for|tablerow)\s+([\w-]+)\s+in\s+(.+?)\s*-?%\}$/s);
-      if (loop && carriesDocuments(loop[2].split(/\s+(?:limit|offset|reversed|cols)\b/)[0])) {
-        docVars.add(loop[1]);
+      if (['elsif', 'else', 'when'].includes(block)) {
+        const frame = frames[frames.length - 1];
+        if (frame) {
+          frame.merged = union(frame.merged, docVars);
+          docVars = new Set(frame.before);
+          if (block === 'else') frame.exhaustive = true; // one branch always runs
+        }
+      } else if (block.startsWith('end')) {
+        const frame = frames.pop();
+        if (frame) {
+          docVars = union(frame.merged, docVars, frame.exhaustive ? [] : frame.before);
+          if (frame.loopVar) {
+            if (frame.loopVarWasDocument) docVars.add(frame.loopVar);
+            else docVars.delete(frame.loopVar);
+          }
+        }
+      } else {
+        const frame = { before: new Set(docVars), merged: new Set() };
+        // {% for model in site.models %}: each model is a whole document.
+        const loop = match[0].match(/^\{%-?\s*(?:for|tablerow)\s+([\w-]+)\s+in\s+(.+?)\s*-?%\}$/s);
+        if (loop) {
+          frame.loopVar = loop[1];
+          frame.loopVarWasDocument = docVars.has(loop[1]);
+          if (carriesDocuments(loop[2].split(/\s+(?:limit|offset|reversed|cols)\b/)[0])) docVars.add(loop[1]);
+          else docVars.delete(loop[1]);
+        }
+        frames.push(frame);
       }
       continue;
     }
     if (name) {
       if (carriesDocuments(assigned)) docVars.add(name);
-      else if (conditionalDepth === 0) docVars.delete(name);
+      else docVars.delete(name);
       continue;
     }
 
@@ -214,6 +244,27 @@ test('detector flags whole-collection jsonify and allows field-level jsonify', (
     1
   );
 
+  // Bracket forms: a collection root in brackets and a numeric index are documents.
+  assert.equal(findCollectionJsonify('{{ site["models"] | jsonify }}', labels).length, 1);
+  assert.equal(findCollectionJsonify("{{ site['models'][0] | jsonify }}", labels).length, 1);
+
+  // Docs assigned in one branch are still documents after the block.
+  assert.equal(
+    findCollectionJsonify(
+      '{% if x %}{% assign m = site.models %}{% else %}{% assign m = "y" %}{% endif %}{{ m | jsonify }}',
+      labels
+    ).length,
+    1
+  );
+  // An alias assigned inside a loop body survives the loop.
+  assert.equal(
+    findCollectionJsonify(
+      '{% for p in site.posts %}{% assign keep = site.models %}{% endfor %}{{ keep | jsonify }}',
+      labels
+    ).length,
+    1
+  );
+
   // Comment blocks are ignored, and line numbers stay correct after them.
   const commented = findCollectionJsonify(
     '{% assign m = site.models %}{% comment %}\n{% assign m = "y" %}\n{% endcomment %}\n{{ m | jsonify }}',
@@ -241,6 +292,11 @@ test('detector flags whole-collection jsonify and allows field-level jsonify', (
     '{% comment %}{{ site.models | jsonify }}{% endcomment %}',
     '{% assign m = site.models %}{% if x %}{% endif %}{% assign m = "y" %}{{ m | jsonify }}',
     '{% for post in site.posts %}{{ post.title | jsonify }}{% endfor %}',
+    '{{ site.models[0]["name"] | jsonify }}',
+    "{% assign ms = site.models %}{{ ms[0]['title'] | jsonify }}",
+    '{% assign m = site.models %}{% if x %}{% assign m = site.models | map: "name" %}{{ m | jsonify }}{% endif %}',
+    '{% assign m = site.models %}{% if x %}{% assign m = 1 %}{% else %}{% assign m = 2 %}{% endif %}{{ m | jsonify }}',
+    '{% assign m = "x" %}{% for m in site.models %}{% endfor %}{{ m | jsonify }}',
   ];
   for (const source of allowed) {
     assert.deepEqual(findCollectionJsonify(source, labels), [], source);
