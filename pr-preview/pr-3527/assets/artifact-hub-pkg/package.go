@@ -64,7 +64,7 @@ func main() {
 
 	failed := false
 	for _, pattern := range *page.Patterns {
-		if err := processPattern(pattern, token); err != nil {
+		if err := processPattern(pattern); err != nil {
 			failed = true
 			log.Error(meshkitErrors.New(ErrProcessPatternCode, meshkitErrors.Alert,
 				[]string{"unable to process catalog pattern"},
@@ -72,6 +72,12 @@ func main() {
 				[]string{"fail to read/write file", "error regarding user info"},
 				[]string{"check the catalog pattern file", "check for updated files"},
 			))
+			continue
+		}
+		// A failed snapshot dispatch does not leave the catalog incomplete,
+		// so it is logged but does not block publishing.
+		if err := invokeGitHubAction(pattern.ID.String(), getPatternImageURL(pattern), token); err != nil {
+			log.Error(err)
 		}
 	}
 	if failed {
@@ -92,6 +98,9 @@ func fetchCatalogPatterns() (*designv1beta3.CatalogContentPage, error) {
 		return nil, ErrHTTPGetRequest(err, endpoint)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return nil, ErrHTTPGetRequest(fmt.Errorf("unexpected status %s", resp.Status), endpoint)
+	}
 
 	var page designv1beta3.CatalogContentPage
 	if err := json.NewDecoder(resp.Body).Decode(&page); err != nil {
@@ -100,7 +109,7 @@ func fetchCatalogPatterns() (*designv1beta3.CatalogContentPage, error) {
 	return &page, nil
 }
 
-func processPattern(pattern designv1beta3.MesheryPattern, token string) error {
+func processPattern(pattern designv1beta3.MesheryPattern) error {
 	patternID := pattern.ID.String()
 	patternImageURL := getPatternImageURL(pattern)
 	patternType := getPatternType(catalogTypeOf(pattern.CatalogData))
@@ -127,10 +136,7 @@ func processPattern(pattern designv1beta3.MesheryPattern, token string) error {
 		}
 	}
 
-	if err := writePatternFile(pattern, versionDir, patternType, patternInfo, patternCaveats, compatibility, patternImageURL); err != nil {
-		return err
-	}
-	return invokeGitHubAction(patternID, patternImageURL, token)
+	return writePatternFile(pattern, versionDir, patternType, patternInfo, patternCaveats, compatibility, patternImageURL)
 }
 
 func getPatternImageURL(pattern designv1beta3.MesheryPattern) string {
