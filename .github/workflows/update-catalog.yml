@@ -152,15 +152,20 @@ jobs:
           cd meshery
           git pull origin master
         
-      - name: Commit changes to meshery/meshery repo
-        uses: stefanzweifel/git-auto-commit-action@v7
+      - name: Create pull request for meshery/meshery repo
+        uses: peter-evans/create-pull-request@v7
         with:
-          repository: ./meshery
-          commit_user_name: meshery-ci
-          commit_user_email: ci@meshery.io
-          commit_options: "--signoff"
-          commit_message: "[Docs] Update _catalog collection"
-          branch: master
+          token: ${{ secrets.GH_ACCESS_TOKEN }}
+          path: ./meshery
+          base: master
+          branch: automated/update-catalog
+          delete-branch: true
+          commit-message: "[Docs] Update _catalog collection"
+          signoff: true
+          author: meshery-ci <ci@meshery.io>
+          committer: meshery-ci <ci@meshery.io>
+          title: "[Docs] Update _catalog collection"
+          body: "Automated catalog sync from meshery/meshery.io."
 
       - name: Pull latest changes from meshery.io
         run: |
