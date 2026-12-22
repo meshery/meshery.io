@@ -321,6 +321,13 @@ func invokeGitHubAction(contentID, assetLocation string, ghAccessToken string) e
 			[]string{"Check network connectivity", "Ensure the GitHub token is correct"})
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return meshkitErrors.New(ErrInvokeGitHubActionsCode, meshkitErrors.Alert,
+			[]string{"GitHub Actions workflow dispatch was rejected"},
+			[]string{fmt.Sprintf("GitHub returned status %s", resp.Status)},
+			[]string{"Invalid GitHub token", "Workflow not found"},
+			[]string{"Ensure the GitHub token is correct", "Check the snapshot workflow exists"})
+	}
 	return nil
 }
 
