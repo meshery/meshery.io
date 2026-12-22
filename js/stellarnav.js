@@ -252,7 +252,7 @@ $.fn.stellarNav = function(options, width, breakpoint) {
     nav.find('li a').each(function() {
       $(this).attr('tabindex', '0');
       if ($(this).next().length > 0) {
-        $(this).addClass('sub-list')
+        $(this).addClass('sub-list').attr({ 'aria-haspopup': 'true', 'aria-expanded': 'false' })
         $(this).parent('li').addClass('has-sub').append('<a class="dd-toggle" href="#"><span class="icon-plus"></span></a>');
       }
     });
@@ -263,19 +263,58 @@ $.fn.stellarNav = function(options, width, breakpoint) {
     // expands the dropdown menu on each click of nav-text
     nav.find('li .sub-list').on('click keydown', navbarExpand);
 
+    function closeSubmenu($item) {
+      $item.removeClass('open').children('.sub-list').attr('aria-expanded', 'false');
+      $item.children('ul').stop(true, true).slideUp(settings.openingSpeed);
+    }
+
     function navbarExpand(e) {
-      if (e.type == 'click' || e.key == "Enter" || e.code == "Space") {
+      if (e.type == 'click' || e.key == "Enter" || e.key == ' ' || e.code == "Space") {
         if (nav[0].classList.contains('desktop') && this.classList.contains('sub-list')) {
+          var $item = $(this).parent('li');
+          if (this.hasAttribute('href') && this.getAttribute('href') !== '#') {
+            closeSubmenu($item);
+            return;
+          }
+          e.preventDefault();
+          var $siblings = $item.siblings('.open');
+          $siblings.each(function() {
+            closeSubmenu($(this));
+          });
+          var isOpen = !$item.hasClass('open');
+          $item.toggleClass('open', isOpen);
+          $(this).attr('aria-expanded', isOpen ? 'true' : 'false');
+          $item.children('ul').stop(true, true)[isOpen ? 'slideDown' : 'slideUp'](settings.openingSpeed);
           return;
         }
         e.preventDefault();
 
-        $(this).parent('li').siblings('.open').removeClass('open').children('ul').stop(true, true).slideUp(settings.openingSpeed);
+        $(this).parent('li').siblings('.open').each(function() {
+          closeSubmenu($(this));
+        });
 
         $(this).parent('li').children('ul').stop(true, true).slideToggle(settings.openingSpeed);
         $(this).parent('li').toggleClass('open');
+        $(this).parent('li').children('.sub-list').attr('aria-expanded', $(this).parent('li').hasClass('open') ? 'true' : 'false');
       }
     }
+
+    // Closes a keyboard-opened submenu when focus moves outside it or Escape is pressed
+    nav.on('keydown', 'li.has-sub', function(e) {
+      if (e.key !== 'Escape' || !$(this).hasClass('open')) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      closeSubmenu($(this));
+      $(this).children('.sub-list').first().trigger('focus');
+    });
+
+    nav.on('focusout', 'li.has-sub', function(e) {
+      if ($(this).hasClass('open') && !$.contains(this, e.relatedTarget)) {
+        closeSubmenu($(this));
+      }
+    });
 
     var resetTriggers = function() {
       nav.find('li').off('mouseenter');
@@ -299,9 +338,11 @@ $.fn.stellarNav = function(options, width, breakpoint) {
           // normal dropdown
           // first-level
           $(this).on('mouseenter', function(){
+            $(this).children('.sub-list').attr('aria-expanded', 'true');
             $(this).children('ul').stop(true, true).slideDown(settings.openingSpeed);
           });
           $(this).on('mouseleave', function(){
+            $(this).removeClass('open').children('.sub-list').attr('aria-expanded', 'false');
             $(this).children('ul').stop(true, true).delay(settings.closingDelay).slideUp(settings.openingSpeed);
           });
 
