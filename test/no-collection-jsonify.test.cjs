@@ -58,35 +58,59 @@ function splitFilters(expression) {
 
 // Returns one finding per `jsonify` that serializes whole collection documents.
 function findCollectionJsonify(source, labels) {
-  const wholeCollection = new RegExp(`^site\\.(${labels.map(escapeRegex).join('|')})$`);
+  const collectionName = new RegExp(`^site\\.(${labels.map(escapeRegex).join('|')})$`);
   const docVars = new Set();
 
-  // A bare variable or `site.<collection>` (no property access) that holds documents.
-  const holdsDocuments = (operand) => wholeCollection.test(operand) || docVars.has(operand);
+  // An operand holds documents when it is `site.<collection>` or a variable
+  // assigned from one, optionally followed by accessors that select documents
+  // (`[0]`, `.first`, `.last`). Field access such as `site.models[0].name` does not.
+  const holdsDocuments = (operand) => {
+    const base = operand.replace(/(\[[^\]]*\]|\.(first|last)\b)+$/, '');
+    return collectionName.test(base) || docVars.has(base);
+  };
 
   // Follows the value through its filters in order: `map`/`size` reduce it to
-  // plain values, `concat:` with documents brings whole documents back, and
-  // every other filter (sort, where, first, last, ...) keeps what it was given.
+  // plain values, `concat:` or `default:` with documents can bring whole
+  // documents back, and every other filter (sort, where, first, last, ...)
+  // keeps what it was given.
   const carriesDocuments = (expression) => {
     const [subject, ...filters] = splitFilters(expression);
     let documents = holdsDocuments(subject);
     for (const filter of filters) {
       const [, name, argument = ''] = filter.match(/^([\w-]+)\s*:?\s*(.*)$/s) || [];
       if (REDUCING_FILTER.test(filter)) documents = false;
-      else if (name === 'concat' && holdsDocuments(argument.trim())) documents = true;
+      else if ((name === 'concat' || name === 'default') && holdsDocuments(argument.trim())) documents = true;
     }
     return documents;
   };
 
-  // Walk assigns and outputs in source order, so an assign only affects the
-  // outputs after it.
+  // Comment blocks are never rendered: blank them out, keeping line numbers.
+  const blankComments = (text) =>
+    text.replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, (block) =>
+      block.replace(/[^\n]/g, ' ')
+    );
+
+  // Walk block tags, assigns and outputs in source order, so an assign only
+  // affects the outputs after it. Inside a block that may not run (if, unless,
+  // case, for), an assign can add a document alias but never clears one.
   const findings = [];
-  const tags = /\{%-?\s*assign\s+([\w-]+)\s*=\s*([\s\S]*?)-?%\}|\{\{-?([\s\S]*?)-?\}\}/g;
-  for (const match of source.matchAll(tags)) {
-    const [, name, assigned, output] = match;
+  const tags =
+    /\{%-?\s*(if|unless|case|for|tablerow|endif|endunless|endcase|endfor|endtablerow)\b[\s\S]*?-?%\}|\{%-?\s*assign\s+([\w-]+)\s*=\s*([\s\S]*?)-?%\}|\{\{-?([\s\S]*?)-?\}\}/g;
+  let conditionalDepth = 0;
+  for (const match of blankComments(source).matchAll(tags)) {
+    const [, block, name, assigned, output] = match;
+    if (block) {
+      conditionalDepth = Math.max(0, conditionalDepth + (block.startsWith('end') ? -1 : 1));
+      // {% for model in site.models %}: each model is a whole document.
+      const loop = match[0].match(/^\{%-?\s*(?:for|tablerow)\s+([\w-]+)\s+in\s+(.+?)\s*-?%\}$/s);
+      if (loop && carriesDocuments(loop[2].split(/\s+(?:limit|offset|reversed|cols)\b/)[0])) {
+        docVars.add(loop[1]);
+      }
+      continue;
+    }
     if (name) {
       if (carriesDocuments(assigned)) docVars.add(name);
-      else docVars.delete(name);
+      else if (conditionalDepth === 0) docVars.delete(name);
       continue;
     }
 
@@ -159,6 +183,45 @@ test('detector flags whole-collection jsonify and allows field-level jsonify', (
     1
   );
 
+  // `default:` can return the collection when the input is nil.
+  assert.equal(findCollectionJsonify('{{ x | default: site.models | jsonify }}', labels).length, 1);
+  assert.equal(findCollectionJsonify('{% assign y = x | default: site.models %}{{ y | jsonify }}', labels).length, 1);
+
+  // Indexed and first/last accessors select whole documents.
+  assert.equal(findCollectionJsonify('{{ site.models[0] | jsonify }}', labels).length, 1);
+  assert.equal(findCollectionJsonify('{{ site.models.first | jsonify }}', labels).length, 1);
+  assert.equal(findCollectionJsonify('{% assign m = site.models[0] %}{{ m | jsonify }}', labels).length, 1);
+  assert.equal(findCollectionJsonify('{% assign ms = site.models %}{{ ms[1] | jsonify }}', labels).length, 1);
+
+  // An assign in a block that may not run does not clear the alias.
+  assert.equal(
+    findCollectionJsonify('{% assign m = site.models %}{% if x %}{% assign m = "y" %}{% endif %}{{ m | jsonify }}', labels)
+      .length,
+    1
+  );
+  assert.equal(
+    findCollectionJsonify(
+      '{% assign m = site.models %}{% case x %}{% when 1 %}{% assign m = 1 %}{% endcase %}{{ m | jsonify }}',
+      labels
+    ).length,
+    1
+  );
+
+  // A loop variable over a collection is a whole document.
+  assert.equal(findCollectionJsonify('{% for m in site.models %}{{ m | jsonify }}{% endfor %}', labels).length, 1);
+  assert.equal(
+    findCollectionJsonify('{% for m in site.models limit: 3 reversed %}{{ m | jsonify }}{% endfor %}', labels).length,
+    1
+  );
+
+  // Comment blocks are ignored, and line numbers stay correct after them.
+  const commented = findCollectionJsonify(
+    '{% assign m = site.models %}{% comment %}\n{% assign m = "y" %}\n{% endcomment %}\n{{ m | jsonify }}',
+    labels
+  );
+  assert.equal(commented.length, 1);
+  assert.equal(commented[0].line, 4);
+
   const allowed = [
     '{{ post.title | jsonify }}',
     '{{ site.title | jsonify }}',
@@ -171,6 +234,13 @@ test('detector flags whole-collection jsonify and allows field-level jsonify', (
     '{{ site.models | concat: site.posts | map: "name" | jsonify }}',
     '{{ site.models | map: "name" | concat: site.data.extra | jsonify }}',
     '{{ site.models | where: "category", "a|b" | size | jsonify }}',
+    '{{ site.models[0].name | jsonify }}',
+    '{{ site.models.first.name | jsonify }}',
+    '{{ x | default: site.models | map: "name" | jsonify }}',
+    '{{ x | default: "none" | jsonify }}',
+    '{% comment %}{{ site.models | jsonify }}{% endcomment %}',
+    '{% assign m = site.models %}{% if x %}{% endif %}{% assign m = "y" %}{{ m | jsonify }}',
+    '{% for post in site.posts %}{{ post.title | jsonify }}{% endfor %}',
   ];
   for (const source of allowed) {
     assert.deepEqual(findCollectionJsonify(source, labels), [], source);
