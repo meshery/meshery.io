@@ -131,3 +131,15 @@ test('blog listing lazy-loads images after the first and reserves their size', {
   assert.match(plain, /\swidth="640" height="480"/);
   assert.doesNotMatch(unknown, /\s(width|height)=/);
 });
+
+test('blog listing styles come before the posts they lay out', () => {
+  const page = fs.readFileSync(path.join(root, 'blog', 'index.html'), 'utf8');
+  const styles = page.indexOf('<style>');
+  const content = page.indexOf('<div class="blog-container">');
+
+  assert.ok(styles !== -1 && content !== -1);
+  assert.ok(
+    styles < content,
+    'styles after the content let the posts paint without their layout, and the page jumps',
+  );
+});
