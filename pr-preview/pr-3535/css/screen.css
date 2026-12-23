@@ -1246,7 +1246,21 @@ div.highlight pre.highlight code {
 .toggle .innerDiv h3, .toggle .innerDiv p {
   color: var(--color-secondary-dark);
 }
-.toggle .innerDiv p a {
+.toggle .innerDiv .install-shortcut {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.toggle .innerDiv .install-shortcut:hover {
+  text-decoration: underline;
+}
+.toggle .innerDiv .install-shortcut:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.toggle .innerDiv p a, .toggle .innerDiv .install-shortcut {
   color: var(--color-secondary-dark);
   font-weight: 600;
 }
@@ -3424,22 +3438,22 @@ body.dark-mode .leaderboard-table tbody tr:hover {
 .calendar-meetings .catalog-subtext {
   margin-bottom: 2rem;
 }
-.calendar-meetings .fc-button,
-.calendar-meetings .fc-button-primary {
-  transition: all 0.4s;
+.calendar-meetings #calendar .fc-button {
+  transition: background-color 0.2s;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
   border: none;
-  color: var(--color-white);
+  color: var(--color-on-brand);
   background-color: var(--brand-color-secondary);
 }
-.calendar-meetings .fc-button:hover,
-.calendar-meetings .fc-button-primary:hover {
+.calendar-meetings #calendar .fc-button:hover {
   background-color: var(--brand-color-primary);
 }
-.calendar-meetings .fc-right > .fc-addToCalendar-button {
-  color: var(--color-white);
+.calendar-meetings #calendar .fc-right > .fc-addToCalendar-button {
+  color: var(--color-on-brand);
   background-color: var(--action-color-dark);
 }
-.calendar-meetings .fc-right > .fc-addToCalendar-button:hover {
+.calendar-meetings #calendar .fc-right > .fc-addToCalendar-button:hover {
   background-color: var(--action-color-dark-hover);
 }
 .calendar-meetings a.fc-event,
@@ -3462,17 +3476,150 @@ body.dark-mode .leaderboard-table tbody tr:hover {
   color: var(--color-white);
   text-decoration: none;
 }
+.calendar-meetings #calendar-timezone, .calendar-meetings #calendar-status {
+  font-size: 0.95rem;
+}
+.calendar-meetings #calendar-status:not(:empty) {
+  margin-top: 1rem;
+}
+.calendar-meetings #calendar.calendar-load-failed .fc-list-empty,
+.calendar-meetings #calendar.calendar-loading .fc-list-empty {
+  display: none;
+}
+.calendar-meetings #calendar .fc-list-view {
+  text-align: left;
+  border-color: var(--color-grey-light);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-primary-light);
+}
+.calendar-meetings #calendar .fc-list-heading td,
+.calendar-meetings #calendar .fc-list-empty {
+  background: var(--color-primary-dark);
+  color: var(--color-secondary-dark);
+}
+.calendar-meetings #calendar .fc-list-item td {
+  color: var(--color-secondary-dark);
+  border-color: var(--color-grey-light);
+}
+.calendar-meetings #calendar .fc-list-item:hover td {
+  background: var(--color-primary-medium);
+}
+.calendar-meetings #calendar .fc-list-item-title a {
+  color: var(--color-secondary-dark);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.calendar-meetings #calendar .fc-button:focus-visible,
+.calendar-meetings #calendar .fc-list-item-title a:focus-visible {
+  outline: 3px solid var(--color-secondary-dark);
+  outline-offset: 2px;
+}
+.calendar-meetings #calendar .fc-button[aria-pressed=true] {
+  background-color: var(--brand-color-primary);
+  color: var(--color-on-brand);
+  box-shadow: inset 0 -3px 0 var(--color-on-brand);
+}
+.calendar-meetings #calendar .fc-toolbar.fc-header-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "title title" "navigation views";
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.calendar-meetings #calendar .fc-toolbar .fc-center {
+  grid-area: title;
+  float: none;
+}
+.calendar-meetings #calendar .fc-toolbar h2 {
+  float: none;
+  font-size: 1.5rem;
+  line-height: 1.4;
+  margin: 0;
+}
+.calendar-meetings #calendar .fc-toolbar .fc-left {
+  grid-area: navigation;
+  float: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.calendar-meetings #calendar .fc-toolbar .fc-right {
+  grid-area: views;
+  float: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+.calendar-meetings #calendar .fc-toolbar .fc-left > *,
+.calendar-meetings #calendar .fc-toolbar .fc-right > * {
+  margin-left: 0;
+}
+.calendar-meetings #calendar .fc-button-group .fc-button[aria-pressed=false] {
+  background: var(--color-primary-dark);
+  color: var(--color-secondary-dark);
+}
+.calendar-meetings #calendar .fc-button-group .fc-button[aria-pressed=false]:hover {
+  background: var(--color-primary-medium);
+}
+.calendar-meetings #calendar .fc-list-view .fc-scroller {
+  height: auto !important;
+}
+.calendar-meetings #calendar .fc-list-heading td {
+  padding: 0.75rem 1rem;
+  font-size: 0.95rem;
+}
+.calendar-meetings #calendar .fc-list-item td {
+  padding: 1rem;
+  line-height: 1.5;
+  vertical-align: top;
+}
+.calendar-meetings #calendar .fc-list-item-time {
+  font-variant-numeric: tabular-nums;
+}
+.calendar-meetings #calendar .fc-list-item-marker {
+  padding-left: 0;
+  padding-right: 0;
+}
+.calendar-meetings #calendar .fc-event-dot {
+  background-color: var(--brand-color-secondary);
+}
+.calendar-meetings #calendar .fc-list-empty-wrap2 {
+  position: relative;
+}
+.calendar-meetings #calendar .fc-list-empty-wrap1 {
+  height: 10rem;
+}
+@media (max-width: 768px) {
+  .calendar-meetings #calendar .fc-toolbar.fc-header-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "navigation" "views";
+  }
+  .calendar-meetings #calendar .fc-toolbar .fc-left,
+  .calendar-meetings #calendar .fc-toolbar .fc-right {
+    justify-content: center;
+  }
+  .calendar-meetings #calendar .fc-list-item td {
+    padding: 0.75rem 0.5rem;
+  }
+  .calendar-meetings #calendar .fc-list-item-marker {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-meetings #calendar .fc-button {
+    transition: none;
+  }
+}
 .calendar-meetings .fc-unthemed td.fc-today {
   background: color-mix(in srgb, var(--brand-color-secondary) 20%, transparent);
 }
 .calendar-meetings .fc-unthemed td.fc-today .fc-day-number {
   color: var(--color-secondary-light);
   font-weight: bold;
-}
-@media (max-width: 574px) {
-  .calendar-meetings .fc-prev-button, .calendar-meetings .fc-next-button, .calendar-meetings .fc-today-button {
-    margin: 5px;
-  }
 }
 
 .calendar-row {
