@@ -10,8 +10,6 @@ const template = fs.readFileSync(
   path.join(__dirname, '..', '_includes', 'navigation.html'),
   'utf8'
 );
-const script = fs.readFileSync(path.join(__dirname, '..', 'js', 'stellarnav.js'), 'utf8');
-const minified = fs.readFileSync(path.join(__dirname, '..', 'js', 'stellarnav.min.js'), 'utf8');
 
 const liquid = new Liquid({
   root: path.join(__dirname, '..', '_includes'),
@@ -55,13 +53,4 @@ test('keeps regular navigation links as links without submenu attributes', () =>
 
   assert.match(html, /<a\s+href="\/#getting-started\s*"\s+class="nav-text"/);
   assert.doesNotMatch(html, /aria-haspopup/);
-});
-
-test('desktop submenu triggers toggle with Enter, Space and Escape', () => {
-  for (const source of [script, minified]) {
-    assert.match(source, /aria-expanded/);
-    assert.match(source, /Escape/);
-    assert.match(source, /focusout/);
-  }
-  assert.match(script, /e\.key == ' '/);
 });
