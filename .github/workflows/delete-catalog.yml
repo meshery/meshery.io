@@ -240,6 +240,7 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@04702edda442b2e678b25b537cec683a1493fcb9 # v7.1.0
         with:
           file_pattern: catalog/* collections/_catalog/* collections/_filters/*
+          disable_globbing: true
           commit_user_name: l5io
           commit_user_email: ci@meshery.io
           commit_options: '--signoff'
@@ -262,6 +263,9 @@ jobs:
 
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
+
+          git config user.name "l5io"
+          git config user.email "ci@meshery.io"
 
           for attempt in 1 2 3; do
             fetch_log=$(mktemp)
