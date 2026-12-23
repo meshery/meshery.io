@@ -16,7 +16,7 @@ function writeExecutable(file, content) {
 function runInstaller(curlScript) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'meshery-install-'));
   try {
-    const [bin, installDir, work] = ['bin', 'target', 'work'].map((name) => {
+    const [bin, installDir, tmp, work] = ['bin', 'target', 'tmp', 'work'].map((name) => {
       const dir = path.join(root, name);
       fs.mkdirSync(dir);
       return dir;
@@ -36,6 +36,7 @@ function runInstaller(curlScript) {
       env: {
         PATH: `${bin}${path.delimiter}${process.env.PATH}`,
         HOME: root,
+        TMPDIR: tmp,
         SUDO_USER: '',
         MESHERY_VERSION: 'v1.0.0',
         MESHERY_INSTALL_DIR: installDir,
@@ -49,6 +50,7 @@ function runInstaller(curlScript) {
       existingTarballContent: fs.existsSync(existingTarball)
         ? fs.readFileSync(existingTarball, 'utf8')
         : null,
+      tmpEntries: fs.readdirSync(tmp),
       workEntries: fs.readdirSync(work),
       installedBinaryExists: fs.existsSync(path.join(installDir, 'mesheryctl'))
     };
@@ -80,6 +82,7 @@ for (const [name, curlScript, expectedStatus, expectedBinary] of [
 
       assert.equal(result.status, expectedStatus, result.output);
       assert.equal(result.existingTarballContent, 'existing file\n');
+      assert.deepEqual(result.tmpEntries, []);
       assert.deepEqual(result.workEntries, ['meshery.tar.gz']);
       assert.equal(result.installedBinaryExists, expectedBinary);
     }

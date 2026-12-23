@@ -171,9 +171,9 @@ NAME="mesheryctl-${MESHERY_VERSION}"
 URL="https://github.com/meshery/meshery/releases/download/${MESHERY_VERSION}/mesheryctl_${MESHERY_VERSION:1}_${OSEXT}_${OSARCHITECTURE}.tar.gz"
 FILENAME="mesheryctl_${MESHERY_VERSION:1}_${OSEXT}_${OSARCHITECTURE}.tar.gz"
 
-work_dir=$(mktemp -d 2>/dev/null || mktemp -d -t meshery-install)
+work_dir=$(mktemp -d)
 if [ -z "$work_dir" ] || [ ! -d "$work_dir" ]; then
-  printf "Disk space is low on the system, Re-try installation after cleaning up some files.\n"
+  printf "Unable to create a temporary directory for installation. Check that TMPDIR is writable and re-run.\n" >&2
   exit 1;
 fi
 
@@ -200,7 +200,7 @@ fi
 
 extract_dir="${work_dir}/extract"
 if ! mkdir "$extract_dir" ; then
-  printf "Disk space is low on the system, Re-try installation after cleaning up some files.\n"
+  printf "Unable to create a temporary directory for installation. Check that TMPDIR is writable and re-run.\n" >&2
   exit 1;
 fi
 
