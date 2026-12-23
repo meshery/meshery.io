@@ -16,10 +16,20 @@ function frontMatter(source) {
 }
 
 function blockNumber(yaml, blockName, key) {
-  const block = yaml.match(new RegExp(`^${blockName}:[ \\t]*\\r?\\n((?:[ \\t]+.*(?:\\r?\\n|$))*)`, 'm'));
-  if (!block) return null;
-  const line = block[1].match(new RegExp(`^[ \\t]+${key}:[ \\t]*(\\d+)[ \\t]*$`, 'm'));
-  return line ? Number(line[1]) : null;
+  const lines = yaml.split(/\r?\n/);
+  const blockStart = lines.findIndex((line) =>
+    new RegExp(`^${blockName}:[ \\t]*(?:#.*)?$`).test(line)
+  );
+  if (blockStart === -1) return null;
+  const valuePattern = new RegExp(`^[ \\t]+${key}:[ \\t]*(\\d+)[ \\t]*(?:#.*)?$`);
+  for (let i = blockStart + 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^[ \t]*(?:#.*)?$/.test(line)) continue;
+    if (!/^[ \t]/.test(line)) break;
+    const match = line.match(valuePattern);
+    if (match) return Number(match[1]);
+  }
+  return null;
 }
 
 function readPerPage(repoRoot = REPO_ROOT) {
@@ -46,7 +56,20 @@ function readPublishedPostUrls(siteDir) {
     throw new Error(`Could not read published posts from ${searchFile}: ${error.message}`);
   }
   if (!Array.isArray(entries)) throw new Error(`${searchFile} is not a JSON array`);
-  return entries.map((entry) => String((entry && entry.url) || '').trim()).filter(Boolean);
+  const urls = [];
+  const seen = new Set();
+  const duplicates = new Set();
+  entries.forEach((entry, index) => {
+    const url = String((entry && entry.url) || '').trim();
+    if (!url) throw new Error(`${searchFile} entry ${index} has no url`);
+    if (seen.has(url)) duplicates.add(url);
+    seen.add(url);
+    urls.push(url);
+  });
+  if (duplicates.size > 0) {
+    throw new Error(`${searchFile} has duplicate post url(s): ${[...duplicates].join(', ')}`);
+  }
+  return urls;
 }
 
 function findListingPages(siteDir) {
