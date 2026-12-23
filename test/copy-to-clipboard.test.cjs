@@ -35,6 +35,7 @@ test('renders a native button so the copy control is keyboard focusable', () => 
   assert.match(html, /<button\b[^>]*type="button"/);
   assert.match(html, /aria-label="Copy to clipboard"/);
   assert.match(html, /data-clipboard-target="#start-helm-v3"/);
+  assert.match(html, /color:\s*var\(--brand-color-primary\)/);
   assert.doesNotMatch(html, /<a\b/);
 });
 
