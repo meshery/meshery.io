@@ -41,13 +41,24 @@ function setup(intl = Intl) {
     addEventListener: (name, fn) => { assert.equal(name, 'DOMContentLoaded'); ready = fn; },
     getElementById: (id) => elements[id]
   };
+  const requests = [];
+  let calendar;
+  const googleSource = {
+    parseMeta: (raw) => raw.googleCalendarId ? raw : null,
+    fetch: (args, success, failure) => { requests.push({ args, success, failure }); }
+  };
   const FullCalendar = { Calendar: class {
-    constructor(element, config) { assert.equal(element, el); options = config; }
+    constructor(element, config) {
+      assert.equal(element, el);
+      options = config;
+      calendar = this;
+      this.pluginSystem = { hooks: { eventSourceDefs: [googleSource] } };
+    }
     render() { rendered = true; }
   } };
   vm.runInNewContext(source, { document, FullCalendar, Intl: intl, queueMicrotask: (fn) => pending.push(fn), window: { open: (...args) => opened.push(args) } });
   ready();
-  return { options, rendered, timezone, status, buttons, navigation, attrs, classes, opened, listeners, pending, document };
+  return { options, rendered, timezone, status, buttons, navigation, attrs, classes, opened, listeners, pending, document, calendar, requests, googleSource };
 }
 
 test('calendar preserves month defaults and configures weekly agenda', () => {
@@ -113,6 +124,22 @@ test('loading failure remains distinct from an empty week and clears on retry', 
   options.loading(false);
   assert.equal(status.textContent, '');
   assert.equal(classes.has('calendar-load-failed'), false);
+});
+
+test('late failure from a superseded request does not overwrite the current week', () => {
+  const state = setup();
+  const source = state.calendar.pluginSystem.hooks.eventSourceDefs[0];
+  let failures = 0;
+  let successes = 0;
+  source.fetch({}, () => { successes++; }, () => { failures++; });
+  source.fetch({}, () => { successes++; }, () => { failures++; });
+  state.requests[1].success({ rawEvents: [] });
+  state.requests[0].failure({ message: 'outdated' });
+  assert.equal(successes, 1);
+  assert.equal(failures, 0);
+  state.requests[1].failure({ message: 'current' });
+  assert.equal(failures, 1);
+  assert.notEqual(source, state.googleSource);
 });
 
 test('calendar subscription opens without an opener or referrer', () => {
