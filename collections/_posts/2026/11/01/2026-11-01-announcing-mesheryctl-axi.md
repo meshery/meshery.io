@@ -10,7 +10,7 @@ categories:
   - extensions
   - platform-engineering
 redirect_from: /blog/announcing-mesheryctl-axi/
-featured-image: /assets/images/posts/2026/announcing-mesheryctl-axi/announcing-mesheryctl-axi.png
+featured-image: /assets/images/posts/2026/06/meshery-extension-closeup.webp
 ---
 
 Your AI agent is already driving your terminal. The question is whether the tools it calls were built for its eyes. `mesheryctl` was built for yours: human-readable tables, box-drawing characters, prose summaries. An agent reads all of that too, and pays for every repeated character in tokens. `mesheryctl-axi` is the new answer: an agent-ergonomic wrapper around `mesheryctl` that speaks TOON, never prompts, and tells the agent exactly what to do next.

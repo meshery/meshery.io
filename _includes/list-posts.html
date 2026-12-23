@@ -12,9 +12,11 @@
 						 data-logo-for-dark="{{- post_dark_image | relative_url -}}"
 						 data-logo-for-light="{{- post_light_image | relative_url -}}"
 						 alt="{{ post.title | escape }}"
-						 class="featured-image logo-dark-light">
+						 class="featured-image logo-dark-light"
+						 {{ post_dark_image | image_size_attributes }}
+						 {%- unless forloop.first %} loading="lazy"{% endunless %}>
 				{%- else -%}
-					<img src="{{- post_dark_image | relative_url -}}" alt="{{ post.title | escape }}" class="featured-image">
+					<img src="{{- post_dark_image | relative_url -}}" alt="{{ post.title | escape }}" class="featured-image" {{ post_dark_image | image_size_attributes }}{% unless forloop.first %} loading="lazy"{% endunless %}>
 				{%- endif -%}
 			{%- endif -%}
 			{{ post.excerpt }}

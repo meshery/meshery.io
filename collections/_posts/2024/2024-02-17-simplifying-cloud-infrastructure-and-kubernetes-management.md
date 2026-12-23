@@ -7,7 +7,7 @@ categories:
   - cloud
   - kubernetes
 #layout: post
-featured-image: /assets/images/posts/2024/2024-02-17-simplifying-cloud-infrastructure-and-kubernetes-management/meshery-catalog.png
+featured-image: /assets/images/posts/2024/2024-02-17-simplifying-cloud-infrastructure-and-kubernetes-management/meshery-catalog.webp
 redirect_from:
   - /blog/simplifying-cloud-infrastructure-and-kubernetes-management
   - /blog/simplifying-cloud-infrastructure-and-kubernetes-management/
@@ -43,7 +43,7 @@ In the world of cloud computing and Kubernetes-based infrastructure, managing an
 
 ## Meshery Catalog
 
-<img alt="Meshery Catalog" src="/assets/images/posts/2024/2024-02-17-simplifying-cloud-infrastructure-and-kubernetes-management/meshery-catalog.png" width="100%" />
+<img alt="Meshery Catalog" src="/assets/images/posts/2024/2024-02-17-simplifying-cloud-infrastructure-and-kubernetes-management/meshery-catalog.webp" width="100%" />
 
 [Meshery Catalog](https://meshery.io/catalog) is a valuable component of the Meshery platform, functioning as a cloud marketplace that simplifies the deployment and management of cloud-native infrastructure. It provides a user-friendly interface for browsing, discovering, and sharing configurations and patterns for Kubernetes-based infrastructure and tools. With Meshery Catalog, organizations can streamline their cloud-native development and operations processes.
 
