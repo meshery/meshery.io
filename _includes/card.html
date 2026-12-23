@@ -1,40 +1,46 @@
 
 
-<a href="{{ pattern.permalink | relative_url }}" ontouchstart="">
-<div class= "card link">  
+{% capture safe_pattern_url %}{% include safe-url.html url=pattern.permalink %}{% endcapture %}
+{% assign safe_pattern_url = safe_pattern_url | strip %}
+{% assign encoded_pattern_id = pattern.patternId | append: '' | uri_escape | escape %}
+{% if safe_pattern_url != "" %}
+<a href="{{ safe_pattern_url | relative_url | escape }}" ontouchstart="">
+{% endif %}
+<div class="card link">
     <div class="card-inner">
       <div class="front">
-        <div class="chip" style=" background-color: var(--brand-color-primary);">
-          <small class="pattern-type"> {{pattern.type | upcase }}</small>
+        <div class="chip" style="background-color: var(--brand-color-primary);">
+          <small class="pattern-type">{{ pattern.type | upcase | escape }}</small>
         </div>
-        <h4 class="pattern-name">{{pattern.name}}</h4>
+        <h4 class="pattern-name">{{ pattern.name | escape }}</h4>
         <div class="pattern-image-container">
           <!-- loading=lazy and decoding=async optimize network and offload image decoding from main thread -->
-          <img class= "pattern-image" alt="" 
-          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId}}-light.png"
-          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId}}-dark.png"
-          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{pattern.patternId}}-light.png"
-          onerror="this.src='{{site.baseurl}}/assets/images/logos/service-mesh-pattern.svg'; this.style.width = '40%'"
+          <img class="pattern-image" alt=""
+          data-snapshot-light="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{ encoded_pattern_id }}-light.png"
+          data-snapshot-dark="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{ encoded_pattern_id }}-dark.png"
+          src="https://cdn.jsdelivr.net/gh/meshery-extensions/meshery-extensions-packages@master/action-assets/design-assets/{{ encoded_pattern_id }}-light.png"
+          onerror="this.onerror=null;this.src='{{ site.baseurl }}/assets/images/logos/service-mesh-pattern.svg';this.style.width='40%'"
           loading="lazy"
           decoding="async"/>
         </div>
         <h6 class="pattern-id">
-          
-          <span id="patId{{pattern.patternId}}" class="pat">
-            {% assign bigPatId = pattern.patternId%}
+          <span data-pattern-id="{{ pattern.patternId | escape }}" class="pat">
+            {% assign bigPatId = pattern.patternId | append: '' %}
             {% assign patId = bigPatId | split: "-" %}
-   
+
             {% if patId[2] %}
-              MESHERY{{patId[2]}}
-            {%else%}
-              {{pattern.patternId}}
+              MESHERY{{ patId[2] | escape }}
+            {% else %}
+              {{ pattern.patternId | escape }}
             {% endif %}
           </span>
         </h6>
-      </div> 
+      </div>
       <div class="back">
-        
+
       </div>
     </div>
-  </div>  
+  </div>
+{% if safe_pattern_url != "" %}
 </a>
+{% endif %}
