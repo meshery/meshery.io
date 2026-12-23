@@ -57,7 +57,7 @@ test('calendar preserves month defaults and configures weekly agenda', () => {
   assert.equal(options.timeZone, 'local');
   assert.equal(options.displayEventTime, false);
   assert.equal(options.views.listWeek.displayEventTime, true);
-  assert.equal(options.views.listWeek.eventTimeFormat.hour12, false);
+  assert.equal(typeof options.views.listWeek.eventTimeFormat.hour12, 'boolean');
   assert.match(options.header.left, /prev,next today/);
   assert.match(options.header.right, /dayGridMonth,listWeek/);
   assert.match(options.header.right, /addToCalendar/);
@@ -70,6 +70,19 @@ test('timezone label uses resolved browser timezone and has a safe fallback', ()
   assert.match(resolved.timezone.textContent, /Asia\/Kolkata/);
   const unavailable = setup({ DateTimeFormat: () => { throw new Error('unsupported'); } });
   assert.match(unavailable.timezone.textContent, /browser’s local timezone/);
+});
+
+test('meeting time format follows the browser hour preference with a safe fallback', () => {
+  for (const hour12 of [true, false]) {
+    const intl = { DateTimeFormat: (_locale, options) => ({
+      resolvedOptions: () => options ? { hour12 } : { timeZone: 'Asia/Kolkata' }
+    }) };
+    assert.equal(setup(intl).options.views.listWeek.eventTimeFormat.hour12, hour12);
+  }
+  const unsupported = { DateTimeFormat: () => { throw new Error('unsupported'); } };
+  assert.equal(setup(unsupported).options.views.listWeek.eventTimeFormat.hour12, false);
+  const missing = { DateTimeFormat: () => ({ resolvedOptions: () => ({}) }) };
+  assert.equal(setup(missing).options.views.listWeek.eventTimeFormat.hour12, false);
 });
 
 test('view state reflects the active view without disabling navigation', () => {
@@ -100,6 +113,14 @@ test('loading failure remains distinct from an empty week and clears on retry', 
   options.loading(false);
   assert.equal(status.textContent, '');
   assert.equal(classes.has('calendar-load-failed'), false);
+});
+
+test('calendar subscription opens without an opener or referrer', () => {
+  const { options, opened } = setup();
+  options.customButtons.addToCalendar.click();
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0][1], '_blank');
+  assert.equal(opened[0][2], 'noopener,noreferrer');
 });
 
 test('event links retain popup behavior', () => {

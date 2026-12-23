@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const timezone = document.getElementById('calendar-timezone');
   const status = document.getElementById('calendar-status');
   let hasError = false;
+  let hour12 = false;
 
   try {
     const name = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -42,6 +43,12 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }, true);
 
+  try {
+    hour12 = Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12;
+  } catch {
+    // Keep the 24-hour fallback if browser locale information is unavailable.
+  }
+
   const calendar = new FullCalendar.Calendar(el, {
     plugins: ['dayGrid', 'list', 'googleCalendar'],
     defaultView: 'dayGridMonth',
@@ -51,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function() {
       addToCalendar: {
         text: 'Add To Your Calendar',
         click: function() {
-          window.open(subscriptionUrl, '_blank');
+          window.open(subscriptionUrl, '_blank', 'noopener,noreferrer');
         }
       }
     },
@@ -64,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function() {
     views: {
       listWeek: {
         displayEventTime: true,
-        eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+        eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: typeof hour12 === 'boolean' ? hour12 : false },
         listDayFormat: { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' },
         listDayAltFormat: false
       }
