@@ -14,9 +14,9 @@
 						 alt="{{ post.title | escape }}"
 						 class="featured-image logo-dark-light"
 						 {{ post_dark_image | image_size_attributes }}
-						 {%- unless forloop.first %} loading="lazy"{% endunless %}>
+						 {%- if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
 				{%- else -%}
-					<img src="{{- post_dark_image | relative_url -}}" alt="{{ post.title | escape }}" class="featured-image" {{ post_dark_image | image_size_attributes }}{% unless forloop.first %} loading="lazy"{% endunless %}>
+					<img src="{{- post_dark_image | relative_url -}}" alt="{{ post.title | escape }}" class="featured-image" {{ post_dark_image | image_size_attributes }}{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
 				{%- endif -%}
 			{%- endif -%}
 			{{ post.excerpt }}

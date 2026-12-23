@@ -84,6 +84,7 @@ const renderProgram = `
   input = JSON.parse(STDIN.read)
   Dir[File.join(input["root"], "_plugins", "image_size.rb")].each { |plugin| require plugin }
   config = Jekyll.configuration("source" => input["source"], "quiet" => true, "disable_disk_cache" => true)
+  Jekyll.logger.log_level = :warn
   site = Jekyll::Site.new(config)
   template = Liquid::Template.parse("{% include list-posts.html posts=posts %}")
   print template.render!({ "posts" => input["posts"] }, registers: { site: site, page: {} })
@@ -102,34 +103,70 @@ function renderListing(posts, images) {
       input: JSON.stringify({ root, source, posts }),
     });
     assert.equal(result.status, 0, result.stderr);
-    return result.stdout.match(/<img[^>]*class="featured-image[^>]*>/g) || [];
+    return {
+      images: result.stdout.match(/<img[^>]*class="featured-image[^>]*>/g) || [],
+      warnings: result.stderr.split('\n').filter((line) => line.includes('Image size:')),
+    };
   } finally {
     fs.rmSync(source, { recursive: true, force: true });
   }
 }
 
+const post = (title, image) => ({ title, url: `/blog/${title}/`, date: '2026-01-01', ...image });
+
 test('blog listing lazy-loads images after the first and reserves their size', { skip: !hasJekyll }, () => {
-  const post = (title, image) => ({ title, url: `/blog/${title}/`, date: '2026-01-01', ...image });
-  const images = renderListing(
+  const { images, warnings } = renderListing(
     [
       post('first', { 'featured-image': '/first.png' }),
       post('themed', { 'featured-image': '/dark.png', 'featured-image-light': '/light.png' }),
       post('plain', { 'featured-image': '/plain.png' }),
-      post('unknown-size', { 'featured-image': '/missing.png' }),
     ],
     { 'first.png': [1600, 900], 'dark.png': [800, 600], 'light.png': [800, 600], 'plain.png': [640, 480] },
   );
 
-  assert.equal(images.length, 4);
-  const [first, themed, plain, unknown] = images;
+  assert.equal(images.length, 3);
+  const [first, themed, plain] = images;
 
   assert.doesNotMatch(first, /loading=/, 'the first image is visible on load and must not be lazy');
-  for (const image of [themed, plain, unknown]) assert.match(image, /\sloading="lazy"/);
+  assert.match(first, /\sfetchpriority="high"/);
+  for (const image of [themed, plain]) {
+    assert.match(image, /\sloading="lazy"/);
+    assert.doesNotMatch(image, /fetchpriority=/);
+  }
 
   assert.match(first, /\swidth="1600" height="900"/);
   assert.match(themed, /\swidth="800" height="600"/);
   assert.match(plain, /\swidth="640" height="480"/);
-  assert.doesNotMatch(unknown, /\s(width|height)=/);
+  assert.deepEqual(warnings, []);
+});
+
+test('a themed first image is prioritized too', { skip: !hasJekyll }, () => {
+  const { images } = renderListing(
+    [post('themed', { 'featured-image': '/dark.png', 'featured-image-light': '/light.png' })],
+    { 'dark.png': [800, 600], 'light.png': [800, 600] },
+  );
+
+  assert.equal(images.length, 1);
+  assert.match(images[0], /\sfetchpriority="high"/);
+  assert.doesNotMatch(images[0], /loading=/);
+});
+
+test('a local image that is not found logs a build warning', { skip: !hasJekyll }, () => {
+  const { images, warnings } = renderListing(
+    [
+      post('typo', { 'featured-image': '/missing.png' }),
+      post('encoded', { 'featured-image': '/my%20image.png' }),
+      post('external', { 'featured-image': 'https://example.com/a.png' }),
+      post('protocol-relative', { 'featured-image': '//example.com/b.png' }),
+    ],
+    { 'my image.png': [640, 480] },
+  );
+
+  assert.equal(images.length, 4);
+  for (const image of images) assert.doesNotMatch(image, /\s(width|height)=/);
+  assert.equal(warnings.length, 2, warnings.join('\n'));
+  assert.match(warnings[0], /\/missing\.png is not a file/);
+  assert.match(warnings[1], /\/my%20image\.png is not a file/);
 });
 
 test('blog listing styles come before the posts they lay out', () => {
