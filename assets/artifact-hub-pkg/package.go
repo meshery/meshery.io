@@ -55,21 +55,33 @@ func main() {
 	page, err := fetchCatalogPatterns()
 	if err != nil {
 		log.Error(err)
-		return
+		os.Exit(1)
 	}
-	if page.Patterns == nil {
-		return
+	if page.Patterns == nil || len(*page.Patterns) == 0 {
+		fmt.Fprintln(os.Stderr, "no catalog patterns returned")
+		os.Exit(1)
 	}
 
+	failed := false
 	for _, pattern := range *page.Patterns {
-		if err := processPattern(pattern, token); err != nil {
+		if err := processPattern(pattern); err != nil {
+			failed = true
 			log.Error(meshkitErrors.New(ErrProcessPatternCode, meshkitErrors.Alert,
 				[]string{"unable to process catalog pattern"},
 				[]string{err.Error()},
 				[]string{"fail to read/write file", "error regarding user info"},
 				[]string{"check the catalog pattern file", "check for updated files"},
 			))
+			continue
 		}
+		// A failed snapshot dispatch does not leave the catalog incomplete,
+		// so it is logged but does not block publishing.
+		if err := invokeGitHubAction(pattern.ID.String(), getPatternImageURL(pattern), token); err != nil {
+			log.Error(err)
+		}
+	}
+	if failed {
+		os.Exit(1)
 	}
 }
 
@@ -86,6 +98,9 @@ func fetchCatalogPatterns() (*designv1beta3.CatalogContentPage, error) {
 		return nil, ErrHTTPGetRequest(err, endpoint)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return nil, ErrHTTPGetRequest(fmt.Errorf("unexpected status %s", resp.Status), endpoint)
+	}
 
 	var page designv1beta3.CatalogContentPage
 	if err := json.NewDecoder(resp.Body).Decode(&page); err != nil {
@@ -94,7 +109,7 @@ func fetchCatalogPatterns() (*designv1beta3.CatalogContentPage, error) {
 	return &page, nil
 }
 
-func processPattern(pattern designv1beta3.MesheryPattern, token string) error {
+func processPattern(pattern designv1beta3.MesheryPattern) error {
 	patternID := pattern.ID.String()
 	patternImageURL := getPatternImageURL(pattern)
 	patternType := getPatternType(catalogTypeOf(pattern.CatalogData))
@@ -121,10 +136,7 @@ func processPattern(pattern designv1beta3.MesheryPattern, token string) error {
 		}
 	}
 
-	if err := writePatternFile(pattern, versionDir, patternType, patternInfo, patternCaveats, compatibility, patternImageURL); err != nil {
-		return err
-	}
-	return invokeGitHubAction(patternID, patternImageURL, token)
+	return writePatternFile(pattern, versionDir, patternType, patternInfo, patternCaveats, compatibility, patternImageURL)
 }
 
 func getPatternImageURL(pattern designv1beta3.MesheryPattern) string {
@@ -309,6 +321,13 @@ func invokeGitHubAction(contentID, assetLocation string, ghAccessToken string) e
 			[]string{"Check network connectivity", "Ensure the GitHub token is correct"})
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return meshkitErrors.New(ErrInvokeGitHubActionsCode, meshkitErrors.Alert,
+			[]string{"GitHub Actions workflow dispatch was rejected"},
+			[]string{fmt.Sprintf("GitHub returned status %s", resp.Status)},
+			[]string{"Invalid GitHub token", "Workflow not found"},
+			[]string{"Ensure the GitHub token is correct", "Check the snapshot workflow exists"})
+	}
 	return nil
 }
 
