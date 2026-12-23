@@ -6,36 +6,55 @@ on:
   issues:
     types: [labeled]
 
+permissions:
+  contents: read
+
 jobs:
   star-notify:
     if: github.event_name == 'watch'
     name: Notify Slack on star
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - name: Get current star count
+      - name: Build star notification payload
+        id: payload
+        env:
+          ACTOR: ${{ github.actor }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          echo "STARS=$(curl --silent 'https://api.github.com/repos/${{ github.repository }}' -H 'Accept: application/vnd.github.preview' | jq '.stargazers_count')" >> $GITHUB_ENV
+          stars=$(curl -sfSL "https://api.github.com/repos/${REPOSITORY}" -H "Accept: application/vnd.github+json" | jq -er '.stargazers_count')
+          safe_actor=$(printf '%s' "$ACTOR" | jq -Rr 'gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")')
+          safe_repo=$(printf '%s' "$REPOSITORY" | jq -Rr 'gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")')
+          text="<https://github.com/${safe_actor}|${safe_actor}> just starred <https://github.com/${safe_repo}/stargazers|${safe_repo}> bringing the total ⭐️ count up to: ${stars}"
+          payload=$(jq -nc --arg channel "CSK7N9TGX" --arg type "mrkdwn" --arg text "$text" '{channel: $channel, type: $type, text: $text}')
+          echo "json=${payload}" >> "$GITHUB_OUTPUT"
 
       - name: Notify Slack
-        uses: slackapi/slack-github-action@v2.1.1
+        uses: slackapi/slack-github-action@91efab103c0de0a537f72a35f6b8cda0ee76bf0a # v2.1.1
         with:
           method: chat.postMessage
           token: ${{ secrets.SLACK_BOT_TOKEN }}
-          payload: |
-            channel: CSK7N9TGX
-            type: "mrkdwn"
-            text: "<https://github.com/${{ github.actor }}|${{ github.actor }}> just starred <https://github.com/${{ github.repository }}/stargazers|${{ github.repository }}> bringing the total ⭐️ count up to: ${{ env.STARS }}"
+          payload: ${{ steps.payload.outputs.json }}
 
   good-first-issue-notify:
     if: github.event_name == 'issues' && (github.event.label.name == 'good first issue' || github.event.label.name == 'first-timers-only')
     name: Notify Slack for new good-first-issue
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
+      - name: Build issue notification payload
+        id: payload
+        env:
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          safe_url=$(printf '%s' "$ISSUE_URL" | jq -Rr 'gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")')
+          safe_title=$(printf '%s' "$ISSUE_TITLE" | jq -Rr 'gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("[\\r\\n]+"; " ")')
+          text=":new: Good first issue up for grabs: <${safe_url}|${safe_title}>"
+          payload=$(jq -nc --arg channel "C019426UBNY" --arg text "$text" '{channel: $channel, text: $text}')
+          echo "json=${payload}" >> "$GITHUB_OUTPUT"
+
       - name: Notify Slack
-        uses: slackapi/slack-github-action@v2.1.1
+        uses: slackapi/slack-github-action@91efab103c0de0a537f72a35f6b8cda0ee76bf0a # v2.1.1
         with:
           method: chat.postMessage
           token: ${{ secrets.SLACK_BOT_TOKEN }}
-          payload: |
-            channel: C019426UBNY
-            text: ":new: Good first issue up for grabs: <${{ github.event.issue.html_url }}|${{ github.event.issue.title }}>"
+          payload: ${{ steps.payload.outputs.json }}

@@ -6,51 +6,43 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: catalog-delete
+  cancel-in-progress: false
+  queue: max
+
 jobs:
   UpdateCloudNativeCatalog:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
       - name: Checkout Code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           token: ${{ secrets.GH_ACCESS_TOKEN }}
-      - name: Set env
-        run : |
-          echo "MESHERY_CLOUD_BASE_URL=https://cloud.meshery.io" >> $GITHUB_ENV
-          echo "MESHERY_CATALOG_FILES_DIR=catalog" >> $GITHUB_ENV
-      - name: Delete Catalog Patterns
-        run: |
-          patternType="${{ github.event.client_payload.type }}"
-          if [[ $patternType == "" ]]; then
-              patternType="Deployment"
-          fi
-          filename="${{ github.event.client_payload.pattern_id }}"
-          if [[ $filename != "" ]]; then
-            rm -rf "$MESHERY_CATALOG_FILES_DIR/$filename"
-            rm -f ./collections/_catalog/"$(echo $patternType | tr '[:upper:]' '[:lower:]')"/$filename.md
-          else
-            echo "No patterns to delete"
-          fi
 
-      - name: Delete Catalog Filters
-        run: |
-          filterType="${{ github.event.client_payload.type }}"
-          if [[ $filterType == "" ]]; then
-              filterType="wasm filter"
-          fi
-          filename="${{ github.event.client_payload.filter_id }}"
-          if [[ $filename != "" ]]; then
-            rm -rf "$MESHERY_CATALOG_FILES_DIR/$filename"
-            rm -f ./collections/_catalog/"$(echo $filterType | tr '[:upper:]' '[:lower:]')"/$filename.md
-          else
-            echo "No Filters to delete"
-          fi
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
 
-      - name: Pull changes from remote
-        run: git pull origin master
+      - name: Delete Catalog Items
+        env:
+          MESHERY_CATALOG_FILES_DIR: catalog
+          CATALOG_TYPE: ${{ github.event.client_payload.type }}
+          PATTERN_ID: ${{ github.event.client_payload.pattern_id }}
+          FILTER_ID: ${{ github.event.client_payload.filter_id }}
+        run: node .github/scripts/delete-catalog-item.js
+
+      - name: Pull latest changes from remote
+        run: git pull --rebase --autostash origin master
 
       - name: Commit
-        uses: stefanzweifel/git-auto-commit-action@v4
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7
         with:
           file_pattern: catalog/* collections/_catalog/*
           commit_user_name: l5io
