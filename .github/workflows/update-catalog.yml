@@ -155,6 +155,9 @@ jobs:
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
 
+          git config user.name "meshery-ci"
+          git config user.email "ci@meshery.io"
+
           for attempt in 1 2 3; do
             fetch_log=$(mktemp)
 
