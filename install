@@ -172,6 +172,7 @@ URL="https://github.com/meshery/meshery/releases/download/${MESHERY_VERSION}/mes
 FILENAME="mesheryctl_${MESHERY_VERSION:1}_${OSEXT}_${OSARCHITECTURE}.tar.gz"
 
 work_dir=$(mktemp -d)
+work_dir=$(cd -- "$work_dir" 2>/dev/null && pwd)
 if [ -z "$work_dir" ] || [ ! -d "$work_dir" ]; then
   printf "Unable to create a temporary directory for installation. Check that TMPDIR is writable and re-run.\n" >&2
   exit 1;
@@ -220,12 +221,24 @@ fi
 
 printf "\nInstalling mesheryctl in $install_dir.\n"
 WHOAMI=$(whoami)
-if mv "$extract_dir/mesheryctl" "$install_dir/mesheryctl" >/dev/null 2>&1; then
-  echo "mesheryctl installed."
+staged_bin=$(mktemp "${install_dir}/mesheryctl.tmp.XXXXXX" 2>/dev/null)
+if [ -n "$staged_bin" ]; then
+  if cp "$extract_dir/mesheryctl" "$staged_bin" && chmod 0755 "$staged_bin" && mv -f "$staged_bin" "$install_dir/mesheryctl"; then
+    echo "mesheryctl installed."
+  else
+    rm -f "$staged_bin"
+    echo "Cannot install mesheryctl. Check permissions of $WHOAMI for $install_dir."
+    exit 1
+  fi
 else
-  if sudo mv "$extract_dir/mesheryctl" "$install_dir/mesheryctl" ; then
+  staged_bin=$(sudo mktemp "${install_dir}/mesheryctl.tmp.XXXXXX") || {
+    echo "Cannot install mesheryctl. Check permissions of $WHOAMI for $install_dir."
+    exit 1
+  }
+  if sudo cp "$extract_dir/mesheryctl" "$staged_bin" && sudo chmod 0755 "$staged_bin" && sudo mv -f "$staged_bin" "$install_dir/mesheryctl"; then
     echo "Permission Resolved: mesheryctl installed using sudo permissions."
   else
+    sudo rm -f "$staged_bin"
     echo "Cannot install mesheryctl. Check permissions of $WHOAMI for $install_dir."
     exit 1
   fi
