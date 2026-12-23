@@ -10,9 +10,8 @@ const {
   checkBlogPagination,
   extractListedPostUrls,
   readPerPage,
+  readPublishedPostUrls,
 } = require('../scripts/check-blog-pagination.cjs');
-
-const repoRoot = path.join(__dirname, '..');
 
 function makeFixture({ posts, perPage = 2, pages }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pagination-check-'));
@@ -37,8 +36,51 @@ function listing(items) {
     .join('\n')}</ul>`;
 }
 
+function makeRepoFixture(blogIndexSource) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pagination-config-'));
+  fs.mkdirSync(path.join(root, 'blog'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'blog', 'index.html'), blogIndexSource);
+  return root;
+}
+
 test('readPerPage uses the blog/index.html override', () => {
-  assert.equal(readPerPage(repoRoot), 6);
+  const root = makeRepoFixture(
+    '---\npaginate:\n  collection: posts\n  per_page: 4\n  permalink: "/page:num"\n---\n'
+  );
+  assert.equal(readPerPage(root), 4);
+});
+
+test('readPerPage tolerates blank lines and trailing comments in the override block', () => {
+  const root = makeRepoFixture(
+    '---\npaginate:\n\n  collection: posts\n  # posts shown per page\n  per_page: 6 # posts per page\n---\n'
+  );
+  assert.equal(readPerPage(root), 6);
+});
+
+test('readPublishedPostUrls rejects entries without a url', () => {
+  const { siteDir } = makeFixture({
+    posts: ['/blog/a/'],
+    perPage: 2,
+    pages: { index: listing(['/blog/a/']) },
+  });
+  fs.writeFileSync(
+    path.join(siteDir, 'blog', 'search.json'),
+    JSON.stringify([{ url: '/blog/a/' }, { title: 'missing url' }])
+  );
+  assert.throws(() => readPublishedPostUrls(siteDir), /has no url/);
+});
+
+test('readPublishedPostUrls rejects duplicate urls', () => {
+  const { siteDir } = makeFixture({
+    posts: ['/blog/a/'],
+    perPage: 2,
+    pages: { index: listing(['/blog/a/']) },
+  });
+  fs.writeFileSync(
+    path.join(siteDir, 'blog', 'search.json'),
+    JSON.stringify([{ url: '/blog/a/' }, { url: '/blog/a/' }])
+  );
+  assert.throws(() => readPublishedPostUrls(siteDir), /duplicate post url/);
 });
 
 test('extractListedPostUrls ignores sidebar archive links', () => {
