@@ -6,7 +6,7 @@ date: 2025-09-30 08:00:00 -0500
 categories: 
   - community
   - open-source
-featured-image: /assets/images/posts/2025/hacktoberfest-2025-kickoff/hacktoberfest-meshery-theme.png
+featured-image: /assets/images/posts/2025/hacktoberfest-2025-kickoff/hacktoberfest-meshery-theme.webp
 redirect_from: /blog/hacktoberfest-2025-kickoff/
 ---
 

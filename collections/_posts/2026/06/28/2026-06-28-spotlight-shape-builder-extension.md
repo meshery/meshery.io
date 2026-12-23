@@ -7,7 +7,7 @@ categories:
   - community
   - extensibility
   - open-source
-featured-image: /assets/images/posts/2026/06/meshery-extension-closeup.png
+featured-image: /assets/images/posts/2026/06/meshery-extension-closeup.webp
 redirect_from: /blog/spotlight-shape-builder-extension/
 published: true
 ---
