@@ -171,8 +171,6 @@ NAME="mesheryctl-${MESHERY_VERSION}"
 URL="https://github.com/meshery/meshery/releases/download/${MESHERY_VERSION}/mesheryctl_${MESHERY_VERSION:1}_${OSEXT}_${OSARCHITECTURE}.tar.gz"
 FILENAME="mesheryctl_${MESHERY_VERSION:1}_${OSEXT}_${OSARCHITECTURE}.tar.gz"
 
-staged_bin=""
-staged_use_sudo=false
 if ! work_dir=$(mktemp -d) || [ -z "$work_dir" ] || [ ! -d "$work_dir" ]; then
   printf "Unable to create a temporary directory for installation. Check that TMPDIR is writable and re-run.\n" >&2
   exit 1;
@@ -183,13 +181,6 @@ if ! work_dir=$(CDPATH= cd -- "$work_dir" >/dev/null 2>&1 && pwd) || [ -z "$work
 fi
 
 cleanup() {
-  if [ -n "$staged_bin" ] && [ -e "$staged_bin" ]; then
-    if [ "$staged_use_sudo" = true ]; then
-      sudo rm -f "$staged_bin"
-    else
-      rm -f "$staged_bin"
-    fi
-  fi
   if [ -n "$work_dir" ] && [ -d "$work_dir" ]; then
     rm -rf "$work_dir"
   fi
@@ -233,23 +224,10 @@ fi
 
 printf "\nInstalling mesheryctl in $install_dir.\n"
 WHOAMI=$(whoami)
-staged_bin=$(mktemp "${install_dir}/mesheryctl.tmp.XXXXXX" 2>/dev/null)
-if [ -n "$staged_bin" ]; then
-  if cp "$extract_dir/mesheryctl" "$staged_bin" && chmod 0755 "$staged_bin" && mv -f "$staged_bin" "$install_dir/mesheryctl"; then
-    staged_bin=""
-    echo "mesheryctl installed."
-  else
-    echo "Cannot install mesheryctl. Check permissions of $WHOAMI for $install_dir."
-    exit 1
-  fi
+if mv "$extract_dir/mesheryctl" "$install_dir/mesheryctl" >/dev/null 2>&1; then
+  echo "mesheryctl installed."
 else
-  staged_use_sudo=true
-  staged_bin=$(sudo mktemp "${install_dir}/mesheryctl.tmp.XXXXXX") || {
-    echo "Cannot install mesheryctl. Check permissions of $WHOAMI for $install_dir."
-    exit 1
-  }
-  if sudo cp "$extract_dir/mesheryctl" "$staged_bin" && sudo chown "$WHOAMI" "$staged_bin" && sudo chmod 0755 "$staged_bin" && sudo mv -f "$staged_bin" "$install_dir/mesheryctl"; then
-    staged_bin=""
+  if sudo mv "$extract_dir/mesheryctl" "$install_dir/mesheryctl" ; then
     echo "Permission Resolved: mesheryctl installed using sudo permissions."
   else
     echo "Cannot install mesheryctl. Check permissions of $WHOAMI for $install_dir."
