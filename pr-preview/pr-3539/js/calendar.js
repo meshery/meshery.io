@@ -124,5 +124,24 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     }
   });
+  // FullCalendar 4.4 invokes failure callbacks before discarding stale fetches.
+  // Wrap the existing Google source, preserving its event parsing and requests.
+  const sourceDefs = calendar.pluginSystem.hooks.eventSourceDefs;
+  const googleSourceIndex = sourceDefs.findIndex(function(definition) {
+    const meta = definition.parseMeta({ googleCalendarId: calendarId });
+    return meta && meta.googleCalendarId === calendarId;
+  });
+  if (googleSourceIndex !== -1) {
+    const googleSource = sourceDefs[googleSourceIndex];
+    let latestRequest = 0;
+    sourceDefs[googleSourceIndex] = Object.assign({}, googleSource, {
+      fetch: function(args, success, failure) {
+        const request = ++latestRequest;
+        return googleSource.fetch(args, success, function(error) {
+          if (request === latestRequest) failure(error);
+        });
+      }
+    });
+  }
   calendar.render();
 });
