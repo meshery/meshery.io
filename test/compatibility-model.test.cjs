@@ -114,7 +114,35 @@ test('compatibility partial omits 404 links and missing SVGs for annotation-only
       '<a href="/catalog/custom-models/exoscale-icons"><img class="service-mesh-image" src="/assets/images/custom-integration/exoscale-icons/icons/exoscale-logo.svg"'
     )
   );
-  assert.ok(html.includes('<img class="service-mesh-image" src="/assets/images/traefik-mesh.svg" alt="Traefik"'));
+  assert.ok(html.includes('<img class="service-mesh-image" src="/assets/images/adapters/traefik-mesh.svg" alt="Traefik"'));
+});
+
+test('compatibility-model icon overrides resolve to existing image files', () => {
+  const engine = createLiquid();
+  const repoRoot = path.join(__dirname, '..');
+  const mappedItems = [
+    'Istio',
+    'Linkerd',
+    'Consul',
+    'ISTIO RATE LIMIT OPERATOR',
+    'Traefik',
+    'OSM',
+    'App Mesh',
+    'Kuma',
+    'Nginx',
+    'NSM',
+  ];
+
+  for (const item of mappedItems) {
+    const html = engine.parseAndRenderSync(compatibilityModelTemplate, {
+      site,
+      include: { item },
+    });
+    const match = html.match(/src="([^"]+)"/);
+    assert.ok(match, `expected src attribute for ${item}`);
+    const assetPath = path.join(repoRoot, match[1].replace(/^\//, ''));
+    assert.ok(fs.existsSync(assetPath), `expected existing icon file for ${item}: ${match[1]}`);
+  }
 });
 
 test('compatibility-model text mode omits 404 links for models without pages and keeps valid ones', () => {
