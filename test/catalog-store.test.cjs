@@ -346,7 +346,6 @@ test('shortlist comparison checkboxes do not change catalog filtering', () => {
   assert.deepEqual(shownTitles(grid), before);
 });
 
-
 test('copy link includes current search, filters and sorting and restores the same results', async () => {
   const makeCards = () => [
     element({ dataset: { name: 'Zulu', type: 'deployment', tech: 'kubernetes|istio', text: 'zulu service', created: '2026-01-01' }, heading: 'Zulu' }),
@@ -385,7 +384,6 @@ test('clipboard failures and unavailable clipboard explain how to copy manually'
     assert.match(catalog.elements['cstore-copy-feedback'].textContent, /address bar/);
   }
 });
-
 
 test('copy link restores multiple categories and technologies and matching designs', async () => {
   const makeCards = () => [
