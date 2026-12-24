@@ -3,19 +3,18 @@
         <div class="text" style="padding: 0 20px 20px 0;">
 
             <h2 class="feature-title">Models that know how your infrastructure <span class="special-text">fits together.</span></h2>
-            <p>Meshery models encode expert knowledge of how components relate and how a change to one affects the rest: what mounts what, what selects what, who may talk to whom. Meshery's <a href="https://docs.meshery.io/concepts/logical/policies">policy engine</a> evaluates every design as it is created, updated, or imported, automatically creating <a href="https://docs.meshery.io/concepts/logical/relationships">relationships</a> and updating linked configuration when they form or dissolve. Think of it as the senior engineer's mental model, externalized, versioned, and enforceable.
-                <div class="button-para">
-                    <a href="https://docs.meshery.io/concepts/logical/relationships" class="highlight">Explore relationships</a>
-                </div>
-            </p>
+            <p>Meshery models encode expert knowledge of how components relate and how a change to one affects the rest: what mounts what, what selects what, who may talk to whom. Meshery's <a href="https://docs.meshery.io/concepts/logical/policies">policy engine</a> evaluates every design as it is created, updated, or imported, automatically creating <a href="https://docs.meshery.io/concepts/logical/relationships">relationships</a> and updating linked configuration when they form or dissolve. Think of it as the senior engineer's mental model, externalized, versioned, and enforceable.</p>
+            <div class="button-para">
+                <a href="https://docs.meshery.io/concepts/logical/relationships" class="highlight">Explore relationships</a>
+            </div>
         </div>
-        <div class="tab-container" >
-        <div class="tab">
-            <button class="tablinks active" onclick="openTab(event, 'edge')">Edge</button>
-            <button class="tablinks" onclick="openTab(event, 'hierarchical')">Hierarchical</button>
-            <button class="tablinks" onclick="openTab(event, 'sibling')">Sibling</button>
+        <div class="tab-container">
+        <div class="tab" role="tablist" aria-label="Relationship types">
+            <button type="button" class="tablinks active" role="tab" aria-selected="true" aria-controls="carousel" tabindex="0" data-relationship="edge">Edge</button>
+            <button type="button" class="tablinks" role="tab" aria-selected="false" aria-controls="carousel" tabindex="-1" data-relationship="hierarchical">Hierarchical</button>
+            <button type="button" class="tablinks" role="tab" aria-selected="false" aria-controls="carousel" tabindex="-1" data-relationship="sibling">Sibling</button>
           </div>
-          <div id="carousel">
+          <div id="carousel" role="tabpanel" aria-label="Relationship examples">
             {% include partials/relationships.html %}
           </div>
         
@@ -36,7 +35,7 @@
                 <img src="{{ '/assets/images/patterns/service-mesh-patterns-side-white.png' | relative_url }}"
                      data-logo-for-light="{{ '/assets/images/patterns/service-mesh-patterns-side.svg' | relative_url }}"
                      data-logo-for-dark="{{ '/assets/images/patterns/service-mesh-patterns-side-white.png' | relative_url }}"
-                     id="logo-dark-light"
+                     class="logo-dark-light"
                      alt="Cloud native design patterns"
                      style="height: 4rem;"
                      loading="lazy" />
@@ -72,9 +71,6 @@
                         <img src="{{ '/assets/images/features/workspace.gif' | relative_url }}" class="screenshot"
                             alt="Workspaces for collaborative configuration management" loading="lazy" />
                     </a>
-                    <span>
-                <!-- <p style="font-size: 1rem;margin:0rem;padding:0rem;color:#666;font-style: italic;">(excerpt: patterns
-                            in-action)</p> -->
                 </div>
                 
             </div>
@@ -109,12 +105,10 @@
     <div class="container flex">
         <div class="text ">
             <h2 class="feature-title">The foundation for your <span class="special-text">internal developer platform.</span></h2>
-            <p>Meshery includes both REST APIs and GraphQL APIs, pluggable adapters via gRPCs, hot-loadable ReactJS and hot-loadable Golang binaries. The great number of <a style="width:auto;" href="https://docs.meshery.io/extensibility">extension points</a> in Meshery make it ideal as the foundation of your internal developer platform. Package your own models so your organization's rules about how infrastructure fits together are enforced for every engineer and every agent.
-            
+            <p>Meshery includes both REST APIs and GraphQL APIs, pluggable adapters via gRPCs, hot-loadable ReactJS and hot-loadable Golang binaries. The great number of <a style="width:auto;" href="https://docs.meshery.io/extensibility">extension points</a> in Meshery make it ideal as the foundation of your internal developer platform. Package your own models so your organization's rules about how infrastructure fits together are enforced for every engineer and every agent.</p>
             <div class="button-para">
                 <a href="https://docs.meshery.io/project/contributing/models/models/#importing-and-creating-models" class="highlight">Create your own model</a>
             </div>
-            </p>
 
         </div>
         <div class="image flex">
@@ -145,9 +139,6 @@
                         <img src="{{ '/assets/images/screens/multi-cluster-management.gif' | relative_url }}" class="screenshot" style="max-height: 50vh;"
                             alt="Multi-cluster Kubernetes Manager" loading="lazy" />
                     </a>
-                    <span>
-                <!-- <p style="font-size: 1rem;margin:0rem;padding:0rem;color:#666;font-style: italic;">(excerpt: patterns
-                            in-action)</p> -->
                 </div>
                 
             </div>
@@ -159,64 +150,143 @@
 
 
 <script>
-    window.onload = function() {
-        document.querySelector('.tab button.active').click();
-    };
-    let timeoutId;
-    let isHovering = false;
-    let resumeCarousel = null;
+    (function () {
+        "use strict";
 
-    document.getElementById("carousel").addEventListener("mouseenter", function() {
-        isHovering = true;
-        clearTimeout(timeoutId);
-    });
+        function initRelationships() {
+            const section = document.getElementById("relationships");
+            const carousel = document.getElementById("carousel");
+            if (!section || !carousel) return;
 
-    document.getElementById("carousel").addEventListener("mouseleave", function() {
-        isHovering = false;
-        if (resumeCarousel) resumeCarousel();
-    });
+            const tabs = Array.prototype.slice.call(section.querySelectorAll('[role="tab"]'));
+            if (!tabs.length) return;
 
-    function openTab(evt, relationshipType) {
-        const tabContent = document.getElementsByClassName("tabcontent");
-        const tabLinks = document.getElementsByClassName("tablinks");
+            const prefersReducedMotion =
+                typeof window.matchMedia === "function" &&
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        for (const content of tabContent) { content.style.display = "none"; }
+            let timeoutId = null;
+            let isHovering = false;
+            let isFocusInside = false;
+            let resumeCarousel = null;
 
-        for (const link of tabLinks) { link.classList.remove("active"); }
-
-        evt.currentTarget.classList.add("active");
-
-        clearTimeout(timeoutId);
-        resumeCarousel = null;
-        displayRelationships(relationshipType);
-    }
-
-    function displayRelationships(relationshipType) {
-        const images = document.getElementsByClassName(relationshipType);
-
-        if (images.length === 0) return;
-        
-
-        let index = 0;
-
-        function displayNextImage() {
-            for (const image of images) { image.style.display = "none"; }
-
-            images[index].style.display = "block";
-            index = (index + 1) % images.length;
-
-            if (images.length > 1 && !isHovering) {
-                timeoutId = setTimeout(displayNextImage, 3000);
+            function stopTimer() {
+                if (timeoutId !== null) {
+                    clearTimeout(timeoutId);
+                    timeoutId = null;
+                }
             }
+
+            function canAutoRotate(count) {
+                return count > 1 && !isHovering && !isFocusInside && !prefersReducedMotion;
+            }
+
+            function displayRelationships(relationshipType) {
+                const allSlides = carousel.getElementsByClassName("tabcontent");
+                for (const slide of allSlides) {
+                    slide.style.display = "none";
+                }
+
+                const images = carousel.getElementsByClassName(relationshipType);
+                if (images.length === 0) {
+                    resumeCarousel = null;
+                    return;
+                }
+
+                let index = 0;
+
+                function displayNextImage() {
+                    for (const image of images) {
+                        image.style.display = "none";
+                    }
+                    images[index].style.display = "block";
+                    index = (index + 1) % images.length;
+
+                    if (canAutoRotate(images.length)) {
+                        timeoutId = setTimeout(displayNextImage, 3000);
+                    }
+                }
+
+                resumeCarousel = function () {
+                    if (canAutoRotate(images.length)) {
+                        stopTimer();
+                        timeoutId = setTimeout(displayNextImage, 3000);
+                    }
+                };
+
+                displayNextImage();
+            }
+
+            function selectTab(nextTab, moveFocus) {
+                const relationshipType = nextTab.getAttribute("data-relationship");
+                if (!relationshipType) return;
+
+                tabs.forEach(function (tab) {
+                    const selected = tab === nextTab;
+                    tab.classList.toggle("active", selected);
+                    tab.setAttribute("aria-selected", String(selected));
+                    tab.setAttribute("tabindex", selected ? "0" : "-1");
+                });
+
+                stopTimer();
+                resumeCarousel = null;
+                displayRelationships(relationshipType);
+
+                if (moveFocus && typeof nextTab.focus === "function") {
+                    nextTab.focus();
+                }
+            }
+
+            carousel.addEventListener("mouseenter", function () {
+                isHovering = true;
+                stopTimer();
+            });
+
+            carousel.addEventListener("mouseleave", function () {
+                isHovering = false;
+                if (resumeCarousel) resumeCarousel();
+            });
+
+            section.addEventListener("focusin", function () {
+                isFocusInside = true;
+                stopTimer();
+            });
+
+            section.addEventListener("focusout", function (event) {
+                if (typeof section.contains === "function" && section.contains(event.relatedTarget)) {
+                    return;
+                }
+                isFocusInside = false;
+                if (resumeCarousel) resumeCarousel();
+            });
+
+            tabs.forEach(function (tab, index) {
+                tab.addEventListener("click", function () {
+                    selectTab(tab, false);
+                });
+                tab.addEventListener("keydown", function (event) {
+                    let nextIndex = -1;
+                    if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+                    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+                    else if (event.key === "Home") nextIndex = 0;
+                    else if (event.key === "End") nextIndex = tabs.length - 1;
+                    if (nextIndex !== -1) {
+                        event.preventDefault();
+                        selectTab(tabs[nextIndex], true);
+                    }
+                });
+            });
+
+            const initialTab = tabs.find(function (tab) {
+                return tab.classList.contains("active");
+            }) || tabs[0];
+            selectTab(initialTab, false);
         }
 
-        resumeCarousel = function() {
-            if (images.length > 1) {
-                clearTimeout(timeoutId);
-                timeoutId = setTimeout(displayNextImage, 3000);
-            }
-        };
-
-        displayNextImage();
-    }      
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initRelationships);
+        } else {
+            initRelationships();
+        }
+    })();
 </script>
