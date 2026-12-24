@@ -3,19 +3,25 @@
 
 
 <!-- modal -->
-<div id="modal" class="modal-video">
+{% capture safe_video_url %}{% include safe-url.html url=include.video %}{% endcapture %}
+{% assign safe_video_url = safe_video_url | strip %}
+<div id="modal" class="modal-video" role="dialog" aria-modal="true" aria-labelledby="video-modal-title" aria-hidden="true" hidden>
 
   <!-- modal content -->
   <div class="modal-content-video">
-    <div>{{include.content}}</div>
-    <div><h3 class="video-title">{{include.title}}</h3></div>
-  <div class="close-video"><h3 class="video">&times;</h3></div>
-  <video id="video" class="modal-video__video" width="100%" controls>
-        <source src="{{include.video}}" type="video/{{include.type}}">
-        Your browser does not support HTML video.
-      </video>
+    <div>{{ include.content | escape }}</div>
+    <div><h3 id="video-modal-title" class="video-title">{{ include.title | escape }}</h3></div>
+    <button type="button" class="close-video" aria-label="Close video dialog" style="background: transparent; border: 0; font-size: 1.75rem; align-self: flex-end;">
+      <span class="video" aria-hidden="true">&times;</span>
+    </button>
+    <video id="video" class="modal-video__video" width="100%" controls>
+      {% if safe_video_url != "" %}
+      <source src="{{ safe_video_url | escape }}" type="video/{{ include.type | default: 'mp4' | escape }}">
+      {% endif %}
+      Your browser does not support HTML video.
+    </video>
   </div>
 
 </div>
 
-<script src="{{  site.baseurl }}/assets/js/video-modal.js"></script>
+<script src="{{ site.baseurl }}/assets/js/video-modal.js"></script>

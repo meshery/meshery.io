@@ -15,9 +15,17 @@
     background-color: rgba(0,0,0,0.75); /* Backdrop */
   }
 
-  /* Hide scrollbars for WebKit if any appear */
-  ::-webkit-scrollbar { display: none; }
+  /* Hide WebKit scrollbars only inside the help modal */
   .help-modal::-webkit-scrollbar { display: none; }
+
+  .help-modal-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 
 /* Style the tab */
 .tab {
@@ -47,6 +55,12 @@
 /* Change background color of buttons on hover */
 .tab button:hover {
   background-color: var(--brand-color-secondary);
+}
+
+.tab button:focus-visible,
+.closed:focus-visible {
+  outline: 2px solid var(--color-secondary-dark);
+  outline-offset: 2px;
 }
 
 /* Create an active/current tablink class */
@@ -91,7 +105,10 @@
   float: right;
   font-size: 28px;
   font-weight: bold;
-  /* margin-right: 10px; */
+  background: transparent;
+  border: 0;
+  line-height: 1;
+  padding: 4px 10px;
 }
 
 .closed:hover,
@@ -104,73 +121,49 @@
 
 
 
-<div id="myModal" class="help-modal">
+<div id="myModal" class="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title" aria-hidden="true" hidden>
     <div class="help-modal-content">
-       
-        <div class="tab">
-            <span class="closed" style=" padding: 4px 10px">&times;</span>
-            <button class="tablinks active" onclick="openTab(event, 'MesheryUI')">Meshery UI</button>
-            <button class="tablinks" onclick="openTab(event, 'MesheryCLI')">Meshery CLI</button>
-          </div>
-          
+        <h2 id="help-modal-title" class="help-modal-sr-only">Import designs and filters</h2>
 
-          <div id="MesheryUI" class="tabcontent">
+        <div class="tab" role="tablist" aria-label="Import methods">
+            <button type="button" class="closed" aria-label="Close help dialog">&times;</button>
+            <button type="button" id="help-tab-ui" class="tablinks active" role="tab" aria-selected="true" aria-controls="MesheryUI" tabindex="0">Meshery UI</button>
+            <button type="button" id="help-tab-cli" class="tablinks" role="tab" aria-selected="false" aria-controls="MesheryCLI" tabindex="-1">Meshery CLI</button>
+          </div>
+
+
+          <div id="MesheryUI" class="tabcontent" role="tabpanel" aria-labelledby="help-tab-ui">
             <h3>Meshery UI</h3>
-            <p>To import designs, visit <a href="https://docs.meshery.io/extensions/importing-a-design" target="_blank">docs</a></p>
-            
-            <!-- <a href="{{ site.baseurl }}/assets/images/screens/pattern-import.mp4"
-				data-fancybox="images" data-caption="Import your patterns"> -->
-        <div style="text-align: center;">
-          <video class="help-modal__video" preload="metadata" controls>
-            <source src="{{ site.baseurl }}/assets/images/screens/pattern-import.mp4#t=0.01" type="video/mp4">
-          </video>
-				<!-- <iframe width="98%" height="540" preload="metadata" src="{{ site.baseurl }}/assets/images/screens/pattern-import.mp4#t=0.01" alt="Import your patterns" 
-        frameborder="0"
-        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-        allowfullscreen	></iframe> -->
+            <p>To import designs, visit <a href="https://docs.meshery.io/extensions/importing-a-design" target="_blank" rel="noopener noreferrer">docs</a></p>
+
+            <div style="text-align: center;">
+              <video class="help-modal__video" preload="metadata" controls>
+                <source src="{{ site.baseurl }}/assets/images/screens/pattern-import.mp4#t=0.01" type="video/mp4">
+              </video>
+            </div>
           </div>
-			</a>
-          </div>
-          
-          <div id="MesheryCLI" class="tabcontent" style="display: none;">
+
+          <div id="MesheryCLI" class="tabcontent" role="tabpanel" aria-labelledby="help-tab-cli" style="display: none;" hidden>
             <h3>Meshery CLI</h3>
-            <p>Import using mesheryctl, visit <a href="https://docs.meshery.io/guides/configuration-management/import-export-designs/#import-a-design" target="_blank">docs</a> for steps.</p>
-            
-            <!-- <h3>Meshery CLI</h3> -->
+            <p>Import using mesheryctl, visit <a href="https://docs.meshery.io/guides/configuration-management/import-export-designs/#import-a-design" target="_blank" rel="noopener noreferrer">docs</a> for steps.</p>
+
             <p>1. Import a design file. </p>
-            <div id="start-pattern" class="highlight-code">
+            <div id="start-pattern-design" class="highlight-code">
                 <p class="code-box" style="height: 40px; line-height: 15px; color: white"><code style="position: absolute;">
                     mesheryctl design import -f &lt;path-or-URL&gt;
                  </code></p>
-<!-- copy to clipboard -->
-                  {% include copy-to-clipboard.html clipboard_target="#start-pattern" clipboard_text="mesheryctl design import -f <path-or-URL>" %}
+                  {% include copy-to-clipboard.html clipboard_target="#start-pattern-design" clipboard_text="mesheryctl design import -f <path-or-URL>" %}
               </div>
             <p>2. Apply a WASM filter file.</p>
-            <div id="start-pattern" class="highlight-code">
+            <div id="start-pattern-filter" class="highlight-code">
                 <p class="code-box" style="height: 40px; line-height: 15px; color: white"><code style="position: absolute;">
                     mesheryctl filter import [file | URL] --wasm-config [filepath|string]
                  </code></p>
-<!-- copy to clipboard -->
-                  {% include copy-to-clipboard.html clipboard_target="#start-pattern" clipboard_text="mesheryctl filter import [file | URL] --wasm-config [filepath|string]" %} 
+                  {% include copy-to-clipboard.html clipboard_target="#start-pattern-filter" clipboard_text="mesheryctl filter import [file | URL] --wasm-config [filepath|string]" %}
               </div>
           </div>
-          
+
 </div>
 </div>
 
-<script src="{{  site.baseurl }}/assets/js/help-modal.js"></script>
-<script>
-function openTab(evt, tabName) {
-    var i, tabcontent, tablinks;
-    tabcontent = document.getElementsByClassName("tabcontent");
-    for (i = 0; i < tabcontent.length; i++) {
-      tabcontent[i].style.display = "none";
-    }
-    tablinks = document.getElementsByClassName("tablinks");
-    for (i = 0; i < tablinks.length; i++) {
-      tablinks[i].className = tablinks[i].className.replace(" active", "");
-    }
-    document.getElementById(tabName).style.display = "block";
-    evt.currentTarget.className += " active";
-  }
-</script>
+<script src="{{ site.baseurl }}/assets/js/help-modal.js"></script>
