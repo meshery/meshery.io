@@ -49,8 +49,6 @@ jobs:
   html-proofer:
     name: HTMLProofer
     runs-on: ubuntu-24.04
-    # Non-blocking until pre-existing HTMLProofer findings are fixed in follow-up PRs.
-    continue-on-error: true
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
@@ -69,4 +67,6 @@ jobs:
           bundler-cache: true
 
       - name: Build site and run HTMLProofer
+        # Non-blocking until pre-existing HTMLProofer findings are fixed in follow-up PRs.
+        continue-on-error: true
         run: make test-html
