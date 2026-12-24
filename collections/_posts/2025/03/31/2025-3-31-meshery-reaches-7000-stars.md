@@ -7,7 +7,7 @@ categories:
   - community
   - milestones
 redirect_from: /blog/meshery-reaches-7000-stars/
-featured-image: /assets/images/posts/2025/2025-3-25-meshery-reaches-7000-stars/meshery-reaches-7000-stars.png
+featured-image: /assets/images/posts/2025/2025-3-25-meshery-reaches-7000-stars/meshery-reaches-7000-stars.webp
 ---
 
 <p style="text-align: right; font-style: italic;">
@@ -39,7 +39,7 @@ Meshery v0.8.0 marked a significant moment in our journey, not just for the feat
 
 ### Rocket #2: Meshery Catalog: your Cloud Native Marketplace
 
-<img src="/assets/images/posts/2024/2024-02-17-simplifying-cloud-infrastructure-and-kubernetes-management/meshery-catalog.png" width="100%"  alt="Meshery Catalog" />
+<img src="/assets/images/posts/2024/2024-02-17-simplifying-cloud-infrastructure-and-kubernetes-management/meshery-catalog.webp" width="100%"  alt="Meshery Catalog" />
 
 [Meshery Catalog](https://meshery.io/catalog) is your go-to marketplace for cloud native configurations. With **over 200 ready-to-use designs** and growing, it’s a showcase of real-world configurations, contributed and curated by Meshery users.
 

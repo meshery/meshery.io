@@ -1,4 +1,5 @@
 name: Add Cloud Native Catalog Items
+
 on:
   schedule:
     - cron: "30 0 * * *"
@@ -6,43 +7,71 @@ on:
   repository_dispatch:
     types: [add_catalog]
 
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+  queue: max
+
 permissions:
-  contents: write
+  contents: read
   actions: read
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   UpdateCloudNativeCatalog:
-    runs-on: ubuntu-22.04
-    outputs:
-      contentID: ${{ steps.update_catalog_patterns.outputs.contentID }}
+    runs-on: ubuntu-24.04
+    if: github.repository == 'meshery/meshery.io'
     steps:
+      - name: Initialize error log
+        run: |
+          : > "$GITHUB_WORKSPACE/err.txt"
+
+      - name: Harden Runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
       - name: Checkout meshery.io repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: meshery.io
-          token: ${{ secrets.GH_ACCESS_TOKEN }}
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Checkout meshery/meshery repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: meshery/meshery
           path: meshery
           token: ${{ secrets.GH_ACCESS_TOKEN }}
+          # This checkout intentionally retains credentials for the existing
+          # cross-repository docs commit/push (tracked separately in issue #3506).
+          persist-credentials: true
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: ./meshery.io/assets/artifact-hub-pkg/go.mod
 
-      - name: Set env
+      - name: Set environment
         run: |
-          echo "MESHERY_CLOUD_BASE_URL=https://cloud.meshery.io" >> $GITHUB_ENV
-          echo "MESHERY_CATALOG_FILES_DIR=catalog" >> $GITHUB_ENV
+          echo "MESHERY_CLOUD_BASE_URL=https://cloud.meshery.io" >> "$GITHUB_ENV"
+          echo "MESHERY_CATALOG_FILES_DIR=catalog" >> "$GITHUB_ENV"
 
-      - name: Cleanup
+      - name: Cleanup generated catalog files
         working-directory: ./meshery.io
         run: |
-          find $MESHERY_CATALOG_FILES_DIR ! -name 'index.html' ! -name 'artifacthub-repo.yml' -maxdepth 1 -type f -delete
+          set -euo pipefail
+
+          find "$MESHERY_CATALOG_FILES_DIR" -maxdepth 1 -type f \
+            ! -name 'index.html' \
+            ! -name 'artifacthub-repo.yml' \
+            -delete
+
           shopt -s nullglob
           for dir in ./collections/_catalog/*/; do
             find "$dir" -maxdepth 1 -type f -delete
@@ -52,141 +81,157 @@ jobs:
         name: Update Catalog Patterns in Go
         working-directory: ./meshery.io/assets/artifact-hub-pkg
         run: |
-          go run package.go
-        env:
-          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          set -euo pipefail
 
-      # - name: Update Catalog Filters
-      #   if: ${{ success() }}
-      #   working-directory: ./meshery.io
-      #   run: |
-      #     catalogFilters=$(curl -sS "$MESHERY_CLOUD_BASE_URL/api/catalog/content/filter" 2>./err.txt)
-      #     if [[ "$(<err.txt)" != "" ]]; then
-      #       >&2 echo "Error connecting to Meshery Cloud"
-      #       >&2 echo "$(<err.txt)"
-      #     fi
+          output_file="$GITHUB_WORKSPACE/go-output.txt"
+          error_file="$GITHUB_WORKSPACE/err.txt"
 
-      #     echo "$catalogFilters" | jq -r '.filters' > temp.json
-      #     filterCount=$(echo "$catalogFilters" | jq '.total_count')
-      #     echo "Found $filterCount catalog filters"
+          if ! go run package.go >"$output_file" 2>"$error_file"; then
+            cat "$output_file"
+            cat "$error_file" >&2
+            exit 1
+          fi
 
-      #     for (( idx=0; idx<$filterCount; idx++ ))
-      #     do
-      #       filterId=$(jq -r .[$idx].id temp.json)
-      #       filterInfo="$(jq -r .[$idx].catalog_data.filter_info temp.json)"
-      #       filterCaveats="$(jq -r .[$idx].catalog_data.filter_caveats temp.json)"
-      #       filterType="$(jq -r .[$idx].catalog_data.type temp.json)"
-      #       filterName="$(jq -r .[$idx].name temp.json)"
-      #       filterImageURL="$(jq -r .[$idx].catalog_data.imageURL temp.json)"
+          cat "$output_file"
 
-      #       compatibility=""
-      #       echo "contentID=$designId" >> $GITHUB_OUTPUT
-      #       # check if directory doesn't exists; then create it
-      #       if [ ! -d "./collections/_filters/"$(echo $filterType | tr '[:upper:]' '[:lower:]')"" ]; then
-      #         echo "$(echo $filterType | tr '[:upper:]' '[:lower:]') doesn't exist."
-      #          echo "Creating directory...$(echo $filterType | tr '[:upper:]' '[:lower:]')"
-      #         mkdir "./collections/_filters/"$(echo $filterType | tr '[:upper:]' '[:lower:]')""
-      #       fi
+          if [[ -s "$error_file" ]]; then
+            cat "$error_file" >&2
+          fi
 
-      #       if [[ $filterInfo == "null" ]]; then
-      #         filterInfo="\"\""
-      #       fi
+      # Filter generation remains disabled in the upstream workflow. This
+      # workflow therefore does not regenerate or synchronize filter records.
 
-      #       if [[ $filterCaveats == "null" ]]; then
-      #         filterCaveats="\"\""
-      #       fi
-
-      #       if [[ $filterType == "null" ]]; then
-      #         patternType="wasm filter"
-      #       fi
-
-      #       compatLength=$(jq -r ".[$idx].catalog_data.compatibility | length" temp.json)
-
-      #       for (( compatIdx=0; compatIdx<$compatLength; compatIdx++ ))
-      #       do
-      #         compatibility+="
-      #         "
-      #         compatibility+="    - $(jq -r ".[$idx].catalog_data.compatibility[$compatIdx]" temp.json)"
-      #       done
-
-      #       filterFile="$(jq -r .[$idx].filter_file temp.json)"
-      #       echo "$filterFile" > $MESHERY_CATALOG_FILES_DIR/$filterId.yaml
-
-      #       userId=$(jq -r .[$idx].user_id temp.json)
-      #       userInfo=$(curl -sS "$MESHERY_CLOUD_BASE_URL/api/identity/users/profile/$userId" 2>>./err.txt)
-
-      #       if [[ "$(<err.txt)" != "" ]]; then
-      #         >&2 echo "Error fetching User details"
-      #         >&2 echo "$(<err.txt)"
-      #       fi
-
-      #       userFullName="$(jq -r '.first_name // empty' <<< "$userInfo") $(jq -r '.last_name // empty' <<< "$userInfo")"
-      #       userAvatarURL="$(jq -r '.avatar_url // empty' <<< "$userInfo")"
-      #       echo "---
-      #     layout: item
-      #     name: $filterName
-      #     userId: $userId
-      #     userName: $userFullName
-      #     userAvatarURL: $userAvatarURL
-      #     type: $filterType
-      #     compatibility: $compatibility
-      #     patternId: $filterId
-      #     image: /assets/images/webassembly_logo.svg
-      #     filterInfo: |
-      #       $filterInfo
-      #     filterCaveats: |
-      #       $filterCaveats
-      #     URL: 'https://raw.githubusercontent.com/meshery/meshery.io/master/$MESHERY_CATALOG_FILES_DIR/$filterId.yaml'
-      #     downloadLink: $filterId.yaml
-      #     ---" > ./collections/_filters/"$(echo $filterType | tr '[:upper:]' '[:lower:]')"/$filterId.md
-      #     done
-      #     rm temp.json
-
-      - name: sync catalog directories to docs
+      - name: Sync catalog directories to docs
         run: |
+          set -euo pipefail
+
           rsync -av --delete meshery.io/collections/_catalog/ meshery/docs/catalog/
           rsync -av --delete meshery.io/catalog/ meshery/docs/data/catalog/
 
+      # Cross-repository push behavior is intentionally unchanged; see #3506.
       - name: Pull latest changes from meshery/meshery
-        run: |
-          cd meshery
-          git pull origin master
-        
+        working-directory: ./meshery
+        run: git pull origin master
+
       - name: Commit changes to meshery/meshery repo
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: stefanzweifel/git-auto-commit-action@04702edda442b2e678b25b537cec683a1493fcb9 # v7.1.0
         with:
           repository: ./meshery
           commit_user_name: meshery-ci
           commit_user_email: ci@meshery.io
-          commit_options: "--signoff"
-          commit_message: "[Docs] Update _catalog collection"
+          commit_options: '--signoff'
+          commit_message: '[Docs] Update _catalog collection'
           branch: master
 
-      - name: Pull latest changes from meshery.io
-        run: |
-          cd meshery.io
-          git pull origin master
-
-      - name: Commit changes to meshery.io repo
-        uses: stefanzweifel/git-auto-commit-action@v7
+      - name: Commit changes to meshery.io repo locally
+        id: auto-commit-mesheryio
+        uses: stefanzweifel/git-auto-commit-action@04702edda442b2e678b25b537cec683a1493fcb9 # v7.1.0
         with:
           repository: ./meshery.io
+          file_pattern: catalog/* collections/_catalog/*
+          disable_globbing: true
           commit_user_name: meshery-ci
           commit_user_email: ci@meshery.io
           commit_options: '--signoff'
           commit_message: '[Catalog] Content Update'
           branch: master
+          skip_fetch: true
+          skip_push: true
+
+      - name: Push rebased changes to meshery.io master
+        if: steps.auto-commit-mesheryio.outputs.changes_detected == 'true'
+        working-directory: ./meshery.io
+        env:
+          GH_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          [[ -n "${GH_TOKEN:-}" ]] || {
+            echo '::error::GH_ACCESS_TOKEN is not configured'
+            exit 1
+          }
+
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+
+          git config user.name "meshery-ci"
+          git config user.email "ci@meshery.io"
+
+          for attempt in 1 2 3; do
+            fetch_log=$(mktemp)
+
+            if ! git fetch origin master:refs/remotes/origin/master >"$fetch_log" 2>&1; then
+              cat "$fetch_log" >&2
+
+              if grep -Eqi 'authentication failed|permission denied|HTTP 401|HTTP 403|repository not found' "$fetch_log"; then
+                rm -f "$fetch_log"
+                echo '::error::Fetch failed due to authentication or access; not retrying'
+                exit 1
+              fi
+
+              rm -f "$fetch_log"
+              (( attempt < 3 )) || {
+                echo '::error::Fetch failed after three attempts'
+                exit 1
+              }
+
+              sleep $((attempt * 2))
+              continue
+            fi
+
+            rm -f "$fetch_log"
+
+            if ! git rebase origin/master; then
+              git rebase --abort || true
+              echo '::error::Rebase conflict; refusing to overwrite remote changes'
+              exit 1
+            fi
+
+            push_log=$(mktemp)
+
+            if GIT_CONFIG_COUNT=1 \
+              GIT_CONFIG_KEY_0='http.https://github.com/.extraheader' \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+              git push origin HEAD:master >"$push_log" 2>&1; then
+              cat "$push_log"
+              rm -f "$push_log"
+              exit 0
+            fi
+
+            cat "$push_log" >&2
+
+            if grep -Eqi 'protected branch|GH006|GH013|permission to .* denied|write access to repository not granted|authentication failed|HTTP 401|HTTP 403|hook declined|required status check' "$push_log"; then
+              rm -f "$push_log"
+              echo '::error::Push rejected by permissions or branch protection; not retrying'
+              exit 1
+            fi
+
+            if ! grep -Eqi 'non-fast-forward|fetch first|stale info|failed to push some refs|could not resolve host|connection timed out|connection reset|HTTP 5[0-9][0-9]|HTTP 429|returned error: 429|TLS connection' "$push_log"; then
+              rm -f "$push_log"
+              echo '::error::Push failed for an unclassified reason; not retrying'
+              exit 1
+            fi
+
+            rm -f "$push_log"
+
+            (( attempt < 3 )) || {
+              echo '::error::Transient push/race failure persisted after three attempts'
+              exit 1
+            }
+
+            sleep $((attempt * 2))
+          done
 
       - name: Send Email on Workflow Failure
         if: ${{ failure() }}
-        uses: dawidd6/action-send-mail@v7
+        uses: dawidd6/action-send-mail@27bf7a883db6de205849f760badd38a1a3ce0dd0 # v24
         with:
           server_address: smtp.gmail.com
           server_port: 465
           username: ${{ secrets.MAIL_USERNAME }}
           password: ${{ secrets.MAIL_PASSWORD }}
           subject: GitHub Actions - Workflow Failure
-          from: "Catalog Workflow"
+          from: ${{ secrets.MAIL_USERNAME }}
           to: developers@meshery.io
           body: |
             Meshery's Add Cloud Native Catalog Items workflow failed.
@@ -198,7 +243,7 @@ jobs:
             Run        : ${{ github.workflow }} / job ${{ github.job }} (run #${{ github.run_number }})
             Actor      : ${{ github.actor }}
 
-            Review the run logs: https://github.com/meshery/meshery.io/actions/runs/${{ github.run_id }}
-            The attached err.txt contains the captured error output.
+            Review the run logs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            The attached err.txt contains stderr captured from the Go catalog generator.
 
-          attachments: err.txt
+          attachments: ${{ github.workspace }}/err.txt

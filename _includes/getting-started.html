@@ -38,8 +38,10 @@
         </button>
         <button type="button" class="tooltip platform-option" id="docker"
           aria-label="Docker" aria-expanded="false" aria-controls="docker_code" onclick="displayCode(this.id)">
-          <img id="bounceDocker"
-            src="{{site.baseurl}}/assets/images/logos/docker.png" alt=""
+          <img id="bounceDocker" class="logo-dark-light"
+            src="{{site.baseurl}}/assets/images/logos/docker-color.svg" alt=""
+            data-logo-for-light="{{site.baseurl}}/assets/images/logos/docker-color.svg"
+            data-logo-for-dark="{{site.baseurl}}/assets/images/logos/docker-white-silhouette.svg"
             loading="lazy">
           <span class="tooltiptext" aria-hidden="true">Docker User</span>
         </button>
@@ -144,7 +146,7 @@ mesheryctl system start" %}
           <h3>Docker User:</h3>
 
           <h4>Get mesheryctl</h4>
-            <p class="platform-desc">Install mesheryctl with <a onclick="displayCode('bash');">Bash</a>, <a onclick="displayCode('brew');">Brew</a>, <a onclick="displayCode('windows');">Scoop</a>, or <a href="https://github.com/meshery/meshery/releases/latest">download directly</a>.</p>
+            <p class="platform-desc">{% include mesheryctl-shortcuts.html download=true %}</p>
 
           <!-- Docker - mesheryctl -->
             <h4>Use mesheryctl</h4>
@@ -169,7 +171,7 @@ mesheryctl system start" %}
           <h3>Kubernetes User:</h3>
 
           <h4>Get mesheryctl</h4>
-            <p class="platform-desc">Install mesheryctl with <a onclick="displayCode('bash');">Bash</a>, <a onclick="displayCode('brew');">Brew</a>, <a onclick="displayCode('windows');">Scoop</a>, or <a href="https://github.com/meshery/meshery/releases/latest">download directly</a>.</p>
+            <p class="platform-desc">{% include mesheryctl-shortcuts.html download=true %}</p>
 
             <!-- Kubernetes - mesheryctl -->
             <h4>Use mesheryctl</h4>
@@ -216,7 +218,7 @@ mesheryctl system start" %}
         <div class="innerDiv">
           <h3>Azure Kubernetes Service ( AKS ) User:</h3>
           <h4>Get mesheryctl</h4>
-            <p class="platform-desc">Install mesheryctl with <a onclick="displayCode('bash');">Bash</a>, <a onclick="displayCode('brew');">Brew</a>, <a onclick="displayCode('windows');">Scoop</a>, or <a href="https://github.com/meshery/meshery/releases/latest">download directly</a>.</p>
+            <p class="platform-desc">{% include mesheryctl-shortcuts.html download=true %}</p>
           <h4>Use mesheryctl</h4>
             <p class="platform-desc">Authenticate to Azure and configure credentials for your intended AKS cluster using <code>az aks get-credentials --resource-group &lt;resource-group&gt; --name &lt;cluster-name&gt;</code>. Verify the active context using <code>kubectl config current-context</code> and select the intended context using <code>kubectl config use-context &lt;context-name&gt;</code> when necessary. Consult the official <a href="https://learn.microsoft.com/en-us/azure/aks/learn/quick-kubernetes-deploy-cli" target="_blank" rel="noopener noreferrer">AKS setup instructions</a> for more details.</p>
           <div id="start-aks" class="highlight-code">
@@ -231,7 +233,7 @@ mesheryctl system start" %}
         <div class="innerDiv">
           <h3>Minikube User:</h3>
           <h4>Get mesheryctl</h4>
-            <p class="platform-desc">Install mesheryctl with <a onclick="displayCode('bash');">Bash</a>, <a onclick="displayCode('brew');">Brew</a>, or <a onclick="displayCode('windows');">Scoop</a>, or <a href="https://github.com/meshery/meshery/releases/latest">download directly</a>.</p>
+            <p class="platform-desc">{% include mesheryctl-shortcuts.html download=true %}</p>
             <h4>Use mesheryctl</h4>
             <div id="start-minikube" class="highlight-code">
                 <code class="code-box">   mesheryctl system config minikube </code>
@@ -291,7 +293,7 @@ kubectl -n meshery apply -f install/deployment_yamls/k8s" onmouseout="resetCopyT
               {% include copy-to-clipboard.html clipboard_target="#start-helm-v3" clipboard_text="helm repo add meshery https://meshery.io/charts/
 helm install meshery meshery/meshery --namespace meshery --create-namespace" %}
             </div>
-            <p class="platform-note">Learn about <a href="{{ '/charts' | relative_url }}">Meshery's Helm charts</a>. Don't forget to grab a copy of mesheryctl. Install mesheryctl with <a onclick="displayCode('bash');">Bash</a>, <a onclick="displayCode('brew');">Brew</a>, or <a onclick="displayCode('windows');">Scoop</a>. </p> 
+            <p class="platform-note">Learn about <a href="{{ '/charts' | relative_url }}">Meshery's Helm charts</a>. Don't forget to grab a copy of mesheryctl. {% include mesheryctl-shortcuts.html %}</p>
 
           </div>
         </div>
@@ -302,7 +304,7 @@ helm install meshery meshery/meshery --namespace meshery --create-namespace" %}
         <div class="innerDiv">
           <h3>Google Kubernetes Engine User:</h3>
           <h4>Get mesheryctl</h4>
-            <p class="platform-desc">Install mesheryctl with <a onclick="displayCode('bash');">Bash</a>, <a onclick="displayCode('brew');">Brew</a>, or <a onclick="displayCode('windows');">Scoop</a>, or <a href="https://github.com/meshery/meshery/releases/latest">download directly</a>.</p>
+            <p class="platform-desc">{% include mesheryctl-shortcuts.html download=true %}</p>
             <h4>Using mesheryctl</h4>
             <p class="platform-desc">Authenticate to Google Cloud and configure credentials for your intended GKE cluster using <code>gcloud container clusters get-credentials &lt;cluster-name&gt; --location &lt;region-or-zone&gt;</code>. Verify the active context using <code>kubectl config current-context</code> and select the intended context using <code>kubectl config use-context &lt;context-name&gt;</code> when necessary. Consult the official <a href="https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cluster-access-for-kubectl" target="_blank" rel="noopener noreferrer">GKE cluster access instructions</a> for more details.</p>
             <div id="start-gke" class="highlight-code">
@@ -318,7 +320,7 @@ helm install meshery meshery/meshery --namespace meshery --create-namespace" %}
           <h3>AWS Elastic Kubernetes Service User:</h3>
 
           <h4>Get mesheryctl</h4>
-            <p class="platform-desc">Install mesheryctl with <a onclick="displayCode('bash');">Bash</a>, <a onclick="displayCode('brew');">Brew</a>, <a onclick="displayCode('windows');">Scoop</a>, or <a href="https://github.com/meshery/meshery/releases/latest">download directly</a>.</p>
+            <p class="platform-desc">{% include mesheryctl-shortcuts.html download=true %}</p>
           <h4>Use mesheryctl</h4>
             <div id="start-eks" class="highlight-code">
               <code class="code-box"> mesheryctl system config eks

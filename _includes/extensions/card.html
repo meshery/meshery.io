@@ -1,28 +1,45 @@
+{% assign modal_slug = include.modal_key | default: "" | strip | slugify %}
+{% if modal_slug == "" %}
+  {% assign file_path = extension.path | default: "" %}
+  {% assign file_name = file_path | split: '/' | last | replace: '.md', '' %}
+  {% assign modal_slug = file_name | slugify %}
+  {% if modal_slug == "" %}{% assign modal_slug = extension.name | default: "extension" | slugify %}{% endif %}
+{% endif %}
+{% assign ext_modal_id = "open-modal-" | append: modal_slug %}
+{% assign ext_name = extension.name | default: "" | escape %}
 
-
-<div class= "card link">  
+<div class="card link">
     <div class="card-inner">
       <div class="front">
-        <div class="chip {{extension.type | upcase }}">
-          <small class="pattern-type">{{extension.type | upcase }}</small>
+        <div class="chip {{ extension.type | default: '' | upcase | escape }}">
+          <small class="pattern-type">{{ extension.type | default: '' | upcase | escape }}</small>
         </div>
-        <h4 class="pattern-name">{{extension.name}}</h4>
+        <h4 class="pattern-name">{{ ext_name }}</h4>
         <div class="pattern-image-container">
           {% if extension.status == "coming-soon" %}
-          <img class="extensions-coming-soon" height="auto" width="auto" src="{{site.baseurl}}/assets/images/coming-soon.png" />
+          <img class="extensions-coming-soon" height="auto" width="auto" src="{{site.baseurl}}/assets/images/coming-soon.png" alt="Coming soon" />
           {% endif %}
-          <img class= "pattern-image extension-image logo-dark-light" 
-          data-logo-for-light="{{extension.whiteImage | relative_url}}"
-          data-logo-for-dark="{{extension.colorImage | relative_url}}"
-          alt="{{extension.name}}" 
+          <img class="pattern-image extension-image logo-dark-light"
+          data-logo-for-light="{{ extension.whiteImage | relative_url | escape }}"
+          data-logo-for-dark="{{ extension.colorImage | relative_url | escape }}"
+          alt="{{ ext_name }}"
           loading="lazy"/>
         </div>
-      </div> 
+        <button
+          type="button"
+          class="extension-card-trigger"
+          aria-haspopup="dialog"
+          aria-controls="{{ ext_modal_id }}"
+          aria-expanded="false"
+          aria-label="Open details for {{ ext_name }}"
+          data-modal-id="{{ ext_modal_id }}"
+        ></button>
+      </div>
       <div class="back">
-        
+
       </div>
     </div>
-  </div>  
+  </div>
 
 <style>
   .pattern-image-container {
@@ -39,4 +56,3 @@
   }
 
 </style>
-

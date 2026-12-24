@@ -7,7 +7,7 @@ categories:
   - meshery
   - designs
 redirect_from: /blog/infrastructure-design-by-meshery/
-featured-image: /assets/images/posts/2024/2024-08-14-infrastructure-design-by-meshery/deep-dive.png
+featured-image: /assets/images/posts/2024/2024-08-14-infrastructure-design-by-meshery/deep-dive.webp
 ---
 On Friday, August 20, 2024, join us for a special enlightning session titled **Infrastructure as Design by Meshery**. This session will be a deep dive into how Meshery can transform your approach to designing, deploying, and managing cloud-native infrastructure.  Join [Whitney Lee](https://www.linkedin.com/in/whitneylee/) from VMware as she hosts [Lee Calcote](https://github.com/leecalcote), the Founder of Meshery, discussing the intricacies of Meshery and its significant impact on Cloud and Cloud Native space.
 
@@ -18,7 +18,7 @@ On Friday, August 20, 2024, join us for a special enlightning session titled **I
 
 ## What Is Meshery?
 
-Meshery is a self-service engineering platform that enables the collaborative design and operation of cloud and cloud-native infrastructure. With over 320 [built-in integrations](https://meshery.io/integrations), Meshery seamlessly connects with every CNCF project and your existing tools across multiple clouds and Kubernetes clusters. Meshery provides a comprehensive framework to facilitate the efficient design, deployment, and management of your cloud infrastructure.
+Meshery is a self-service engineering platform that enables the collaborative design and operation of cloud and cloud-native infrastructure. With over 320 [built-in integrations](https://meshery.io/integrations/), Meshery seamlessly connects with every CNCF project and your existing tools across multiple clouds and Kubernetes clusters. Meshery provides a comprehensive framework to facilitate the efficient design, deployment, and management of your cloud infrastructure.
 
 ## Event Details
 

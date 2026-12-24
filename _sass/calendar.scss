@@ -12,18 +12,19 @@
   .catalog-subtext {
     margin-bottom: 2rem;
   }
-  .fc-button,
-  .fc-button-primary {
-    transition: all .4s;
+  #calendar .fc-button {
+    transition: background-color .2s;
+    min-height: 44px;
+    padding: .5rem .75rem;
     border: none;
-    color: var(--color-white);
+    color: var(--color-on-brand);
     background-color: var(--brand-color-secondary);
     &:hover{
       background-color: var(--brand-color-primary);
     }
   }
-  .fc-right > .fc-addToCalendar-button {
-    color: var(--color-white);
+  #calendar .fc-right > .fc-addToCalendar-button {
+    color: var(--color-on-brand);
     background-color: var(--action-color-dark);
     &:hover{
       background-color: var(--action-color-dark-hover);
@@ -50,17 +51,182 @@
     }
   }
 
+  #calendar-timezone, #calendar-status {
+    font-size: 0.95rem;
+  }
+
+  #calendar-status:not(:empty) {
+    margin-top: 1rem;
+  }
+
+  #calendar.calendar-load-failed .fc-list-empty,
+  #calendar.calendar-loading .fc-list-empty {
+    display: none;
+  }
+
+  #calendar .fc-list-view {
+    text-align: left;
+    border-color: var(--color-grey-light);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--color-primary-light);
+  }
+
+  #calendar .fc-list-heading td,
+  #calendar .fc-list-empty {
+    background: var(--color-primary-dark);
+    color: var(--color-secondary-dark);
+  }
+
+  #calendar .fc-list-item td {
+    color: var(--color-secondary-dark);
+    border-color: var(--color-grey-light);
+  }
+
+  #calendar .fc-list-item:hover td {
+    background: var(--color-primary-medium);
+  }
+
+  #calendar .fc-list-item-title a {
+    color: var(--color-secondary-dark);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+  }
+
+  #calendar .fc-button:focus-visible,
+  #calendar .fc-list-item-title a:focus-visible {
+    outline: 3px solid var(--color-secondary-dark);
+    outline-offset: 2px;
+  }
+
+  #calendar .fc-button[aria-pressed="true"] {
+    background-color: var(--brand-color-primary);
+    color: var(--color-on-brand);
+    box-shadow: inset 0 -3px 0 var(--color-on-brand);
+  }
+
+  #calendar .fc-toolbar.fc-header-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "title title" "navigation views";
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  #calendar .fc-toolbar .fc-center {
+    grid-area: title;
+    float: none;
+  }
+
+  #calendar .fc-toolbar h2 {
+    float: none;
+    font-size: 1.5rem;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  #calendar .fc-toolbar .fc-left {
+    grid-area: navigation;
+    float: none;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+
+  #calendar .fc-toolbar .fc-right {
+    grid-area: views;
+    float: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .75rem;
+  }
+
+  #calendar .fc-toolbar .fc-left > *,
+  #calendar .fc-toolbar .fc-right > * {
+    margin-left: 0;
+  }
+
+  #calendar .fc-button-group .fc-button[aria-pressed="false"] {
+    background: var(--color-primary-dark);
+    color: var(--color-secondary-dark);
+    &:hover {
+      background: var(--color-primary-medium);
+    }
+  }
+
+  // FullCalendar assigns an inline height for the month aspect ratio.
+  // Let only the agenda grow with its meetings instead of leaving a tall empty box.
+  #calendar .fc-list-view .fc-scroller {
+    height: auto !important;
+  }
+
+  #calendar .fc-list-heading td {
+    padding: .75rem 1rem;
+    font-size: .95rem;
+  }
+
+  #calendar .fc-list-item td {
+    padding: 1rem;
+    line-height: 1.5;
+    vertical-align: top;
+  }
+
+  #calendar .fc-list-item-time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  #calendar .fc-list-item-marker {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  #calendar .fc-event-dot {
+    background-color: var(--brand-color-secondary);
+  }
+
+  #calendar .fc-list-empty-wrap2 {
+    position: relative;
+  }
+
+  #calendar .fc-list-empty-wrap1 {
+    height: 10rem;
+  }
+
+  @media (max-width: 768px) {
+    #calendar .fc-toolbar.fc-header-toolbar {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "title" "navigation" "views";
+    }
+
+    #calendar .fc-toolbar .fc-left,
+    #calendar .fc-toolbar .fc-right {
+      justify-content: center;
+    }
+
+    #calendar .fc-list-item td {
+      padding: .75rem .5rem;
+    }
+
+    #calendar .fc-list-item-marker {
+      padding-left: 0;
+      padding-right: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #calendar .fc-button {
+      transition: none;
+    }
+  }
+
   .fc-unthemed td.fc-today {
     background: color-mix(in srgb, var(--brand-color-secondary) 20%, transparent);
 
     .fc-day-number {
       color: var(--color-secondary-light);
       font-weight: bold;
-    }
-  }
-  @media (max-width: 574px) {
-    .fc-prev-button,.fc-next-button,.fc-today-button{
-      margin: 5px;
     }
   }
 }

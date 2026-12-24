@@ -10,6 +10,17 @@
   <div class="cstore-hero">
     <h1 id="cstore-title" class="cstore-title">Meshery Design Catalog</h1>
     <p class="cstore-lede">Browse ready-made, well-architected designs for Kubernetes and cloud infrastructure. Open any design in the Meshery Playground or import it into your own Meshery.</p>
+    <button type="button" id="shortlist-toggle" class="cstore-btn shortlist-toggle" aria-expanded="false" aria-controls="shortlist-panel">Saved designs (<span id="shortlist-count">0</span>)</button>
+    <p id="shortlist-notice" role="status"></p>
+    <section id="shortlist-panel" class="shortlist-panel" aria-labelledby="shortlist-heading" hidden>
+      <h2 id="shortlist-heading">Saved designs</h2>
+      <p id="shortlist-empty">No saved designs yet. Use Save on a design to add it here.</p>
+      <p>Select at least two designs to compare.</p>
+      <ul id="shortlist-list" class="shortlist-list"></ul>
+      <button type="button" id="shortlist-compare" class="cstore-btn" disabled>Compare selected</button>
+      <div id="shortlist-comparison" class="shortlist-table-wrap" hidden role="region" aria-label="Design comparison" tabindex="0"><table id="shortlist-table" hidden></table></div>
+    </section>
+    <p id="shortlist-feedback" class="cstore-sr" role="status" aria-live="polite"></p>
     <div class="cstore-searchbar" role="search">
       <label for="cstore-search" class="cstore-sr">Search designs</label>
       <svg aria-hidden="true" viewBox="0 0 24 24" class="cstore-search-icon"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
@@ -63,7 +74,7 @@
           {% assign clean_name_length = clean_name | size | minus: 4 %}
           {% assign clean_name = clean_name | slice: 0, clean_name_length | strip %}
         {% endif %}
-        <li class="cstore-card" data-name="{{ clean_name | escape }}" data-type="{{ d.type | escape }}" data-tech="{{ techs | escape }}" data-created="{{ d.createdAt }}" data-text="{{ d.name | append: ' ' | append: desc | append: ' ' | append: d.userName | append: ' ' | append: techs | downcase | escape }}">
+        <li class="cstore-card" data-name="{{ clean_name | escape }}" data-type="{{ d.type | escape }}" data-tech="{{ techs | escape }}" data-created="{{ d.createdAt }}" data-text="{{ d.name | append: ' ' | append: desc | append: ' ' | append: d.userName | append: ' ' | append: techs | downcase | escape }}" data-design-id="{{ d.patternId | escape }}" data-description="{{ desc | escape }}">
           <a class="cstore-card-link" href="{{ d.url | relative_url }}" ontouchstart="">
             <div class="cstore-thumb">
               <img alt="Snapshot of the {{ clean_name | escape }} design" loading="lazy" decoding="async"
@@ -81,6 +92,7 @@
               <p class="cstore-meta">{% if d.userName %}By {{ d.userName | escape }}{% endif %}{% if d.createdAt %} <span aria-hidden="true">&middot;</span> {{ d.createdAt | date: "%b %-d, %Y" }}{% endif %}</p>
             </div>
           </a>
+          <button type="button" class="shortlist-save" aria-pressed="false" aria-label="Save {{ clean_name | escape }} to saved designs">Save</button>
         </li>
         {% endif %}
       {% endfor %}
@@ -138,8 +150,10 @@
 .cstore-active{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
 .cstore-pill{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--cs-accent);color:var(--cs-text);background:var(--cs-chip);border-radius:999px;padding:4px 10px;font-size:.85rem;cursor:pointer}
 .cstore-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.25rem}
-.cstore-card{margin:0;padding:0}
-.cstore-card-link{display:flex;flex-direction:column;height:100%;background:var(--cs-card);border:1px solid var(--cs-border);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.cstore-card{margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
+.cstore-card[hidden]{display:none}
+.cstore-card-link{flex:1}
+.cstore-card-link{display:flex;flex-direction:column;height:auto;background:var(--cs-card);border:1px solid var(--cs-border);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
 :where(.cstore-pointer-hover) .cstore-card-link:hover{transform:translateY(-4px);border-color:var(--cs-accent);box-shadow:0 12px 24px rgba(0,0,0,.12)}
 .cstore-card-link:focus-visible{transform:translateY(-4px);border-color:var(--cs-accent);outline:3px solid var(--cs-text);outline-offset:4px}
 .cstore-card-link:active{transform:translateY(1%) scale(.98);border-color:var(--cs-text);box-shadow:0 2px 4px rgba(0,0,0,.15);transition-duration:.1s}
@@ -160,6 +174,29 @@
 .cstore-more-wrap{text-align:center;margin-top:2rem}
 .cstore-btn{background:var(--cs-accent);color:#fff;border:0;border-radius:999px;padding:12px 26px;font-weight:700;font-size:1rem;cursor:pointer}
 .cstore-btn:hover,.cstore-btn:focus-visible{background:#00897b;outline:none;box-shadow:0 0 0 3px rgba(0,179,159,.35)}
+
+.shortlist-toggle,#shortlist-compare{color:var(--color-on-brand)}
+.shortlist-toggle:hover,.shortlist-toggle:focus-visible,#shortlist-compare:hover,#shortlist-compare:focus-visible{background:var(--brand-color-primary)}
+.shortlist-toggle:focus-visible,#shortlist-compare:focus-visible{outline:3px solid var(--cs-text);outline-offset:2px}
+.shortlist-panel a{color:var(--color-secondary-dark);text-decoration:underline}
+.shortlist-panel a:focus-visible{outline:3px solid var(--color-secondary-dark);outline-offset:2px}
+.shortlist-toggle{margin:0 0 1rem}
+.shortlist-panel{text-align:left;margin:0 auto 1.5rem;padding:1rem;max-width:900px;border:1px solid var(--color-primary-extra-dark);border-radius:12px;background:var(--color-primary-light);color:var(--color-secondary-dark)}
+.shortlist-panel[hidden],.shortlist-table-wrap[hidden],.shortlist-table-wrap table[hidden]{display:none}
+.shortlist-panel h2{margin:0 0 .5rem;color:var(--color-secondary-dark)}
+.shortlist-list{list-style:none;padding:0;margin:0 0 1rem}
+.shortlist-item{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.6rem 0;border-bottom:1px solid var(--color-primary-extra-dark)}
+.shortlist-choice{display:flex;align-items:center;gap:.5rem;flex:1;min-width:0;margin:0;text-indent:0;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.shortlist-choice input{flex-shrink:0;padding:0;position:static;opacity:1;width:1rem;height:1rem;accent-color:var(--brand-color-secondary)}
+.shortlist-item button,.shortlist-save{min-height:44px;padding:.5rem 1rem;border:1px solid var(--brand-color-secondary);border-radius:8px;background:var(--color-primary-light);color:var(--color-secondary-dark);cursor:pointer}
+.shortlist-save[aria-pressed="true"]{background:var(--brand-color-secondary);color:var(--color-on-brand);font-weight:bold}
+.shortlist-choice input:focus-visible,.shortlist-item button:focus-visible,.shortlist-save:focus-visible,.shortlist-table-wrap:focus-visible{outline:3px solid var(--color-secondary-dark);outline-offset:2px}
+.shortlist-table-wrap{max-width:100%;overflow-x:auto;margin-top:1rem}
+.shortlist-table-wrap table{border-collapse:collapse;width:100%;min-width:32rem;text-align:left}
+.shortlist-table-wrap th,.shortlist-table-wrap td{padding:.75rem;border:1px solid var(--color-primary-extra-dark);vertical-align:top;min-width:10rem;overflow-wrap:anywhere}
+.shortlist-table-wrap th:first-child{min-width:7rem}
+#shortlist-compare:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:600px){.shortlist-item{align-items:flex-start}.shortlist-choice{flex-basis:100%}}
 </style>
 
 <script>
@@ -246,7 +283,7 @@
   state.techs = (params.get("technology") || "").toLowerCase().split(",").filter(Boolean);
   if (["newest", "oldest", "az", "za"].indexOf(params.get("sort")) > -1) sortSel.value = params.get("sort");
   search.value = state.q;
-  document.querySelectorAll(".cstore input[type=checkbox]").forEach(function (i) {
+  document.querySelectorAll(".cstore-filters input[type=checkbox]").forEach(function (i) {
     i.checked = (i.name === "category" ? state.cats : state.techs).indexOf(i.value) > -1;
   });
 
@@ -294,7 +331,7 @@
       b.onclick = function () {
         state.cats = state.cats.filter(function (x) { return x !== v; });
         state.techs = state.techs.filter(function (x) { return x !== v; });
-        document.querySelectorAll(".cstore input[type=checkbox]").forEach(function (i) { if (i.value === v) i.checked = false; });
+        document.querySelectorAll(".cstore-filters input[type=checkbox]").forEach(function (i) { if (i.value === v) i.checked = false; });
         shown = PAGE; render();
       };
       active.appendChild(b);
@@ -321,7 +358,7 @@
   sortSel.addEventListener("change", function () { render(); });
   document.querySelector(".cstore").addEventListener("change", function (e) {
     var i = e.target;
-    if (i.type !== "checkbox") return;
+    if (i.type !== "checkbox" || (i.name !== "category" && i.name !== "technology")) return;
     var arr = i.name === "category" ? state.cats : state.techs;
     var idx = arr.indexOf(i.value);
     if (i.checked && idx === -1) arr.push(i.value);
@@ -338,7 +375,7 @@
     state = { q: "", cats: [], techs: [] };
     search.value = ""; techSearch.value = "";
     techBox.querySelectorAll("label").forEach(function (l) { l.hidden = false; });
-    document.querySelectorAll(".cstore input[type=checkbox]").forEach(function (i) { i.checked = false; });
+    document.querySelectorAll(".cstore-filters input[type=checkbox]").forEach(function (i) { i.checked = false; });
     shown = PAGE; render();
   }
   document.getElementById("cstore-clear").onclick = clearAll;

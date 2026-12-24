@@ -1,0 +1,48 @@
+name: Installer Tests
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'install'
+      - 'test/install-*.test.cjs'
+      - '.github/workflows/installer-tests.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'install'
+      - 'test/install-*.test.cjs'
+      - '.github/workflows/installer-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  installer-tests:
+    name: Installer tests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+
+      # The tests use only Node built-ins and run the real install script
+      # against stubbed curl, chown and mesheryctl, so no dependencies are needed.
+      - name: Run installer tests
+        run: node --test test/install-*.test.cjs
