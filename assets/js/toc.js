@@ -42,7 +42,8 @@ function generateTableOfContents(contentSelector, tocSelector) {
         listItem.style.marginLeft = `${(level - 2) * 10}px`;
 
         const link = document.createElement('a');
-        link.href = `#${encodeURIComponent(id)}`;
+        const encoded = encodeURIComponent(id);
+        link.href = `#${encoded !== id && usedIds.has(encoded) ? id : encoded}`;
         link.textContent = heading.textContent;
 
         listItem.appendChild(link);

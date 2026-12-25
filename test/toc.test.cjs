@@ -157,3 +157,20 @@ test('preserves padded heading IDs and URL-encodes the fragment', () => {
   assert.equal(toc.children[1].children[0].children[0].href, '#%20foo%20');
   assert.equal(toc.children[1].children[1].children[0].href, '#foo');
 });
+
+test('falls back to raw ID fragment when encoded ID is already used by another element', () => {
+  const heading = createMockElement('h2', { id: 'a/b', textContent: 'Slash ID' });
+  const colliding = createMockElement('div', { id: 'a%2Fb' });
+
+  const withCollision = loadToc({
+    headings: [heading],
+    existingElementsWithId: [colliding],
+  });
+  withCollision.generateTableOfContents('#content', '#toc');
+  assert.equal(heading.id, 'a/b');
+  assert.equal(withCollision.toc.children[1].children[0].children[0].href, '#a/b');
+
+  const withoutCollision = loadToc({ headings: [heading] });
+  withoutCollision.generateTableOfContents('#content', '#toc');
+  assert.equal(withoutCollision.toc.children[1].children[0].children[0].href, '#a%2Fb');
+});
