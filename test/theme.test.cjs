@@ -278,8 +278,8 @@ test('falls back cleanly when localStorage throws', () => {
 
 function parseTagAttributes(tag) {
   const attrs = new Map();
-  const body = tag.replace(/^<\w+\s*|\s*\/?>$/g, '');
-  const attrRegex = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  const body = tag.replace(/^<\w+[ \t\n\f\r]*|[ \t\n\f\r]*\/?>$/g, '');
+  const attrRegex = /([^ \t\n\f\r=/>]+)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"|'([^']*)'|([^ \t\n\f\r"'=<>`]+)))?/g;
   let match;
   while ((match = attrRegex.exec(body)) !== null) {
     const name = match[1].toLowerCase();
@@ -322,7 +322,7 @@ test('header and homepage use logo-dark-light class instead of duplicate ids', (
   for (const [name, html, checks] of expectedImages) {
     assert.doesNotMatch(
       html,
-      /\bid\s*=\s*(?:["']logo-dark-light["']|logo-dark-light(?=[\s/>]))/i,
+      /\bid[ \t\n\f\r]*=[ \t\n\f\r]*(?:["']logo-dark-light["']|logo-dark-light(?=[ \t\n\f\r/>]))/i,
       `${name} should not use id="logo-dark-light"`
     );
 
