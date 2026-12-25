@@ -175,6 +175,13 @@
     catch { /* storage unavailable */ }
   }
 
+  // Read a card's technologies, ignoring a malformed attribute so that one bad
+  // card can't break search and filtering for the rest
+  function getTechnologies(card) {
+    try { return JSON.parse(card.getAttribute("technology") || "[]"); }
+    catch { return []; }
+  }
+
   // import all integrations data
   import data from "{{ site.baseurl }}/integrations/data.js";
   // add wasmFilter to data array
@@ -250,14 +257,10 @@
         (patternTypeCardCount[lowerCasePatternType] || 0) + 1;
     }
 
-    const technology = patternCards[i].getAttribute("technology");
-
-    if (technology) {
-      let t = JSON.parse(technology);
-      for (let i = 0; i < t.length; i++) {
-        cardTechnology.add(t[i]);
-        cardCompatibility.push(t[i]);
-      }
+    const technologies = getTechnologies(patternCards[i]);
+    for (let j = 0; j < technologies.length; j++) {
+      cardTechnology.add(technologies[j]);
+      cardCompatibility.push(technologies[j]);
     }
   }
 
@@ -420,10 +423,7 @@ function showFilterCards() {
 
   const matchingCards = patternCards.filter(card => {
     const type = card.getAttribute("type")?.toLowerCase() || "";
-    const technologyAttr = card.getAttribute("technology");
-    const technologies = technologyAttr
-      ? JSON.parse(technologyAttr)
-      : [];
+    const technologies = getTechnologies(card);
 
     const showCardTech =
       globalTechnologyList.length === 0 ||
@@ -517,8 +517,6 @@ function showFilterCards() {
 
   return matchingCards.length; // Return count of matching cards
 }
-
-window.refreshFilterPagination = showFilterCards;
 
 const catalogSearchInput = document.getElementById("search");
 
