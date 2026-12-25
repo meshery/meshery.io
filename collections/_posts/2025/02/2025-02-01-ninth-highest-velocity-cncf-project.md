@@ -9,7 +9,7 @@ categories:
   - community
   - milestones
 redirect_from: /blog/ninth-highest-velocity-cncf-project/
-featured-image: /assets/images/posts/2025/ninth-highest-velocity-cncf-project/meshery-project-velocity.png
+featured-image: /assets/images/posts/2025/ninth-highest-velocity-cncf-project/meshery-project-velocity.webp
 ---
 
 We're thrilled to share some incredible news that speaks volumes about the power of our community and the impact of Meshery. According to the latest [CNCF Project Velocity Report](https://www.cncf.io/blog/2025/01/29/2024-year-in-review-of-cncf-and-top-30-open-source-project-velocity), Meshery has been recognized as the **9th highest velocity project** among the 200+ projects within the Cloud Native Computing Foundation!

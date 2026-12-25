@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -33,16 +32,13 @@ const (
 )
 
 var (
-	ErrProcessPatternCode      = "test_code"
-	ErrHTTPGetRequestCode      = "test_code"
-	ErrCreateGitHubRequestCode = "test_code"
-	ErrInvokeGitHubActionsCode = "test_code"
-	ErrCreateVersionDirCode    = "test_code"
-	ErrDecodingContentCode     = "test_code"
+	ErrProcessPatternCode   = "test_code"
+	ErrHTTPGetRequestCode   = "test_code"
+	ErrCreateVersionDirCode = "test_code"
+	ErrDecodingContentCode  = "test_code"
 )
 
 func main() {
-	token := os.Getenv("GH_ACCESS_TOKEN")
 	log, err := logger.New("mesheryio_package", logger.Options{
 		Format:   logger.SyslogLogFormat,
 		LogLevel: 5,
@@ -72,12 +68,6 @@ func main() {
 				[]string{"fail to read/write file", "error regarding user info"},
 				[]string{"check the catalog pattern file", "check for updated files"},
 			))
-			continue
-		}
-		// A failed snapshot dispatch does not leave the catalog incomplete,
-		// so it is logged but does not block publishing.
-		if err := invokeGitHubAction(pattern.ID.String(), getPatternImageURL(pattern), token); err != nil {
-			log.Error(err)
 		}
 	}
 	if failed {
@@ -296,39 +286,6 @@ func userDisplay(user *userv1beta2.User) (string, string) {
 		avatar = *user.AvatarUrl
 	}
 	return strings.TrimSpace(user.FirstName + " " + user.LastName), avatar
-}
-
-func invokeGitHubAction(contentID, assetLocation string, ghAccessToken string) error {
-	payload := fmt.Sprintf(`{"ref":"master","inputs":{"contentID":"%s","assetLocation":"%s"}}`, contentID, assetLocation)
-	req, err := http.NewRequest("POST", "https://api.github.com/repos/meshery/meshery.io/actions/workflows/snapshot.yml/dispatches", bytes.NewBuffer([]byte(payload)))
-	if err != nil {
-		return meshkitErrors.New(ErrCreateGitHubRequestCode, meshkitErrors.Alert,
-			[]string{"Error creating GitHub Actions request"},
-			[]string{fmt.Sprintf("Failed to create GitHub Actions request.\nError: %v", err)},
-			[]string{"Invalid payload format", "Network issues"},
-			[]string{"Check the payload format", "Ensure network connectivity"})
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("Authorization", "Bearer "+ghAccessToken)
-	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-
-	resp, err := (&http.Client{}).Do(req)
-	if err != nil {
-		return meshkitErrors.New(ErrInvokeGitHubActionsCode, meshkitErrors.Alert,
-			[]string{"Error invoking GitHub Actions"},
-			[]string{fmt.Sprintf("Failed to invoke GitHub Actions.\nError: %v", err)},
-			[]string{"Network issues", "Invalid GitHub token"},
-			[]string{"Check network connectivity", "Ensure the GitHub token is correct"})
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		return meshkitErrors.New(ErrInvokeGitHubActionsCode, meshkitErrors.Alert,
-			[]string{"GitHub Actions workflow dispatch was rejected"},
-			[]string{fmt.Sprintf("GitHub returned status %s", resp.Status)},
-			[]string{"Invalid GitHub token", "Workflow not found"},
-			[]string{"Ensure the GitHub token is correct", "Check the snapshot workflow exists"})
-	}
-	return nil
 }
 
 // --- catalogData adapters --------------------------------------------------
