@@ -30,9 +30,20 @@ for (const { file, tags } of checks) {
     const clean = stripNonMarkup(content);
 
     for (const tag of tags) {
-      const opens = (clean.match(new RegExp(`<${tag}\\b`, 'gi')) || []).length;
-      const closes = (clean.match(new RegExp(`</${tag}\\s*>`, 'gi')) || []).length;
-      assert.equal(opens, closes, `Expected balanced <${tag}> tags in ${file}, found ${opens} opens and ${closes} closes`);
+      const tokenRe = new RegExp(`<(/)?${tag}\\b[^>]*>`, 'gi');
+      let depth = 0;
+      let match;
+
+      while ((match = tokenRe.exec(clean)) !== null) {
+        if (match[1]) {
+          assert.ok(depth > 0, `Unexpected closing </${tag}> tag in ${file} at offset ${match.index}`);
+          depth -= 1;
+        } else if (!match[0].endsWith('/>')) {
+          depth += 1;
+        }
+      }
+
+      assert.equal(depth, 0, `Expected all <${tag}> tags to be closed in ${file}, remaining unclosed depth: ${depth}`);
     }
   });
 }
