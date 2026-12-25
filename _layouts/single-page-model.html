@@ -164,23 +164,17 @@ collection: models
             <div class="vertical-center" id="{{type.name}}">
               <div class="btn-grp">
                 {% if page.docURL %}
-                <a href="{{page.docURL}}">
-                  <button class="import-primary" style="width: 7rem;">Visit Docs</button>
-                </a>
+                <a href="{{page.docURL}}" class="import-primary" style="width: 7rem;">Visit Docs</a>
                 {% endif %}
                 {% assign modelName = page.path | split: '/' | last | replace: '.md', '' %}
                 {% assign modelTarPath = '/assets/modelsFiles/' | append: modelName | append: '.tar' %}
                 {% assign modelTar = site.static_files | where: 'path', modelTarPath | first %}
                 {% if modelTar %}
-                <a href="{{ modelTarPath | relative_url }}" download>
-                  <button class="import" style="width: 10rem;">Download Model</button>
-                </a>
+                <a href="{{ modelTarPath | relative_url }}" download class="import" style="width: 10rem;">Download Model</a>
                 {% endif %}
 
                 <div class="btn-tooltip-grp">
-                  <a href="https://docs.meshery.io/project/contributing/models/contributing-models-quick-start">
-                    <button class="import-secondary" style="width: 12rem;">Add New Model</button>
-                  </a>
+                  <a href="https://docs.meshery.io/project/contributing/models/contributing-models-quick-start" class="import-secondary" style="width: 12rem;">Add New Model</a>
                 </div>
               </div>
             </div>
