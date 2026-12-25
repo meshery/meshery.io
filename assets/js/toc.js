@@ -4,13 +4,38 @@ function generateTableOfContents(contentSelector, tocSelector) {
     if (!content || !toc) return;
 
     const headings = content.querySelectorAll('h2, h3');
+    if (headings.length === 0) {
+        toc.textContent = '';
+        return;
+    }
+
+    const usedIds = new Set();
+    if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('[id]').forEach((el) => {
+            if (el.id) usedIds.add(el.id);
+        });
+    }
+    headings.forEach((heading) => {
+        const existingId = typeof heading.id === 'string' ? heading.id.trim() : '';
+        if (existingId) usedIds.add(existingId);
+    });
+
     const headingEl = document.createElement('h2');
     headingEl.textContent = 'Table of Contents';
 
     const list = document.createElement('ul');
-    headings.forEach((heading, index) => {
-        const id = `toc-${index}`;
-        heading.id = id;
+    let fallbackIndex = 0;
+    headings.forEach((heading) => {
+        const existingId = typeof heading.id === 'string' ? heading.id.trim() : '';
+        let id = existingId;
+        if (!id) {
+            do {
+                id = `toc-${fallbackIndex}`;
+                fallbackIndex++;
+            } while (usedIds.has(id));
+            heading.id = id;
+            usedIds.add(id);
+        }
         const level = parseInt(heading.tagName.substring(1), 10);
 
         const listItem = document.createElement('li');
