@@ -5,7 +5,7 @@ date: 2026-03-10
 author: Matthieu Evrin
 categories:
   - mesheryctl
-featured-image: /assets/images/posts/2026/03/mesheryctl-relationship-promoted/images.png
+featured-image: /assets/images/posts/2026/03/mesheryctl-relationship-promoted/images.webp
 redirect_from: /blog/mesheryctl-relationship-commands-promoted/
 published: true
 ---
