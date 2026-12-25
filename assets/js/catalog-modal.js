@@ -1,7 +1,7 @@
-document.addEventListener("DOMContentLoaded", function () {
+function initializeReadMore() {
   const contentElements = document.querySelectorAll(".contentdata");
   contentElements.forEach(content => {
-    const readMore = content.parentElement.querySelector(".read-more");
+    const readMore = content.parentElement?.querySelector(".read-more");
 
     if (!readMore) return;
 
@@ -13,7 +13,13 @@ document.addEventListener("DOMContentLoaded", function () {
       readMore.style.display = 'none';
     }
   });
-});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initializeReadMore);
+} else {
+  initializeReadMore();
+}
 
 function getNumberOfLines(element) {
   const clone = element.cloneNode(true);
