@@ -24,13 +24,13 @@
 <meta property="og:site_name" content="Meshery" />
 <meta property="og:image" content="https://meshery.io/assets/images/logos/service-mesh-pattern.svg" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-12-25T04:16:39+00:00" />
-<meta property="article:modified_time" content="2026-12-25T04:16:39+00:00" />
+<meta property="article:published_time" content="2026-12-25T05:46:03+00:00" />
+<meta property="article:modified_time" content="2026-12-25T05:46:03+00:00" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://meshery.io/assets/images/logos/service-mesh-pattern.svg" />
 <meta name="twitter:title" content="EC2-INSTANCES" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-25T04:16:39+00:00","datePublished":"2026-12-25T04:16:39+00:00","description":"This design has two EC2 instances, a Bastion host that will be deployed in a public Subnet and a private Instance that will be deployed in a private subnet.","headline":"EC2-INSTANCES","image":"https://meshery.io/assets/images/logos/service-mesh-pattern.svg","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/catalog/deployment/ec2-instances-cca2fb89-48e1-419d-8e1b-e69e1e12931a.html"}</script>
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-25T05:46:03+00:00","datePublished":"2026-12-25T05:46:03+00:00","description":"This design has two EC2 instances, a Bastion host that will be deployed in a public Subnet and a private Instance that will be deployed in a private subnet.","headline":"EC2-INSTANCES","image":"https://meshery.io/assets/images/logos/service-mesh-pattern.svg","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/catalog/deployment/ec2-instances-cca2fb89-48e1-419d-8e1b-e69e1e12931a.html"}</script>
 <!-- End Jekyll SEO tag -->
  <link type="application/atom+xml" rel="alternate" href="https://meshery.io/feed.xml" title="Meshery" /> 
     <link
@@ -690,12 +690,11 @@
           
           
           
-          <a class="btn tooltip-modal" data-clipboard-target="#copy-url" data-clipboard-text="https://raw.githubusercontent.com/meshery/meshery.io/master/catalog/cca2fb89-48e1-419d-8e1b-e69e1e12931a/0.0.41/design.yml"
+          <button type="button" class="btn tooltip-modal import import-brand-tertiary copy-url-btn" style="width: 7rem;"
+            data-clipboard-target="#copy-url" data-clipboard-text="https://raw.githubusercontent.com/meshery/meshery.io/master/catalog/cca2fb89-48e1-419d-8e1b-e69e1e12931a/0.0.41/design.yml"
             onmouseout="resetCopyText(this)">
-            <button class="import import-brand-tertiary copy-url-btn" style="width: 7rem;">
-              Copy URL
-            </button>
-          </a>
+            Copy URL
+          </button>
           
         </div>
 
@@ -3000,10 +2999,11 @@
 		if (childElements.length > 3) {
 			childElements[3].innerHTML = "Copy to clipboard";
 		} else {
-		childElements[1].innerHTML = "Copy URL";
-		childElements[1].style.color = 'white';
-		childElements[1].style.background = "#00b39fff";
-        }
+			let target = element.firstElementChild || element;
+			target.textContent = "Copy URL";
+			target.style.color = "";
+			target.style.background = "";
+		}
 	}
 
 
@@ -3020,9 +3020,10 @@
         if (childElements.length > 3) {
 			childElements[3].innerHTML = "Copied!";
 		} else {
-			childElements[1].innerHTML = "Copied";
-			childElements[1].style.color = 'white';
-			childElements[1].style.background = "#1a2421";
+			let target = e.trigger.firstElementChild || e.trigger;
+			target.textContent = "Copied";
+			target.style.color = 'white';
+			target.style.background = "#1a2421";
 		}
 		e.clearSelection();
 	});

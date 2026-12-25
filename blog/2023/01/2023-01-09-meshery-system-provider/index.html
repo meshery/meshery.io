@@ -1169,10 +1169,11 @@ The CLI command `mesheryctl system provider`  would enable users to enforce a sp
 		if (childElements.length > 3) {
 			childElements[3].innerHTML = "Copy to clipboard";
 		} else {
-		childElements[1].innerHTML = "Copy URL";
-		childElements[1].style.color = 'white';
-		childElements[1].style.background = "#00b39fff";
-        }
+			let target = element.firstElementChild || element;
+			target.textContent = "Copy URL";
+			target.style.color = "";
+			target.style.background = "";
+		}
 	}
 
 
@@ -1189,9 +1190,10 @@ The CLI command `mesheryctl system provider`  would enable users to enforce a sp
         if (childElements.length > 3) {
 			childElements[3].innerHTML = "Copied!";
 		} else {
-			childElements[1].innerHTML = "Copied";
-			childElements[1].style.color = 'white';
-			childElements[1].style.background = "#1a2421";
+			let target = e.trigger.firstElementChild || e.trigger;
+			target.textContent = "Copied";
+			target.style.color = 'white';
+			target.style.background = "#1a2421";
 		}
 		e.clearSelection();
 	});

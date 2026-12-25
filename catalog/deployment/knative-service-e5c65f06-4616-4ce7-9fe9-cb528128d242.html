@@ -24,13 +24,13 @@
 <meta property="og:site_name" content="Meshery" />
 <meta property="og:image" content="https://meshery.io/assets/images/logos/service-mesh-pattern.svg" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-12-25T04:16:39+00:00" />
-<meta property="article:modified_time" content="2026-12-25T04:16:39+00:00" />
+<meta property="article:published_time" content="2026-12-25T05:46:03+00:00" />
+<meta property="article:modified_time" content="2026-12-25T05:46:03+00:00" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://meshery.io/assets/images/logos/service-mesh-pattern.svg" />
 <meta name="twitter:title" content="knative-service" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-25T04:16:39+00:00","datePublished":"2026-12-25T04:16:39+00:00","description":"This YAML configuration defines a Kubernetes Deployment for a Knative service. This Deployment, named “knative-service,” specifies that a container will be created using a specified container image, which should be replaced with the actual image name. The container is configured to listen on port 8080. The Deployment ensures that a single replica of the container is maintained within the “knative-serving” namespace. The Deployment uses labels to identify the pods it manages. Additionally, a Kubernetes Service is defined to expose the Deployment. This Service, named “knative-service,” is also created within the “knative-serving” namespace. It uses a selector to match the pods…","headline":"knative-service","image":"https://meshery.io/assets/images/logos/service-mesh-pattern.svg","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/catalog/deployment/knative-service-e5c65f06-4616-4ce7-9fe9-cb528128d242.html"}</script>
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-25T05:46:03+00:00","datePublished":"2026-12-25T05:46:03+00:00","description":"This YAML configuration defines a Kubernetes Deployment for a Knative service. This Deployment, named “knative-service,” specifies that a container will be created using a specified container image, which should be replaced with the actual image name. The container is configured to listen on port 8080. The Deployment ensures that a single replica of the container is maintained within the “knative-serving” namespace. The Deployment uses labels to identify the pods it manages. Additionally, a Kubernetes Service is defined to expose the Deployment. This Service, named “knative-service,” is also created within the “knative-serving” namespace. It uses a selector to match the pods…","headline":"knative-service","image":"https://meshery.io/assets/images/logos/service-mesh-pattern.svg","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/catalog/deployment/knative-service-e5c65f06-4616-4ce7-9fe9-cb528128d242.html"}</script>
 <!-- End Jekyll SEO tag -->
  <link type="application/atom+xml" rel="alternate" href="https://meshery.io/feed.xml" title="Meshery" /> 
     <link
@@ -706,12 +706,11 @@ Monitoring and Logging: Implement monitoring and logging to track the performanc
           
           
           
-          <a class="btn tooltip-modal" data-clipboard-target="#copy-url" data-clipboard-text="https://raw.githubusercontent.com/meshery/meshery.io/master/catalog/e5c65f06-4616-4ce7-9fe9-cb528128d242/0.0.1/design.yml"
+          <button type="button" class="btn tooltip-modal import import-brand-tertiary copy-url-btn" style="width: 7rem;"
+            data-clipboard-target="#copy-url" data-clipboard-text="https://raw.githubusercontent.com/meshery/meshery.io/master/catalog/e5c65f06-4616-4ce7-9fe9-cb528128d242/0.0.1/design.yml"
             onmouseout="resetCopyText(this)">
-            <button class="import import-brand-tertiary copy-url-btn" style="width: 7rem;">
-              Copy URL
-            </button>
-          </a>
+            Copy URL
+          </button>
           
         </div>
 
@@ -3014,10 +3013,11 @@ Monitoring and Logging: Implement monitoring and logging to track the performanc
 		if (childElements.length > 3) {
 			childElements[3].innerHTML = "Copy to clipboard";
 		} else {
-		childElements[1].innerHTML = "Copy URL";
-		childElements[1].style.color = 'white';
-		childElements[1].style.background = "#00b39fff";
-        }
+			let target = element.firstElementChild || element;
+			target.textContent = "Copy URL";
+			target.style.color = "";
+			target.style.background = "";
+		}
 	}
 
 
@@ -3034,9 +3034,10 @@ Monitoring and Logging: Implement monitoring and logging to track the performanc
         if (childElements.length > 3) {
 			childElements[3].innerHTML = "Copied!";
 		} else {
-			childElements[1].innerHTML = "Copied";
-			childElements[1].style.color = 'white';
-			childElements[1].style.background = "#1a2421";
+			let target = e.trigger.firstElementChild || e.trigger;
+			target.textContent = "Copied";
+			target.style.color = 'white';
+			target.style.background = "#1a2421";
 		}
 		e.clearSelection();
 	});

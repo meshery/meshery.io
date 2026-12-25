@@ -24,13 +24,13 @@
 <meta property="og:site_name" content="Meshery" />
 <meta property="og:image" content="https://meshery.io/assets/images/logos/service-mesh-pattern.svg" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-12-25T04:16:39+00:00" />
-<meta property="article:modified_time" content="2026-12-25T04:16:39+00:00" />
+<meta property="article:published_time" content="2026-12-25T05:46:03+00:00" />
+<meta property="article:modified_time" content="2026-12-25T05:46:03+00:00" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://meshery.io/assets/images/logos/service-mesh-pattern.svg" />
 <meta name="twitter:title" content="Cloud-Native Web Application v2" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-25T04:16:39+00:00","datePublished":"2026-12-25T04:16:39+00:00","description":"A cloud-native web application architecture designed with Kubernetes and Meshery. The design deploys a frontend (Nginx) and a backend (Node.js) in a dedicated namespace, each exposed through its own Service. PostgreSQL runs as a StatefulSet with a headless Service and a PersistentVolumeClaim for persistent storage. The database password is stored in a Kubernetes Secret instead of being written in plain text. This design demonstrates core Kubernetes concepts: namespaces, workload management, service exposure, application separation, secrets management, database deployment and persistent storage.","headline":"Cloud-Native Web Application v2","image":"https://meshery.io/assets/images/logos/service-mesh-pattern.svg","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/catalog/deployment/cloud-native-web-application-v2-501c6b0f-8e10-48ca-9287-1d89a4385812.html"}</script>
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-25T05:46:03+00:00","datePublished":"2026-12-25T05:46:03+00:00","description":"A cloud-native web application architecture designed with Kubernetes and Meshery. The design deploys a frontend (Nginx) and a backend (Node.js) in a dedicated namespace, each exposed through its own Service. PostgreSQL runs as a StatefulSet with a headless Service and a PersistentVolumeClaim for persistent storage. The database password is stored in a Kubernetes Secret instead of being written in plain text. This design demonstrates core Kubernetes concepts: namespaces, workload management, service exposure, application separation, secrets management, database deployment and persistent storage.","headline":"Cloud-Native Web Application v2","image":"https://meshery.io/assets/images/logos/service-mesh-pattern.svg","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/catalog/deployment/cloud-native-web-application-v2-501c6b0f-8e10-48ca-9287-1d89a4385812.html"}</script>
 <!-- End Jekyll SEO tag -->
  <link type="application/atom+xml" rel="alternate" href="https://meshery.io/feed.xml" title="Meshery" /> 
     <link
@@ -696,12 +696,11 @@ This design demonstrates core Kubernetes concepts: namespaces, workload manageme
           
           
           
-          <a class="btn tooltip-modal" data-clipboard-target="#copy-url" data-clipboard-text="https://raw.githubusercontent.com/meshery/meshery.io/master/catalog/501c6b0f-8e10-48ca-9287-1d89a4385812/0.0.3/design.yml"
+          <button type="button" class="btn tooltip-modal import import-brand-tertiary copy-url-btn" style="width: 7rem;"
+            data-clipboard-target="#copy-url" data-clipboard-text="https://raw.githubusercontent.com/meshery/meshery.io/master/catalog/501c6b0f-8e10-48ca-9287-1d89a4385812/0.0.3/design.yml"
             onmouseout="resetCopyText(this)">
-            <button class="import import-brand-tertiary copy-url-btn" style="width: 7rem;">
-              Copy URL
-            </button>
-          </a>
+            Copy URL
+          </button>
           
         </div>
 
@@ -3004,10 +3003,11 @@ This design demonstrates core Kubernetes concepts: namespaces, workload manageme
 		if (childElements.length > 3) {
 			childElements[3].innerHTML = "Copy to clipboard";
 		} else {
-		childElements[1].innerHTML = "Copy URL";
-		childElements[1].style.color = 'white';
-		childElements[1].style.background = "#00b39fff";
-        }
+			let target = element.firstElementChild || element;
+			target.textContent = "Copy URL";
+			target.style.color = "";
+			target.style.background = "";
+		}
 	}
 
 
@@ -3024,9 +3024,10 @@ This design demonstrates core Kubernetes concepts: namespaces, workload manageme
         if (childElements.length > 3) {
 			childElements[3].innerHTML = "Copied!";
 		} else {
-			childElements[1].innerHTML = "Copied";
-			childElements[1].style.color = 'white';
-			childElements[1].style.background = "#1a2421";
+			let target = e.trigger.firstElementChild || e.trigger;
+			target.textContent = "Copied";
+			target.style.color = 'white';
+			target.style.background = "#1a2421";
 		}
 		e.clearSelection();
 	});
