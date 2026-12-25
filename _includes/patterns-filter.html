@@ -318,10 +318,14 @@
     };
     inputContainer.appendChild(input);
     const label = document.createElement("label");
-    label.innerHTML = `<div class="name">${cardType[i].replace(
-      /-/g,
-      " "
-    )}</div><div class="badge">${count}</div>`;
+    const nameDiv = document.createElement("div");
+    nameDiv.className = "name";
+    nameDiv.textContent = cardType[i].replace(/-/g, " ");
+    const badgeDiv = document.createElement("div");
+    badgeDiv.className = "badge";
+    badgeDiv.textContent = String(count);
+    label.appendChild(nameDiv);
+    label.appendChild(badgeDiv);
     label.style.height = "20px";
     label.setAttribute("for", cardType[i]);
     inputContainer.appendChild(label);
@@ -367,10 +371,21 @@
     const label = document.createElement("label");
     let colorImg = "/" + data[i].color.split("/").slice(1).join("/");
     let whiteImg = "/" + data[i].white.split("/").slice(1).join("/");
-    label.innerHTML = `<img src="${colorImg}" id="logo-dark-light" data-logo-for-dark="${whiteImg ?? colorImg
-      }"data-logo-for-light="${colorImg}" /><div class="name">${data[
-        i
-      ].name.replace(/-/g, " ")}</div><div class="badge">${count}</div>`;
+    const img = document.createElement("img");
+    img.src = colorImg;
+    img.className = "logo-dark-light";
+    img.alt = "";
+    img.setAttribute("data-logo-for-dark", whiteImg ?? colorImg);
+    img.setAttribute("data-logo-for-light", colorImg);
+    const nameDiv = document.createElement("div");
+    nameDiv.className = "name";
+    nameDiv.textContent = data[i].name.replace(/-/g, " ");
+    const badgeDiv = document.createElement("div");
+    badgeDiv.className = "badge";
+    badgeDiv.textContent = String(count);
+    label.appendChild(img);
+    label.appendChild(nameDiv);
+    label.appendChild(badgeDiv);
     label.style.height = "20px";
     label.setAttribute("for", data[i].name);
     inputContainer.appendChild(label);
