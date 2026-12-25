@@ -7,7 +7,8 @@ function initializeReadMore() {
 
     const numberOfLines = getNumberOfLines(content);
 
-    if (numberOfLines > 3) {
+    // Only hide the control when the line count is a real measurement.
+    if (!Number.isFinite(numberOfLines) || numberOfLines > 3) {
       readMore.style.display = 'inline';
     } else {
       readMore.style.display = 'none';
@@ -28,7 +29,9 @@ function getNumberOfLines(element) {
   clone.style.overflow = 'visible';
   document.body.appendChild(clone);
 
-  const lineHeight = parseFloat(window.getComputedStyle(clone).lineHeight);
+  const style = window.getComputedStyle(clone);
+  // line-height can compute to "normal", which has no numeric value; estimate it from the font size.
+  const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
   const height = clone.clientHeight;
 
   document.body.removeChild(clone);
