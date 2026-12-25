@@ -798,7 +798,9 @@ test('image preview closes on first Escape, keeps extension modal open, and pres
 
 test('extensions search ignores spaces around the search text', () => {
   const page = read('collections', '_pages', 'extensions.html');
-  const [source] = page.match(/function applyExtensionFilters\(\) \{[\s\S]*?\n {2}\}/);
+  const match = page.match(/function applyExtensionFilters\(\) \{[\s\S]*?\n {2}\}/);
+  assert.ok(match, 'applyExtensionFilters not found in extensions.html');
+  const [source] = match;
   const names = ['Istio', 'Kanvas', 'Kanvas Snapshot'];
 
   const search = (value) => {
@@ -822,6 +824,45 @@ test('extensions search ignores spaces around the search text', () => {
   }
   // Spaces inside the text still count, and only spaces is the same as no text
   assert.deepEqual(search('kanvas snap').visible, ['Kanvas Snapshot']);
+  assert.deepEqual(search('   ').visible, names);
+  assert.deepEqual(search('unknown'), { visible: [], notFound: true });
+});
+
+// The filters and models pages share the toolbar, but their search is in catalog-base.html
+test('filters and models search ignores spaces around the search text', () => {
+  const base = read('_includes', 'catalog-base.html');
+  const match = base.match(/function setupSearchFunction\(\) \{[\s\S]*?(?=\/\/ Initialize search functionality)/);
+  assert.ok(match, 'setupSearchFunction not found in catalog-base.html');
+  const [source] = match;
+  const names = ['Istio', 'Kubernetes', 'Kubernetes Gateway'];
+
+  const search = (value) => {
+    const cards = names.map((name) => ({ name, style: {}, getAttribute: () => name }));
+    const elements = {
+      search: { value, addEventListener: (type, listener) => (elements.search[type] = listener) },
+      'not-found': { style: {} },
+      'models-prev': {},
+      'models-next': {},
+    };
+    vm.runInNewContext(`${source}; setupSearchFunction();`, {
+      itemsPerPage: 11,
+      document: {
+        getElementById: (id) => elements[id] ?? null,
+        querySelector: () => ({ style: {} }),
+        querySelectorAll: () => cards,
+      },
+    });
+    elements.search.input();
+    return {
+      visible: cards.filter((card) => card.style.display === 'block').map((card) => card.name),
+      notFound: elements['not-found'].style.display === 'block',
+    };
+  };
+
+  for (const text of ['kubernetes', 'kubernetes ', '  Kubernetes']) {
+    assert.deepEqual(search(text), { visible: ['Kubernetes', 'Kubernetes Gateway'], notFound: false });
+  }
+  assert.deepEqual(search('kubernetes gate').visible, ['Kubernetes Gateway']);
   assert.deepEqual(search('   ').visible, names);
   assert.deepEqual(search('unknown'), { visible: [], notFound: true });
 });
