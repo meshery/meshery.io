@@ -183,7 +183,7 @@ $.fn.stellarNav = function(options, width, breakpoint) {
         nav.find('ul:first').stop(true, true).slideUp(settings.openingSpeed);
       }
 
-      nav.find('li.open').removeClass('open').children('ul').hide();
+      resetOpenSubmenus();
     }
 
     // opens and closes menu
@@ -252,7 +252,7 @@ $.fn.stellarNav = function(options, width, breakpoint) {
     nav.find('li a').each(function() {
       $(this).attr('tabindex', '0');
       if ($(this).next().length > 0) {
-        $(this).addClass('sub-list')
+        $(this).addClass('sub-list').attr({ 'aria-haspopup': 'true', 'aria-expanded': 'false' })
         $(this).parent('li').addClass('has-sub').append('<a class="dd-toggle" href="#"><span class="icon-plus"></span></a>');
       }
     });
@@ -263,19 +263,103 @@ $.fn.stellarNav = function(options, width, breakpoint) {
     // expands the dropdown menu on each click of nav-text
     nav.find('li .sub-list').on('click keydown', navbarExpand);
 
+    function cancelSubmenuClose($item) {
+      var timer = $item[0].__stellarnavCloseTimer;
+      if (timer) {
+        clearTimeout(timer);
+        $item[0].__stellarnavCloseTimer = null;
+      }
+    }
+
+    function closeSubmenu($item, closeDelay) {
+      cancelSubmenuClose($item);
+      $item.children('ul').find('li.open').each(function() {
+        var $nested = $(this);
+        cancelSubmenuClose($nested);
+        $nested.removeClass('open').children('.sub-list').attr('aria-expanded', 'false');
+        $nested.children('ul').stop(true, true).hide();
+      });
+      var closeNow = function() {
+        $item.removeClass('open').children('.sub-list').attr('aria-expanded', 'false');
+        $item.children('ul').stop(true, true).slideUp(settings.openingSpeed);
+      };
+      if (closeDelay) {
+        $item[0].__stellarnavCloseTimer = setTimeout(function() {
+          $item[0].__stellarnavCloseTimer = null;
+          if (!$item[0].contains(document.activeElement)) {
+            closeNow();
+          }
+        }, closeDelay);
+      } else {
+        closeNow();
+      }
+    }
+
+    function openSubmenu($item) {
+      $item.siblings('.open').each(function() {
+        closeSubmenu($(this));
+      });
+      cancelSubmenuClose($item);
+      $item.addClass('open').children('.sub-list').attr('aria-expanded', 'true');
+      $item.children('ul').stop(true, true).slideDown(settings.openingSpeed);
+    }
+
+    function toggleSubmenu($item) {
+      if ($item.hasClass('open')) {
+        closeSubmenu($item);
+      } else {
+        openSubmenu($item);
+      }
+    }
+
+    function resetOpenSubmenus() {
+      nav.find('li.open').each(function() {
+        if ($(this).hasClass('open')) {
+          closeSubmenu($(this));
+        }
+      });
+      nav.find('.sub-list').attr('aria-expanded', 'false');
+    }
+
     function navbarExpand(e) {
-      if (e.type == 'click' || e.key == "Enter" || e.code == "Space") {
+      if (e.type == 'click' || e.key == "Enter" || e.key == ' ' || e.code == "Space") {
         if (nav[0].classList.contains('desktop') && this.classList.contains('sub-list')) {
+          var $item = $(this).parent('li');
+          if (this.hasAttribute('href') && this.getAttribute('href') !== '#') {
+            closeSubmenu($item);
+            return;
+          }
+          e.preventDefault();
+          toggleSubmenu($item);
           return;
         }
         e.preventDefault();
-
-        $(this).parent('li').siblings('.open').removeClass('open').children('ul').stop(true, true).slideUp(settings.openingSpeed);
-
-        $(this).parent('li').children('ul').stop(true, true).slideToggle(settings.openingSpeed);
-        $(this).parent('li').toggleClass('open');
+        toggleSubmenu($(this).parent('li'));
       }
     }
+
+    // Closes an open submenu when Escape is pressed or focus moves outside it
+    nav.on('keydown', function(e) {
+      if (e.key !== 'Escape') {
+        return;
+      }
+      var $openItem = $(e.target).closest('li.open');
+      if (!$openItem.length) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      closeSubmenu($openItem);
+      $openItem.children('.sub-list').first().trigger('focus');
+    });
+
+    nav.on('focusout', function(e) {
+      nav.find('li.open').each(function() {
+        if ($(this).hasClass('open') && !this.contains(e.relatedTarget)) {
+          closeSubmenu($(this));
+        }
+      });
+    });
 
     var resetTriggers = function() {
       nav.find('li').off('mouseenter');
@@ -290,27 +374,33 @@ $.fn.stellarNav = function(options, width, breakpoint) {
         if ( $(this).hasClass('mega') ) {
           // mega dropdown
           $(this).on('mouseenter', function(){
-            $(this).find('ul').first().stop(true, true).slideDown(settings.openingSpeed);
+            openSubmenu($(this));
           });
           $(this).on('mouseleave', function(){
-            $(this).find('ul').first().stop(true, true).slideUp(settings.openingSpeed);
+            if (!this.contains(document.activeElement)) {
+              closeSubmenu($(this), settings.closingDelay);
+            }
           });
         } else {
           // normal dropdown
           // first-level
           $(this).on('mouseenter', function(){
-            $(this).children('ul').stop(true, true).slideDown(settings.openingSpeed);
+            openSubmenu($(this));
           });
           $(this).on('mouseleave', function(){
-            $(this).children('ul').stop(true, true).delay(settings.closingDelay).slideUp(settings.openingSpeed);
+            if (!this.contains(document.activeElement)) {
+              closeSubmenu($(this), settings.closingDelay);
+            }
           });
 
           // second level and below
           $(this).find('li.has-sub').on('mouseenter', function(){
-            $(this).children('ul').stop(true, true).slideDown(settings.openingSpeed);
+            openSubmenu($(this));
           });
           $(this).find('li.has-sub').on('mouseleave', function(){
-            $(this).children('ul').stop(true, true).delay(settings.closingDelay).slideUp(settings.openingSpeed);
+            if (!this.contains(document.activeElement)) {
+              closeSubmenu($(this), settings.closingDelay);
+            }
           });
         }
       });
@@ -328,6 +418,7 @@ $.fn.stellarNav = function(options, width, breakpoint) {
         resetTriggers();
         nav.addClass('mobile');
         nav.removeClass('desktop');
+        resetOpenSubmenus();
 
         // closes the menu when resizing window back to desktop
         if ( !nav.hasClass('active') && nav.find('ul:first').is(':visible') ) {
@@ -356,8 +447,8 @@ $.fn.stellarNav = function(options, width, breakpoint) {
           nav.find('ul:first').show();
         }
 
-        // hides items that were open on mobile
-        $('li.open').removeClass('open').find('ul:visible').hide();
+        // closes submenus that were open before/after the layout change
+        resetOpenSubmenus();
 
         resetTriggers();
         setTriggers();
