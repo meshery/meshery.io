@@ -4,7 +4,6 @@
 title: Meshery
 url: "https://meshery.io"
 baseurl: ""
-google_analytics_key: UA-152604689-1
 google_maps_javascript_api_key:
 disqus_shortname:
 
@@ -44,7 +43,7 @@ collections:
     output: false
   extensions:
     output: true
-    permalink: /:collection/:name
+    permalink: /:collection/:name/
     sort_by: name
   pages:
     output: true
@@ -58,15 +57,16 @@ collections:
     permalink: /catalog/:collection/:name
     sort_by: name
   filters:
-    output: true
+    output: false
     permalink: /catalog/:collection/:name
     sort_by: name
   handbook:
     output: false
     permalink: /community/:collection/:name
+  # Use collection-based permalinks to prevent slug/routing collisions with standard models
   custom-models:
     output: true
-    permalink: /catalog/models/:name
+    permalink: /catalog/:collection/:name
 
 # Post URL format
 permalink: /blog/:year/:month/:name/
@@ -87,6 +87,9 @@ permalink: /blog/:year/:month/:name/
 pagination:
   per_page: 11
   permalink: "/page:num"
+  # octopress-paginate caps pagination at 5 pages by default; null removes the
+  # cap so every published post stays reachable from the blog index.
+  limit: null
 
 #   # Site-wide kill switch, disabled here it doesn't run at all
 #   enabled: true
@@ -116,7 +119,7 @@ pagination:
 #   # Optional, defines the field that the posts should be sorted on (omit to default to 'date')
 #   sort_field: 'patternId'
 
-#   # Optional, sorts the posts in reverse order (omit to default decending or sort_reverse: true)
+#   # Optional, sorts the posts in reverse order (omit to default descending or sort_reverse: true)
 #   sort_reverse: false
 
 #   # Optional, the default category to use, omit or just leave this as 'posts' to get a backwards-compatible behavior (all posts)
@@ -154,7 +157,6 @@ defaults:
   - scope:
       path: ""
       type: "posts"
-      permalink: '/blog/:year/:month/:name/'
     values:
       layout: "post"
       _options:
@@ -169,6 +171,47 @@ defaults:
         image:
           width: 600
           height: 600
+
+  # Jekyll gives every collection document a date, and jekyll-seo-tag marks
+  # any page with a date as a BlogPosting dated at build time. Only posts are
+  # blog posts: describe the other collections as plain web pages.
+  # Keep these in sync with the seo.type defaults in _config.yml.
+  - scope:
+      path: ""
+      type: "pages"
+    values:
+      seo:
+        type: "WebPage"
+  - scope:
+      path: ""
+      type: "catalog"
+    values:
+      seo:
+        type: "WebPage"
+  - scope:
+      path: ""
+      type: "models"
+    values:
+      seo:
+        type: "WebPage"
+  - scope:
+      path: ""
+      type: "custom-models"
+    values:
+      seo:
+        type: "WebPage"
+  - scope:
+      path: ""
+      type: "extensions"
+    values:
+      seo:
+        type: "WebPage"
+  - scope:
+      path: ""
+      type: "programs"
+    values:
+      seo:
+        type: "WebPage"
 
   - scope:
       path: ""
@@ -201,6 +244,23 @@ exclude:
   - README.md
   - LICENSE
   - collections/_handbook/
+  # Keep this list in sync with the exclude list in _config.yml.
+  - Makefile
+  - package.json
+  - package-lock.json
+  - eslint.config.mjs
+  - CLAUDE.md
+  - AGENTS.md
+  - BLOG_SEARCH.md
+  - CONTRIBUTING.md
+  - CODE_OF_CONDUCT.md
+  - DESIGN.md
+  - GOVERNANCE.md
+  - MAINTAINERS.md
+  - OWNERS
+  - SECURITY.md
+  - VISION.md
+  - test/
 
 # -----------
 # Hydra

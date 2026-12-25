@@ -116,9 +116,9 @@ collection: models
     <!-- Model Image -->
     <div class="modal-content" style="margin-top:2rem;">
       <div class="modal-image" style="padding-top:0;">
-        <img class="image-class" data-snapshot-light="{{ page.colorIcon }}" data-snapshot-dark="{{ page.whiteIcon }}"
+        <img class="image-class logo-dark-light" data-snapshot-light="{{ page.colorIcon }}" data-snapshot-dark="{{ page.whiteIcon }}" data-logo-for-light="{{ page.colorIcon }}" data-logo-for-dark="{{ page.whiteIcon | default: page.colorIcon }}"
           src="{{ page.colorIcon }}" onerror="this.src='/assets/images/meshery-color.svg'" loading="lazy"
-          onclick="toggleFullScreenImage('{{ page.colorIcon }}', 'model')" alt="{{ page.title }}" />
+          onclick="toggleFullScreenImage('{{ page.whiteIcon | default: page.colorIcon }}', 'model')" alt="{{ page.title }}" />
       </div>
 
       <br />
@@ -164,19 +164,17 @@ collection: models
             <div class="vertical-center" id="{{type.name}}">
               <div class="btn-grp">
                 {% if page.docURL %}
-                <a href="{{page.docURL}}">
-                  <button class="import-primary" style="width: 7rem;">Visit Docs</button>
-                </a>
+                <a href="{{page.docURL}}" class="import-primary" style="width: 7rem;">Visit Docs</a>
                 {% endif %}
                 {% assign modelName = page.path | split: '/' | last | replace: '.md', '' %}
-                <a href="{{ '/assets/modelsFiles/' | append: modelName | append: '.tar' | relative_url }}" download>
-                  <button class="import" style="width: 10rem;">Download Model</button>
-                </a>
+                {% assign modelTarPath = '/assets/modelsFiles/' | append: modelName | append: '.tar' %}
+                {% assign modelTar = site.static_files | where: 'path', modelTarPath | first %}
+                {% if modelTar %}
+                <a href="{{ modelTarPath | relative_url }}" download class="import" style="width: 10rem;">Download Model</a>
+                {% endif %}
 
                 <div class="btn-tooltip-grp">
-                  <a href="https://docs.meshery.io/project/contributing/models/contributing-models-quick-start">
-                    <button class="import-secondary" style="width: 12rem;">Add New Model</button>
-                  </a>
+                  <a href="https://docs.meshery.io/project/contributing/models/contributing-models-quick-start" class="import-secondary" style="width: 12rem;">Add New Model</a>
                 </div>
               </div>
             </div>

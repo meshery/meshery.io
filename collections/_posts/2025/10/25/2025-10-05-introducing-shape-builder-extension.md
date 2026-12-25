@@ -6,7 +6,7 @@ date: 2025-10-04 12:00:00 -0500
 categories:  
   - community  
   - extension  
-featured-image: /assets/images/posts/2025/shape-builder/site.png 
+featured-image: /assets/images/posts/2025/shape-builder/site.webp 
 redirect_from: /blog/shape-builder-extension
 published: false
 ---

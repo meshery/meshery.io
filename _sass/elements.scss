@@ -1,6 +1,11 @@
 @use "./variables.scss" as *;
 html {
 	background: $coolgray;
+	scroll-behavior: smooth;
+
+	@media (prefers-reduced-motion: reduce) {
+		scroll-behavior: auto;
+	}
 }
 
 html, body {
@@ -23,7 +28,7 @@ html, body {
 }
 
 body {
-	font-family: "Qanelas Soft", "Open Sans", sans-serif;
+	font-family: "Qanelas Soft", "Qanelas Soft Fallback", "Open Sans", sans-serif;
 		-webkit-font-smoothing: antialiased;
 	background:var(--background-light) !important;
 	transition: all .5s;
@@ -59,7 +64,7 @@ h1 {
 	font-size: 2.3em;
 	margin: 0;
 	color: var(--color-secondary-dark);
-	font-family: "Qanelas Soft", "Open Sans", sans-serif;
+	font-family: "Qanelas Soft", "Qanelas Soft Fallback", "Open Sans", sans-serif;
 		-webkit-font-smoothing: antialiased;
 }
 
@@ -84,7 +89,7 @@ h2 {
 	font-size: 2.2em;
 	margin: 0 0 30px 0;
 	color: var(--color-secondary-medium);
-	font-family: "Qanelas Soft", "Open Sans", sans-serif;
+	font-family: "Qanelas Soft", "Qanelas Soft Fallback", "Open Sans", sans-serif;
 		-webkit-font-smoothing: antialiased;
 }
 
@@ -96,13 +101,13 @@ h3 {
 	font-size: 2rem;
 	margin: 20px 0 10px 0;
 	color: var(--color-secondary-dark);
-	font-family: "Qanelas Soft", "Open Sans", sans-serif;
+	font-family: "Qanelas Soft", "Qanelas Soft Fallback", "Open Sans", sans-serif;
 		-webkit-font-smoothing: antialiased;
 }
 
 h4, h5, h6{
 	color: var(--color-secondary-dark);
-	font-family: "Qanelas Soft", "Open Sans", sans-serif;
+	font-family: "Qanelas Soft", "Qanelas Soft Fallback", "Open Sans", sans-serif;
 		-webkit-font-smoothing: antialiased;
 }
 
@@ -237,4 +242,44 @@ details > ol {
   line-height: .75rem;
   padding: 1rem auto;
   margin-bottom: 0;
+}
+
+/* Skip to content link & main landmark */
+.skip-to-content {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  z-index: 10000;
+  background: var(--brand-color-primary, #00d3a9);
+  color: #111;
+  padding: 0.6rem 1.2rem;
+  border-radius: 4px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: top 0.2s ease-in-out;
+
+  &:hover {
+    color: #111;
+    text-decoration: none;
+  }
+
+  &:focus {
+    top: 1rem;
+    color: #111;
+    outline: 2px solid var(--color-white, #fff);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+main#main-content {
+  display: block;
+
+  &:focus {
+    outline: none;
+  }
 }

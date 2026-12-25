@@ -1,5 +1,6 @@
 ---
 title: Blog
+heading: Meshery Blog
 description: Explore all Meshery blog posts, tutorials, and updates.
 layout: page
 permalink: /blog/
@@ -9,127 +10,7 @@ paginate:
   permalink: "/page:num"
 ---
 
-<div class="blog-container">
-    <!-- Search Section -->
-    <div class="blog-search-container">
-      <div class="search-box">
-        <input 
-          type="text" 
-          id="blog-search-input" 
-          placeholder="Search blog posts..." 
-          aria-label="Search blog posts"
-        />
-        <button id="clear-search-btn" class="clear-search" title="Clear search" style="display:none;">×</button>
-      </div>
-      <div id="search-summary" class="search-summary" style="display:none;"></div>
-    </div>
-
-    <!-- Search Results (hidden by default) -->
-    <div id="search-results" style="display:none;"></div>
-
-    <!-- Original Blog Posts -->
-    <ul class="blog-posts">
-      {% include list-posts.html posts=paginator.posts %}
-    </ul>
-
-    <div class="blog-sidebar" style="max-width:250px;">
-
-      <div class="sidebar-section">
-        <h3 style="font-size:1.5rem;text-align: center;margin:auto;">Categories</h3>
-        <ul class="category-list">
-          {% assign categories = site.posts | map: 'categories' | uniq | sort %}
-          {% assign category_counts = '' | split: '' %}
-          {% for category in categories %}
-            {% if category != empty %}
-              {% assign post_count = site.posts | where: 'categories', category | size %}
-              {% assign category_count = post_count | prepend: '0000' | slice: -4, 4 | append: '|' | append: category %}
-              {% assign category_counts = category_counts | push: category_count %}
-            {% endif %}
-          {% endfor %}
-          {% assign sorted_categories = category_counts | sort | reverse %}
-          {% for category_count in sorted_categories %}
-            {% assign parts = category_count | split: '|' %}
-            {% assign category = parts[1] %}
-            {% assign count = parts[0] | plus: 0 %}
-            {% assign category_slug = category | slugify %}
-            <li>
-              <a href="{{ '/blog/category/' | append: category_slug | relative_url }}">
-                {{ category }} <span class="cat-count">({{ count }})</span>
-              </a>
-            </li>
-          {% endfor %}
-        </ul>
-      </div>
-
-      <div class="sidebar-section">
-        <h3 style="font-size:1.5rem;text-align:center; margin:auto;">Browse by date</h3>
-        <ul class="archive-index">
-          {% assign posts_by_year = site.posts | group_by_exp: "post", "post.date | date: '%Y'" | sort: 'name' | reverse %}
-          {% for year_group in posts_by_year %}
-            <li>
-              <details class="archive-year" {% if forloop.first %}open{% endif %}>
-                <summary>{{ year_group.name }}</summary>
-                <ul class="archive-months">
-                  {% assign posts_by_month = year_group.items | group_by_exp: "post", "post.date | date: '%m'" | sort: 'name' | reverse %}
-                  {% for month_group in posts_by_month %}
-                    <li>
-                      <details class="archive-month">
-                        <summary>{{ month_group.items.first.date | date: '%B' }}</summary>
-                        <ul class="archive-posts">
-                          {% for post in month_group.items %}
-                            <li><a href="{{ post.url | relative_url }}">{{ post.title }}</a></li>
-                          {% endfor %}
-                        </ul>
-                      </details>
-                    </li>
-                  {% endfor %}
-                </ul>
-              </details>
-            </li>
-          {% endfor %}
-        </ul>
-      </div>
-
-      <div class="bg-grey">
-        <div>
-          <h3>Community Newsletter</h3>
-        </div>
-        <p class="p-normal">Stay up-to-date</p>
-        <div class="mailing-btn">
-          <a
-            class="button"
-            href="{{ '/subscribe' | relative_url }}"
-            >Subscribe</a>
-        </div>
-      </div>
-      
-      <div class="callout">
-        <a class="card" href="https://play.meshery.io" target="_blank">
-          <h3>Cloud Native Playground</h3>
-          <p class="small">Explore Meshery and all CNCF projects</p>
-          <div class="go-corner"></div>
-        </a>
-      </div>
-      
-    </div>
-
-    {% if paginator.total_pages > 1 %}
-      <div class="pagination">
-        {% if paginator.previous_page %}
-          <a href="{{ paginator.previous_page_path | relative_url }}" class="previous btn">&larr; Newer posts</a>
-        {% endif %}
-        
-        <span class="page-number">Page {{ paginator.page }} of {{ paginator.total_pages }}</span>
-        
-        {% if paginator.next_page %}
-          <a href="{{ paginator.next_page_path | relative_url }}" class="next btn">Older posts &rarr;</a>
-        {% endif %}
-      </div>
-    {% endif %}
-</div>
-    
-
-
+{% comment %} Keep these styles above the content. Below it, the posts can be painted before their layout arrives, and the page jumps. {% endcomment %}
 <style>
 .bg-grey {
 	background: var(--background-light-cards);
@@ -276,6 +157,18 @@ paginate:
 
 .search-result-item {
   margin-bottom: 2rem;
+}
+
+.search-show-more-container {
+  display: flex;
+  justify-content: center;
+  margin: 2rem 0;
+}
+
+.search-show-more-btn {
+  cursor: pointer;
+  padding: 0.6rem 1.5rem;
+  font-size: 1rem;
 }
 
 .search-highlight {
@@ -473,7 +366,12 @@ ul.archive-months {
   margin-top: 2rem;
   padding-top: 2rem;
   border-top: 1px solid var(--brand-color-secondary);
-  color: var(--color-white);
+  color: var(--color-secondary-dark);
+}
+
+.pagination .page-number,
+.pagination .page_number {
+  color: var(--color-secondary-dark);
 }
 
 @media (max-width: 768px) {
@@ -540,5 +438,128 @@ ul.archive-months {
 }
 </style>
 
+<div class="blog-container">
+    <!-- Search Section -->
+    <div class="blog-search-container">
+      <div class="search-box">
+        <input 
+          type="text" 
+          id="blog-search-input" 
+          placeholder="Search blog posts..." 
+          aria-label="Search blog posts"
+        />
+        <button id="clear-search-btn" class="clear-search" title="Clear search" style="display:none;">×</button>
+      </div>
+      <div id="search-summary" class="search-summary" aria-live="polite" style="display:none;"></div>
+    </div>
+
+    <!-- Search Results (hidden by default) -->
+    <div id="search-results" style="display:none;"></div>
+
+    <!-- Original Blog Posts -->
+    <ul class="blog-posts">
+      {% include list-posts.html posts=paginator.posts %}
+    </ul>
+
+    <div class="blog-sidebar" style="max-width:250px;">
+
+      <div class="sidebar-section">
+        <h3 style="font-size:1.5rem;text-align: center;margin:auto;">Categories</h3>
+        <ul class="category-list">
+          {% assign categories = site.posts | map: 'categories' | uniq | sort %}
+          {% assign category_counts = '' | split: '' %}
+          {% for category in categories %}
+            {% if category != empty %}
+              {% assign post_count = site.posts | where: 'categories', category | size %}
+              {% assign category_count = post_count | prepend: '0000' | slice: -4, 4 | append: '|' | append: category %}
+              {% assign category_counts = category_counts | push: category_count %}
+            {% endif %}
+          {% endfor %}
+          {% assign sorted_categories = category_counts | sort | reverse %}
+          {% for category_count in sorted_categories %}
+            {% assign parts = category_count | split: '|' %}
+            {% assign category = parts[1] %}
+            {% assign count = parts[0] | plus: 0 %}
+            {% assign category_slug = category | slugify %}
+            <li>
+              <a href="{{ '/blog/category/' | append: category_slug | relative_url }}">
+                {{ category }} <span class="cat-count">({{ count }})</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="sidebar-section">
+        <h3 style="font-size:1.5rem;text-align:center; margin:auto;">Browse by date</h3>
+        <ul class="archive-index">
+          {% assign posts_by_year = site.posts | group_by_exp: "post", "post.date | date: '%Y'" | sort: 'name' | reverse %}
+          {% for year_group in posts_by_year %}
+            <li>
+              <details class="archive-year" {% if forloop.first %}open{% endif %}>
+                <summary>{{ year_group.name }}</summary>
+                <ul class="archive-months">
+                  {% assign posts_by_month = year_group.items | group_by_exp: "post", "post.date | date: '%m'" | sort: 'name' | reverse %}
+                  {% for month_group in posts_by_month %}
+                    <li>
+                      <details class="archive-month">
+                        <summary>{{ month_group.items.first.date | date: '%B' }}</summary>
+                        <ul class="archive-posts">
+                          {% for post in month_group.items %}
+                            <li><a href="{{ post.url | relative_url }}">{{ post.title }}</a></li>
+                          {% endfor %}
+                        </ul>
+                      </details>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </details>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="bg-grey">
+        <div>
+          <h3>Community Newsletter</h3>
+        </div>
+        <p class="p-normal">Stay up-to-date</p>
+        <div class="mailing-btn">
+          <a
+            class="button newsletter-subscribe-btn"
+            href="{{ '/subscribe' | relative_url }}"
+            >Subscribe</a>
+        </div>
+      </div>
+      
+      <div class="callout">
+        <a class="card" href="https://play.meshery.io" target="_blank">
+          <h3>Cloud Native Playground</h3>
+          <p class="small">Explore Meshery and all CNCF projects</p>
+          <div class="go-corner"></div>
+        </a>
+      </div>
+      
+    </div>
+
+    {% if paginator.total_pages > 1 %}
+      <div class="pagination">
+        {% if paginator.previous_page %}
+          <a href="{{ paginator.previous_page_path | relative_url }}" class="previous btn">&larr; Newer posts</a>
+        {% endif %}
+        
+        <span class="page-number">Page {{ paginator.page }} of {{ paginator.total_pages }}</span>
+        
+        {% if paginator.next_page %}
+          <a href="{{ paginator.next_page_path | relative_url }}" class="next btn">Older posts &rarr;</a>
+        {% endif %}
+      </div>
+    {% endif %}
+</div>
+    
+
 <!-- Blog Search Script -->
+<script>
+  window.blogSearchIndexVersion = "{{ site.posts.first.date | default: site.time | date: '%s' }}";
+</script>
 <script src="{{ '/js/blog-search.js' | relative_url }}"></script>

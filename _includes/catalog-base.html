@@ -94,7 +94,7 @@
   border-radius: 7px;
   padding: 0.5rem;
   margin: 0 10px;
-  background: #00b39f;
+  background: var(--brand-color-secondary);
     }
     
 
@@ -146,9 +146,9 @@
                 cardsContainer.appendChild(pattern);
             });
 
-            if (typeof window.refreshFilterPagination === "function") {
-                window.refreshFilterPagination();
-            }
+            // Re-paginate in the new order, starting from page 1. The listener in
+            // patterns-filter.html re-applies the active search and filters.
+            document.dispatchEvent(new Event("catalog:reordered"));
         });
 });
 </script>

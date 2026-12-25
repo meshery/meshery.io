@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -33,16 +32,13 @@ const (
 )
 
 var (
-	ErrProcessPatternCode      = "test_code"
-	ErrHTTPGetRequestCode      = "test_code"
-	ErrCreateGitHubRequestCode = "test_code"
-	ErrInvokeGitHubActionsCode = "test_code"
-	ErrCreateVersionDirCode    = "test_code"
-	ErrDecodingContentCode     = "test_code"
+	ErrProcessPatternCode   = "test_code"
+	ErrHTTPGetRequestCode   = "test_code"
+	ErrCreateVersionDirCode = "test_code"
+	ErrDecodingContentCode  = "test_code"
 )
 
 func main() {
-	token := os.Getenv("GH_ACCESS_TOKEN")
 	log, err := logger.New("mesheryio_package", logger.Options{
 		Format:   logger.SyslogLogFormat,
 		LogLevel: 5,
@@ -55,14 +51,17 @@ func main() {
 	page, err := fetchCatalogPatterns()
 	if err != nil {
 		log.Error(err)
-		return
+		os.Exit(1)
 	}
-	if page.Patterns == nil {
-		return
+	if page.Patterns == nil || len(*page.Patterns) == 0 {
+		fmt.Fprintln(os.Stderr, "no catalog patterns returned")
+		os.Exit(1)
 	}
 
+	failed := false
 	for _, pattern := range *page.Patterns {
-		if err := processPattern(pattern, token); err != nil {
+		if err := processPattern(pattern); err != nil {
+			failed = true
 			log.Error(meshkitErrors.New(ErrProcessPatternCode, meshkitErrors.Alert,
 				[]string{"unable to process catalog pattern"},
 				[]string{err.Error()},
@@ -70,6 +69,9 @@ func main() {
 				[]string{"check the catalog pattern file", "check for updated files"},
 			))
 		}
+	}
+	if failed {
+		os.Exit(1)
 	}
 }
 
@@ -86,6 +88,9 @@ func fetchCatalogPatterns() (*designv1beta3.CatalogContentPage, error) {
 		return nil, ErrHTTPGetRequest(err, endpoint)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return nil, ErrHTTPGetRequest(fmt.Errorf("unexpected status %s", resp.Status), endpoint)
+	}
 
 	var page designv1beta3.CatalogContentPage
 	if err := json.NewDecoder(resp.Body).Decode(&page); err != nil {
@@ -94,7 +99,7 @@ func fetchCatalogPatterns() (*designv1beta3.CatalogContentPage, error) {
 	return &page, nil
 }
 
-func processPattern(pattern designv1beta3.MesheryPattern, token string) error {
+func processPattern(pattern designv1beta3.MesheryPattern) error {
 	patternID := pattern.ID.String()
 	patternImageURL := getPatternImageURL(pattern)
 	patternType := getPatternType(catalogTypeOf(pattern.CatalogData))
@@ -121,10 +126,7 @@ func processPattern(pattern designv1beta3.MesheryPattern, token string) error {
 		}
 	}
 
-	if err := writePatternFile(pattern, versionDir, patternType, patternInfo, patternCaveats, compatibility, patternImageURL); err != nil {
-		return err
-	}
-	return invokeGitHubAction(patternID, patternImageURL, token)
+	return writePatternFile(pattern, versionDir, patternType, patternInfo, patternCaveats, compatibility, patternImageURL)
 }
 
 func getPatternImageURL(pattern designv1beta3.MesheryPattern) string {
@@ -284,32 +286,6 @@ func userDisplay(user *userv1beta2.User) (string, string) {
 		avatar = *user.AvatarUrl
 	}
 	return strings.TrimSpace(user.FirstName + " " + user.LastName), avatar
-}
-
-func invokeGitHubAction(contentID, assetLocation string, ghAccessToken string) error {
-	payload := fmt.Sprintf(`{"ref":"master","inputs":{"contentID":"%s","assetLocation":"%s"}}`, contentID, assetLocation)
-	req, err := http.NewRequest("POST", "https://api.github.com/repos/meshery/meshery.io/actions/workflows/snapshot.yml/dispatches", bytes.NewBuffer([]byte(payload)))
-	if err != nil {
-		return meshkitErrors.New(ErrCreateGitHubRequestCode, meshkitErrors.Alert,
-			[]string{"Error creating GitHub Actions request"},
-			[]string{fmt.Sprintf("Failed to create GitHub Actions request.\nError: %v", err)},
-			[]string{"Invalid payload format", "Network issues"},
-			[]string{"Check the payload format", "Ensure network connectivity"})
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("Authorization", "Bearer "+ghAccessToken)
-	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-
-	resp, err := (&http.Client{}).Do(req)
-	if err != nil {
-		return meshkitErrors.New(ErrInvokeGitHubActionsCode, meshkitErrors.Alert,
-			[]string{"Error invoking GitHub Actions"},
-			[]string{fmt.Sprintf("Failed to invoke GitHub Actions.\nError: %v", err)},
-			[]string{"Network issues", "Invalid GitHub token"},
-			[]string{"Check network connectivity", "Ensure the GitHub token is correct"})
-	}
-	defer resp.Body.Close()
-	return nil
 }
 
 // --- catalogData adapters --------------------------------------------------

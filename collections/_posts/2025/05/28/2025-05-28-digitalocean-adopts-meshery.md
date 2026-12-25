@@ -9,8 +9,8 @@ categories:
   - community
   - collaboration
   - opensource
-redirect_from: /blog/digitalocean-adopts-meshery
-featured-image: /assets/images/posts/2025/digitalocean-adopts-meshery/digitalocean-adopts-meshery.png
+redirect_from: /blog/digitalocean-adopts-meshery/
+featured-image: /assets/images/posts/2025/digitalocean-adopts-meshery/digitalocean-adopts-meshery.webp
 ---
 
 DigitalOcean has adopted Meshery, and not in just one way. DigitalOcean publishes its own designs and models to the Meshery Catalog, it co-built an AI engineering academy that teaches operators to manage DigitalOcean infrastructure with Meshery, and it backs the project through the [DigitalOcean Open Source Credits Program](https://www.digitalocean.com/open-source/credits-for-projects). Put together, that makes DigitalOcean a genuine ecosystem partner: a user of Meshery, not only a sponsor of it.

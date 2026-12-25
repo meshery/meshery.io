@@ -55,7 +55,7 @@
         }
 
         .stat-number {
-            color: #00d3a9;
+            color: var(--brand-color-primary);
             font-size: 20px;
             font-weight: 600;
             margin: 0;
@@ -84,21 +84,23 @@ designs = site.catalog %}
 
         <div class="catalog-grid">
             
-            {% assign count = 0 %} {% for pattern in designs %} {% if count < 4 %} {% assign should_display='block' %}
-                {% else %} {% assign should_display='none' %} {% endif %} {% assign last=pattern.compatibility | last %}
+            {%- comment -%}
+              The preview shows four designs, so render only those four. The
+              stats bar below still counts the whole catalog.
+            {%- endcomment -%}
+            {% for pattern in designs limit:4 %} {% assign last=pattern.compatibility | last %}
                 <div class="column column-lg patternCard designs responsive-card" filter="{{ pattern.name }}" type="{{ pattern.type }}"
                 patternType="designs"
                 technology='[{% for item in pattern.compatibility %}"{{ item | downcase | replace: ' ', ' -' }}"{% if
-                item !=last %},{% endif %}{% endfor %}]' status="{{ pattern.Status }}"
-                style="display: {{ should_display }};">
+                item !=last %},{% endif %}{% endfor %}]' status="{{ pattern.Status }}">
                 {% include card.html %}
         </div>
-        {% assign count = count | plus: 1 %} {% endfor %}
+        {% endfor %}
         </div>
 
         <div class="stats-bar">
             <div class="stat-item">
-                <p class="stat-number">220+</p>
+                <p class="stat-number">{{ designs | size }}</p>
                 <p class="stat-label">Designs</p>
             </div>
             <div class="stat-item">

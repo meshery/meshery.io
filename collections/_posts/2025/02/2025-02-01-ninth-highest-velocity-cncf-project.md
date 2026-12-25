@@ -8,8 +8,8 @@ published: true
 categories:
   - community
   - milestones
-redirect_from: /blog/ninth-highest-velocity-cncf-project
-featured-image: /assets/images/posts/2025/ninth-highest-velocity-cncf-project/meshery-project-velocity.png
+redirect_from: /blog/ninth-highest-velocity-cncf-project/
+featured-image: /assets/images/posts/2025/ninth-highest-velocity-cncf-project/meshery-project-velocity.webp
 ---
 
 We're thrilled to share some incredible news that speaks volumes about the power of our community and the impact of Meshery. According to the latest [CNCF Project Velocity Report](https://www.cncf.io/blog/2025/01/29/2024-year-in-review-of-cncf-and-top-30-open-source-project-velocity), Meshery has been recognized as the **9th highest velocity project** among the 200+ projects within the Cloud Native Computing Foundation!
@@ -41,7 +41,7 @@ This sustained growth underscores the project's vitality and increasing relevanc
 
 ### What Drives Meshery's Velocity?
 
-This milestone wouldn't be possible without our incredible community. With over **2,000 contributors** and **8,000+ community members**, the Meshery project thrives on collaboration and a shared passion for simplifying cloud-native management. The 350% growth in code commits last year alone highlights the community's engagement. Our dedicated [Newcomer Onboarding Program](https://docs.meshery.io/project/community/newcomers) ensures that contributing to Meshery is accessible and rewarding for everyone.
+This milestone wouldn't be possible without our incredible community. With over **2,000 contributors** and **8,000+ community members**, the Meshery project thrives on collaboration and a shared passion for simplifying cloud-native management. The 350% growth in code commits last year alone highlights the community's engagement. Our dedicated [Newcomer Onboarding Program](https://docs.meshery.io/project/community) ensures that contributing to Meshery is accessible and rewarding for everyone.
 
 ### Functionality that Empowers Collaboration
 
