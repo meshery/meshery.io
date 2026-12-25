@@ -795,3 +795,39 @@ test('image preview closes on first Escape, keeps extension modal open, and pres
   assert.equal(dom.beta.modal.getAttribute('aria-hidden'), 'false');
   assert.equal(dom.document.activeElement, dom.beta.closeBtn);
 });
+
+test('extensions search ignores spaces around the search text', () => {
+  const page = read('collections', '_pages', 'extensions.html');
+  const [source] = page.match(/function applyExtensionFilters\(\) \{[\s\S]*?\n {2}\}/);
+  const names = ['Istio', 'Kanvas', 'Kanvas Snapshot'];
+
+  const search = (value) => {
+    const cards = names.map((name) => ({ name, style: {}, getAttribute: () => name }));
+    const section = { style: {}, getAttribute: () => 'All', querySelectorAll: () => cards };
+    const notFound = { style: {} };
+    vm.runInNewContext(`${source}; applyExtensionFilters();`, {
+      searchInput: { value },
+      categoryCheckboxes: [],
+      categorySections: [section],
+      notFound,
+    });
+    return {
+      visible: cards.filter((card) => card.style.display === 'block').map((card) => card.name),
+      notFound: notFound.style.display === 'block',
+    };
+  };
+
+  for (const text of ['kanvas', 'kanvas ', '  Kanvas']) {
+    assert.deepEqual(search(text), { visible: ['Kanvas', 'Kanvas Snapshot'], notFound: false });
+  }
+  // Spaces inside the text still count, and only spaces is the same as no text
+  assert.deepEqual(search('kanvas snap').visible, ['Kanvas Snapshot']);
+  assert.deepEqual(search('   ').visible, names);
+  assert.deepEqual(search('unknown'), { visible: [], notFound: true });
+});
+
+test('the sort menu and search box have accessible names', () => {
+  const html = read('_includes', 'view-all.html');
+  assert.match(html, /<select id="sort"[^>]* aria-label="[^"]+"/);
+  assert.match(html, /<input[^>]* id="search"[^>]* aria-label="[^"]+"/);
+});
