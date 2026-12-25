@@ -38,7 +38,7 @@ for (const { file, tags } of checks) {
         if (match[1]) {
           assert.ok(depth > 0, `Unexpected closing </${tag}> tag in ${file} at offset ${match.index}`);
           depth -= 1;
-        } else if (!match[0].endsWith('/>')) {
+        } else {
           depth += 1;
         }
       }
