@@ -152,7 +152,8 @@ if ! command_exists tar; then
 fi
 
 if [ "x${MESHERY_VERSION}" = "x" ] ; then
-  MESHERY_VERSION=$(curl -L -s https://docs.meshery.io/project/releases/latest)
+  # -f keeps an HTTP error page from being used as the version.
+  MESHERY_VERSION=$(curl -fsSL https://docs.meshery.io/project/releases/latest)
 fi
 
 if [ "x${MESHERY_VERSION}" = "x" ] ; then
@@ -276,7 +277,13 @@ fi
 
 # Create a custom context if adapters were specified.
 if [ "${#adapter_args[@]}" -gt 0 ]; then
-    "$install_dir/mesheryctl" system context create custom -s "${adapter_args[@]}" --yes
+    if ! "$install_dir/mesheryctl" system context create custom -s "${adapter_args[@]}" --yes ; then
+        printf "\nERROR: Unable to create the 'custom' context for the requested adapters. Meshery was not started.\n" >&2
+        printf "If this failed because a 'custom' context already exists, delete it and re-run the installer:\n" >&2
+        printf '  "%s" system context delete custom\n' "$install_dir/mesheryctl" >&2
+        printf "To start the current context instead, re-run the installer without ADAPTERS.\n" >&2
+        exit 1
+    fi
 fi
 
 printf "\nStarting Meshery...\n"
