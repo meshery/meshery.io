@@ -275,3 +275,73 @@ test('falls back cleanly when localStorage throws', () => {
   env.toggleBtn.onclick();
   assert.equal(env.body.classList.contains('dark-mode'), true);
 });
+
+function parseTagAttributes(tag) {
+  const attrs = new Map();
+  const body = tag.replace(/^<\w+[ \t\n\f\r]*|[ \t\n\f\r]*\/?>$/g, '');
+  const attrRegex = /([^ \t\n\f\r=/>]+)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"|'([^']*)'|([^ \t\n\f\r"'=<>`]+)))?/g;
+  let match;
+  while ((match = attrRegex.exec(body)) !== null) {
+    const name = match[1].toLowerCase();
+    const value = match[2] ?? match[3] ?? match[4] ?? '';
+    if (!attrs.has(name)) {
+      attrs.set(name, value);
+    }
+  }
+  return attrs;
+}
+
+test('header and homepage use logo-dark-light class instead of duplicate ids', () => {
+  const homePageHtml = fs.readFileSync(
+    path.join(__dirname, '..', '_includes', 'home-page.html'),
+    'utf8'
+  );
+
+  const expectedImages = [
+    [
+      '_includes/header.html',
+      headerHtml,
+      [
+        ['meshery-logo-text', ['logo-dark-light']],
+        ['mode-toggle-icon-', ['nav-text', 'logo-dark-light']],
+      ],
+    ],
+    [
+      '_includes/home-page.html',
+      homePageHtml,
+      [
+        ['Hewlett Packard logo', ['logo-dark-light']],
+        ['SolarWinds logo', ['logo-dark-light']],
+        ['Bootlabs logo', ['logo-dark-light']],
+        ['RedHat logo', ['logo-dark-light']],
+        ['Cloud Native Computing Foundation Logo', ['cncf-img', 'logo-dark-light']],
+      ],
+    ],
+  ];
+
+  for (const [name, html, checks] of expectedImages) {
+    assert.doesNotMatch(
+      html,
+      /\bid[ \t\n\f\r]*=[ \t\n\f\r]*(?:["']logo-dark-light["']|logo-dark-light(?=[ \t\n\f\r/>]))/i,
+      `${name} should not use id="logo-dark-light"`
+    );
+
+    const imgTags = html.match(/<img\b[^>]*>/gi) || [];
+    for (const tag of imgTags) {
+      const attrs = parseTagAttributes(tag);
+      assert.notEqual(attrs.get('id'), 'logo-dark-light', `${name} <img> should not use id="logo-dark-light"`);
+    }
+
+    for (const [marker, requiredClasses] of checks) {
+      const matchingTags = imgTags.filter((tag) => tag.includes(marker));
+      assert.equal(matchingTags.length, 1, `${name} should contain one <img> matching ${marker}`);
+      const attrs = parseTagAttributes(matchingTags[0]);
+      const classAttr = attrs.get('class');
+      assert.ok(classAttr !== undefined, `${name} <img> (${marker}) should have a class attribute`);
+      const classes = classAttr.split(/[ \t\n\f\r]+/).filter(Boolean);
+      for (const cls of requiredClasses) {
+        assert.ok(classes.includes(cls), `${name} <img> (${marker}) should include class ${cls}`);
+      }
+    }
+  }
+});
