@@ -16,8 +16,9 @@ function generateTableOfContents(contentSelector, tocSelector) {
         });
     }
     headings.forEach((heading) => {
-        const existingId = typeof heading.id === 'string' ? heading.id.trim() : '';
-        if (existingId) usedIds.add(existingId);
+        if (typeof heading.id === 'string' && heading.id.trim()) {
+            usedIds.add(heading.id);
+        }
     });
 
     const headingEl = document.createElement('h2');
@@ -26,8 +27,7 @@ function generateTableOfContents(contentSelector, tocSelector) {
     const list = document.createElement('ul');
     let fallbackIndex = 0;
     headings.forEach((heading) => {
-        const existingId = typeof heading.id === 'string' ? heading.id.trim() : '';
-        let id = existingId;
+        let id = typeof heading.id === 'string' && heading.id.trim() ? heading.id : '';
         if (!id) {
             do {
                 id = `toc-${fallbackIndex}`;
@@ -42,7 +42,7 @@ function generateTableOfContents(contentSelector, tocSelector) {
         listItem.style.marginLeft = `${(level - 2) * 10}px`;
 
         const link = document.createElement('a');
-        link.href = `#${id}`;
+        link.href = `#${encodeURIComponent(id)}`;
         link.textContent = heading.textContent;
 
         listItem.appendChild(link);

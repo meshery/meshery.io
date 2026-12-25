@@ -144,3 +144,16 @@ test('preserves raw heading text without HTML interpretation', () => {
   assert.equal(anchor.textContent, '<img src=x onerror=alert(1)>');
   assert.equal(anchor.children.length, 0);
 });
+
+test('preserves padded heading IDs and URL-encodes the fragment', () => {
+  const padded = createMockElement('h2', { id: ' foo ', textContent: 'Padded' });
+  const plain = createMockElement('h3', { id: 'foo', textContent: 'Plain' });
+  const { generateTableOfContents, toc } = loadToc({ headings: [padded, plain] });
+
+  generateTableOfContents('#content', '#toc');
+
+  assert.equal(padded.id, ' foo ');
+  assert.equal(plain.id, 'foo');
+  assert.equal(toc.children[1].children[0].children[0].href, '#%20foo%20');
+  assert.equal(toc.children[1].children[1].children[0].href, '#foo');
+});
