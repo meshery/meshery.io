@@ -125,6 +125,7 @@ test('installer stops when the adapter context cannot be created', { skip }, () 
   ]);
   assert.doesNotMatch(second.stdout, /Starting Meshery/);
   assert.match(second.stderr, /Unable to create the 'custom' context/);
+  assert.match(second.stderr, /If this failed because a 'custom' context already exists, delete it/);
   assert.ok(
     second.stderr.includes(`"${second.mesheryctl}" system context delete custom`),
     second.stderr

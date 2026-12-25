@@ -279,7 +279,7 @@ fi
 if [ "${#adapter_args[@]}" -gt 0 ]; then
     if ! "$install_dir/mesheryctl" system context create custom -s "${adapter_args[@]}" --yes ; then
         printf "\nERROR: Unable to create the 'custom' context for the requested adapters. Meshery was not started.\n" >&2
-        printf "If a 'custom' context already exists, delete it and re-run the installer:\n" >&2
+        printf "If this failed because a 'custom' context already exists, delete it and re-run the installer:\n" >&2
         printf '  "%s" system context delete custom\n' "$install_dir/mesheryctl" >&2
         printf "To start the current context instead, re-run the installer without ADAPTERS.\n" >&2
         exit 1
