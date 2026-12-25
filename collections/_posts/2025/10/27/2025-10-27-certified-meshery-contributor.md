@@ -6,7 +6,7 @@ date: 2025-10-27 08:00:00 -0500
 categories: 
   - community
   - open-source
-featured-image: /assets/images/posts/2025/certified-meshery-contributor/certified-meshery-contributor-hero.png
+featured-image: /assets/images/posts/2025/certified-meshery-contributor/certified-meshery-contributor-hero.webp
 redirect_from: /blog/certified-meshery-contributor/
 ---
 

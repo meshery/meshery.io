@@ -3,7 +3,7 @@ title: "Meshery is now a CNCF Incubating Project"
 subheading: "Meshery has officially been accepted as a CNCF Incubating project! <br> Read about our growth and join us at KubeCon + CloudNativeCon North America 2026."
 date: 2026-10-10
 author: Sangram Rath
-featured-image: /assets/images/posts/2026/10/meshery-incubation-announcement.png
+featured-image: /assets/images/posts/2026/10/meshery-incubation-announcement.webp
 categories:
   - announcements
   - cncf

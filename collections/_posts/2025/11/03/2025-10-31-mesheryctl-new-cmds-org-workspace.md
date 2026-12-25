@@ -5,7 +5,7 @@ author: Aadhitya Amarendiran
 date: 2025-11-03 00:00:00 -0500
 categories:
     - mesheryctl
-featured-image: /assets/images/posts/2025/11/meshery-cli-orgs-workspaces/meshery-cli-sign.png
+featured-image: /assets/images/posts/2025/11/meshery-cli-orgs-workspaces/meshery-cli-sign.webp
 redirect_from: 
 - /blog/mesheryctl-new-cmds-org-workspace/
 ---
