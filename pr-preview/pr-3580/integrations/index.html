@@ -875,7 +875,7 @@
         return { ...item, row: i, col: j++ };
       });
 
-      init(table);
+      init(table, cols);
       startAnimation();
       hideLoader();
     } catch (err) {
@@ -891,10 +891,10 @@
 
   initApp();
 
-  function init(table) {
+  function init(table, cols) {
     camera = new THREE.PerspectiveCamera(
       28,
-      window.innerWidth / window.innerHeight,
+      window.innerWidth / (window.innerHeight - 100),
       1,
       10000
     );
@@ -936,7 +936,7 @@
       objects.push(objectCSS);
 
       const object = new THREE.Object3D();
-      object.position.x = table[i].col * 140 - 1850;
+      object.position.x = table[i].col * 140 - (cols + 1) * 70;
       object.position.y = -(table[i].row * 180) + 900;
 
       targets.table.push(object);
@@ -1000,6 +1000,61 @@
       controlsChanged = true;
       render();
     });
+
+    // Zoom-to-cursor: zoom centers on where the mouse is pointing
+    renderer.domElement.addEventListener("wheel", function (event) {
+      event.preventDefault();
+      // Replace only TrackballControls' own wheel zoom. Setting noZoom would
+      // also disable pinch. The container's wheel listener no longer gets the
+      // event, so start the animation loop here.
+      event.stopImmediatePropagation();
+      startAnimation();
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      const mouseNDC = new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+      );
+
+      if (event.deltaY === 0) return;
+      // Scale by wheel delta: pixels, lines or pages
+      const unit = event.deltaMode === 2 ? 0.1 : event.deltaMode === 1 ? 0.04 : 0.001;
+      const currentDistance = camera.position.distanceTo(controls.target);
+      const newDistance = THREE.MathUtils.clamp(
+        currentDistance * Math.exp(event.deltaY * unit),
+        controls.minDistance,
+        controls.maxDistance
+      );
+      const zoomFactor = newDistance / currentDistance;
+
+      // Intersect camera ray with the plane through controls.target
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(mouseNDC, camera);
+      const planeNormal = new THREE.Vector3()
+        .subVectors(controls.target, camera.position)
+        .normalize();
+      const denom = raycaster.ray.direction.dot(planeNormal);
+      if (Math.abs(denom) < 1e-6) return;
+      const t = currentDistance / denom;
+      const cursorWorld = new THREE.Vector3().copy(camera.position)
+        .add(raycaster.ray.direction.clone().multiplyScalar(t));
+
+      // Pan toward cursor on zoom-in, away on zoom-out
+      const panOffset = new THREE.Vector3()
+        .subVectors(cursorWorld, controls.target)
+        .multiplyScalar(1 - zoomFactor);
+
+      controls.target.add(panOffset);
+      camera.position.add(panOffset);
+
+      // Apply zoom along the look direction
+      const lookDir = new THREE.Vector3()
+        .subVectors(controls.target, camera.position)
+        .normalize();
+      camera.position.copy(controls.target).sub(lookDir.multiplyScalar(newDistance));
+
+      render();
+    }, { passive: false, capture: true });
 
     const activePointers = new Set();
     const container = document.getElementById("container");
@@ -1171,7 +1226,7 @@
 
   function onWindowResize() {
     if (camera) {
-      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.aspect = window.innerWidth / (window.innerHeight - 100);
       camera.updateProjectionMatrix();
     }
 

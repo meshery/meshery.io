@@ -23,12 +23,12 @@
 <meta property="og:url" content="https://meshery.io/pr-preview/pr-3580/catalog/models/" />
 <meta property="og:site_name" content="Meshery" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-12-25T08:07:58+00:00" />
-<meta property="article:modified_time" content="2026-12-25T08:07:58+00:00" />
+<meta property="article:published_time" content="2026-12-25T17:02:50+00:00" />
+<meta property="article:modified_time" content="2026-12-25T17:02:50+00:00" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Cloud Native Catalog - Models" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-25T08:07:58+00:00","datePublished":"2026-12-25T08:07:58+00:00","description":"Models package components and relationships providing a versioned and OCI-exportable logical representation of resources.","headline":"Cloud Native Catalog - Models","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/pr-preview/pr-3580/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/pr-preview/pr-3580/catalog/models/"}</script>
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-25T17:02:50+00:00","datePublished":"2026-12-25T17:02:50+00:00","description":"Models package components and relationships providing a versioned and OCI-exportable logical representation of resources.","headline":"Cloud Native Catalog - Models","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/pr-preview/pr-3580/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/pr-preview/pr-3580/catalog/models/"}</script>
 <!-- End Jekyll SEO tag -->
  <link type="application/atom+xml" rel="alternate" href="https://meshery.io/pr-preview/pr-3580/feed.xml" title="Meshery" /> 
     <link
@@ -915,10 +915,14 @@
     };
     inputContainer.appendChild(input);
     const label = document.createElement("label");
-    label.innerHTML = `<div class="name">${cardType[i].replace(
-      /-/g,
-      " "
-    )}</div><div class="badge">${count}</div>`;
+    const nameDiv = document.createElement("div");
+    nameDiv.className = "name";
+    nameDiv.textContent = cardType[i].replace(/-/g, " ");
+    const badgeDiv = document.createElement("div");
+    badgeDiv.className = "badge";
+    badgeDiv.textContent = String(count);
+    label.appendChild(nameDiv);
+    label.appendChild(badgeDiv);
     label.style.height = "20px";
     label.setAttribute("for", cardType[i]);
     inputContainer.appendChild(label);
@@ -964,10 +968,21 @@
     const label = document.createElement("label");
     let colorImg = "/" + data[i].color.split("/").slice(1).join("/");
     let whiteImg = "/" + data[i].white.split("/").slice(1).join("/");
-    label.innerHTML = `<img src="${colorImg}" id="logo-dark-light" data-logo-for-dark="${whiteImg ?? colorImg
-      }"data-logo-for-light="${colorImg}" /><div class="name">${data[
-        i
-      ].name.replace(/-/g, " ")}</div><div class="badge">${count}</div>`;
+    const img = document.createElement("img");
+    img.src = colorImg;
+    img.className = "logo-dark-light";
+    img.alt = "";
+    img.setAttribute("data-logo-for-dark", whiteImg ?? colorImg);
+    img.setAttribute("data-logo-for-light", colorImg);
+    const nameDiv = document.createElement("div");
+    nameDiv.className = "name";
+    nameDiv.textContent = data[i].name.replace(/-/g, " ");
+    const badgeDiv = document.createElement("div");
+    badgeDiv.className = "badge";
+    badgeDiv.textContent = String(count);
+    label.appendChild(img);
+    label.appendChild(nameDiv);
+    label.appendChild(badgeDiv);
     label.style.height = "20px";
     label.setAttribute("for", data[i].name);
     inputContainer.appendChild(label);
@@ -20033,7 +20048,7 @@ document.addEventListener("catalog:reordered", showFilterCards);
     }
     
     searchInput.addEventListener("input", function() {
-        const searchTerm = this.value.toLowerCase();
+        const searchTerm = this.value.trim().toLowerCase();
         const allPatternCards = Array.from(document.querySelectorAll(".patternCard"));
         const paginationButtons = document.querySelector(".pagination");
         const prevButton = document.getElementById("designs-prev") || document.getElementById("models-prev") || document.getElementById("filters-prev");
