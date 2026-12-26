@@ -8,13 +8,19 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'catal
 
 // Build a minimal document mock for catalog-modal.js. Every content entry
 // represents one catalog description and the number of rendered lines it has.
-function setup(readyState, entries, computedStyle = { lineHeight: '20px' }) {
+function setup(readyState, entries, computedStyle = { lineHeight: '20px', fontSize: '16px' }) {
   const events = {};
   const selectorCalls = [];
-  const contents = entries.map(({ lines, readMore = { style: {} }, noParent = false }) => {
+  const clones = [];
+  const contents = entries.map(({ lines, readMore = { style: {} }, noParent = false, width = 400 }) => {
     const content = {
       parentElement: noParent ? undefined : { querySelector: selector => (selector === '.read-more' ? readMore : null) },
-      cloneNode: () => ({ style: {}, clientHeight: lines * 20 }),
+      getBoundingClientRect: () => ({ width }),
+      cloneNode: () => {
+        const clone = { style: {}, clientHeight: lines * 20 };
+        clones.push(clone);
+        return clone;
+      },
     };
     content.readMore = readMore;
     return content;
@@ -25,10 +31,22 @@ function setup(readyState, entries, computedStyle = { lineHeight: '20px' }) {
     querySelectorAll(selector) { selectorCalls.push(selector); return contents; },
     addEventListener(type, handler) { events[type] = handler; },
   };
-  const window = { getComputedStyle: () => computedStyle };
+  const defaultStyle = { fontFamily: 'Arial, sans-serif', fontWeight: '400', fontStyle: 'normal', ...computedStyle };
+  const window = {
+    getComputedStyle(element) {
+      if (!clones.includes(element)) return defaultStyle;
+      return {
+        fontSize: element.style.fontSize || defaultStyle.fontSize,
+        lineHeight: element.style.lineHeight || defaultStyle.lineHeight,
+        fontFamily: element.style.fontFamily || defaultStyle.fontFamily,
+        fontWeight: element.style.fontWeight || defaultStyle.fontWeight,
+        fontStyle: element.style.fontStyle || defaultStyle.fontStyle,
+      };
+    },
+  };
   const context = { document, window, parseFloat, Math };
   vm.runInNewContext(source, context);
-  return { contents, events, selectorCalls, document };
+  return { contents, events, selectorCalls, document, clones };
 }
 
 for (const readyState of ['interactive', 'complete']) {
@@ -71,6 +89,27 @@ test('keeps the read-more control when the line count cannot be measured', () =>
     fontSize: 'normal',
   });
   assert.equal(app.contents[0].readMore.style.display, 'inline');
+});
+
+test('measures the clone at the rendered description width and typography', () => {
+  const app = setup(
+    'complete',
+    [{ lines: 4, width: 320, readMore: { style: {} } }],
+    {
+      lineHeight: '24px',
+      fontSize: '16px',
+      fontFamily: 'Qanelas Soft, Open Sans, sans-serif',
+      fontWeight: '500',
+      fontStyle: 'italic',
+    }
+  );
+  const clone = app.clones[0];
+  assert.equal(clone.style.width, '320px');
+  assert.equal(clone.style.fontSize, '16px');
+  assert.equal(clone.style.lineHeight, '24px');
+  assert.equal(clone.style.fontFamily, 'Qanelas Soft, Open Sans, sans-serif');
+  assert.equal(clone.style.fontWeight, '500');
+  assert.equal(clone.style.fontStyle, 'italic');
 });
 
 test('content without a read-more control or parent is ignored', () => {

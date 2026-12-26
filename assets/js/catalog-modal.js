@@ -23,10 +23,19 @@ if (document.readyState === "loading") {
 }
 
 function getNumberOfLines(element) {
+  const elementStyle = window.getComputedStyle(element);
   const clone = element.cloneNode(true);
   clone.style.visibility = 'hidden';
   clone.style.position = 'absolute';
   clone.style.overflow = 'visible';
+  // The clone is appended to <body>, so carry over the rendered width and
+  // typography that the description inherits inside the modal.
+  clone.style.width = `${element.getBoundingClientRect().width}px`;
+  clone.style.fontSize = elementStyle.fontSize;
+  clone.style.lineHeight = elementStyle.lineHeight;
+  clone.style.fontFamily = elementStyle.fontFamily;
+  clone.style.fontWeight = elementStyle.fontWeight;
+  clone.style.fontStyle = elementStyle.fontStyle;
   document.body.appendChild(clone);
 
   const style = window.getComputedStyle(clone);
