@@ -1,3 +1,4 @@
+{ # Keep the whole script in this group: bash runs none of it unless all of it was downloaded.
 # Copyright The Meshery Authors.
 #
 #   Licensed under the Apache License, Version 2.0 (the "License");
@@ -171,6 +172,7 @@ fi
 NAME="mesheryctl-${MESHERY_VERSION}"
 URL="https://github.com/meshery/meshery/releases/download/${MESHERY_VERSION}/mesheryctl_${MESHERY_VERSION:1}_${OSEXT}_${OSARCHITECTURE}.tar.gz"
 FILENAME="mesheryctl_${MESHERY_VERSION:1}_${OSEXT}_${OSARCHITECTURE}.tar.gz"
+CHECKSUMS_URL="https://github.com/meshery/meshery/releases/download/${MESHERY_VERSION}/checksums.txt"
 
 if ! work_dir=$(mktemp -d) || [ -z "$work_dir" ] || [ ! -d "$work_dir" ]; then
   printf "Unable to create a temporary directory for installation. Check that TMPDIR is writable and re-run.\n" >&2
@@ -201,6 +203,44 @@ fi
 if ! tar -tzf "$TARBALL" >/dev/null 2>&1 ; then
   printf "Unable to download '%s' from ${URL}. Set MESHERY_VERSION environment variable to a different version and re-run. For example: export MESHERY_VERSION=v0.9.0\n" "$FILENAME"
   exit 1;
+fi
+
+# Compare the archive with the SHA-256 digest published in the same release before extracting it.
+# The digest tools read from stdin, so that they print only the digest and "-".
+sha256=()
+if command_exists sha256sum ; then
+  sha256=(sha256sum)
+elif command_exists shasum ; then
+  sha256=(shasum -a 256)
+fi
+
+if [ "${#sha256[@]}" -eq 0 ] ; then
+  printf "WARNING: Neither 'sha256sum' nor 'shasum' is installed. Continuing without verifying the checksum of '%s'.\n" "$FILENAME" >&2
+else
+  CHECKSUMS="${work_dir}/checksums.txt"
+  if ! curl -fsSL "$CHECKSUMS_URL" -o "$CHECKSUMS" ; then
+    printf "Unable to download '%s' to verify '%s'. mesheryctl was not installed. Check your connection and re-run.\n" "$CHECKSUMS_URL" "$FILENAME" >&2
+    exit 1;
+  fi
+
+  expected_digest=""
+  while read -r digest name || [ -n "$digest" ]; do
+    if [ "$name" = "$FILENAME" ] ; then
+      expected_digest="$digest"
+    fi
+  done < "$CHECKSUMS"
+  if [ -z "$expected_digest" ] ; then
+    printf "Unable to verify '%s': it is not listed in %s. mesheryctl was not installed.\n" "$FILENAME" "$CHECKSUMS_URL" >&2
+    exit 1;
+  fi
+
+  actual_digest=$("${sha256[@]}" < "$TARBALL")
+  actual_digest="${actual_digest%% *}"
+  if [ "$actual_digest" != "$expected_digest" ] ; then
+    printf "Checksum mismatch for '%s'. mesheryctl was not installed.\n  Expected: %s\n  Actual:   %s\n" "$FILENAME" "$expected_digest" "$actual_digest" >&2
+    exit 1;
+  fi
+  printf "Checksum of '%s' verified.\n" "$FILENAME"
 fi
 
 extract_dir="${work_dir}/extract"
@@ -288,3 +328,4 @@ fi
 
 printf "\nStarting Meshery...\n"
 "$install_dir/mesheryctl" system start --yes --platform "$PLATFORM"
+}
