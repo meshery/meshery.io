@@ -177,11 +177,20 @@ test('Catalog cards render normalized design titles', () => {
     expectedTitles.map((title) => `Snapshot of the ${title} design`)
   );
 });
+
 test('Catalog descriptions preserve spaces between line breaks', () => {
   const catalog = [
     {
       name: 'Helm Design',
       patternId: 'helm-design',
+      patternInfo: 'Helm Chart\nDescription:',
+      type: 'example',
+      compatibility: [],
+      url: '/',
+    },
+    {
+      name: 'Helm Design Mixed Whitespace',
+      patternId: 'helm-design-mixed',
       patternInfo: '  Helm   Chart\n\tDescription:  ',
       type: 'example',
       compatibility: [],
@@ -193,12 +202,17 @@ test('Catalog descriptions preserve spaces between line breaks', () => {
     site: { catalog },
   });
 
-  assert.match(output, /data-description="Helm Chart Description:"/);
-  assert.match(
-    output,
-    /<p class="cstore-desc">Helm Chart Description:<\/p>/
+  assert.equal(
+    (output.match(/data-description="Helm Chart Description:"/g) || []).length,
+    2
+  );
+
+  assert.equal(
+    (output.match(/<p class="cstore-desc">Helm Chart Description:<\/p>/g) || []).length,
+    2
   );
 });
+
 
 test('landing page count matches the storefront eligibility rules', () => {
   const catalog = [
