@@ -30,6 +30,16 @@ done
 exit 1
 `;
 
+// Stands in for sha256sum and shasum, so that the tests do not depend on which of them the
+// host has. Logs how it was called and prints the SHA-256 digest of stdin.
+const digestStub = `#!/bin/bash
+echo "\${0##*/} $*" >> "$TEST_DIGEST_LOG"
+exec "$TEST_NODE" -e '
+  const digest = require("crypto").createHash("sha256").update(require("fs").readFileSync(0));
+  console.log(digest.digest("hex") + "  -");
+'
+`;
+
 // Read by bash before the installer: hides the commands in TEST_HIDDEN from command -v.
 const hideCommands = `command() {
   [[ "$1" == -v && " $TEST_HIDDEN " == *" $2 "* ]] && return 1
@@ -48,6 +58,7 @@ function runInstaller({ change = () => {}, hidden = '' } = {}) {
     });
     const archive = path.join(root, 'mesheryctl.tar.gz');
     const callLog = path.join(root, 'calls.log');
+    const digestLog = path.join(root, 'digest.log');
     const bashEnv = path.join(root, 'bash-env');
 
     writeExecutable(path.join(root, 'mesheryctl'), '#!/bin/bash\necho "$*" >> "$TEST_CALL_LOG"\n');
@@ -55,6 +66,8 @@ function runInstaller({ change = () => {}, hidden = '' } = {}) {
     writeChecksums(archive);
     change(`${archive}.checksums`);
     writeExecutable(path.join(bin, 'curl'), curlStub);
+    writeExecutable(path.join(bin, 'sha256sum'), digestStub);
+    writeExecutable(path.join(bin, 'shasum'), digestStub);
     writeExecutable(path.join(bin, 'chown'), '#!/bin/sh\nexit 0\n');
     fs.writeFileSync(bashEnv, hideCommands);
 
@@ -71,6 +84,8 @@ function runInstaller({ change = () => {}, hidden = '' } = {}) {
         BASH_ENV: bashEnv,
         TEST_ARCHIVE: archive,
         TEST_CALL_LOG: callLog,
+        TEST_DIGEST_LOG: digestLog,
+        TEST_NODE: process.execPath,
         TEST_HIDDEN: hidden
       }
     });
@@ -81,6 +96,7 @@ function runInstaller({ change = () => {}, hidden = '' } = {}) {
       stderr: result.stderr,
       installed: fs.readdirSync(installDir),
       started: fs.existsSync(callLog),
+      digestCall: fs.existsSync(digestLog) ? fs.readFileSync(digestLog, 'utf8').trim() : '',
       tmpEntries: fs.readdirSync(tmp)
     };
   } finally {
@@ -127,15 +143,16 @@ for (const [name, options, expectedError] of [
   });
 }
 
-for (const [name, hidden] of [
-  ['sha256sum', ''],
-  ['shasum', 'sha256sum']
+for (const [name, hidden, expectedCall] of [
+  ['sha256sum', '', 'sha256sum'],
+  ['shasum', 'sha256sum', 'shasum -a 256']
 ]) {
   test(`installer verifies the archive with ${name}`, { skip }, () => {
     const result = runInstaller({ hidden });
 
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /Checksum of 'mesheryctl_1\.0\.0_.*' verified/);
+    assert.equal(result.digestCall, expectedCall);
     assert.deepEqual(result.installed, ['mesheryctl']);
     assert.equal(result.started, true);
   });
@@ -150,5 +167,6 @@ test('installer warns and continues when no digest tool is installed', { skip },
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stderr, /WARNING: Neither 'sha256sum' nor 'shasum' is installed/);
   assert.doesNotMatch(result.stdout, /verified/);
+  assert.equal(result.digestCall, '');
   assert.deepEqual(result.installed, ['mesheryctl']);
 });
