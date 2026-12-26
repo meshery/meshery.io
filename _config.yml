@@ -44,7 +44,7 @@ collections:
     output: false
   extensions:
     output: true
-    permalink: /:collection/:name
+    permalink: /:collection/:name/
     sort_by: name
   pages:
     output: true
@@ -88,6 +88,9 @@ permalink: /blog/:year/:month/:name/
 pagination:
   per_page: 11
   permalink: "/page:num"
+  # octopress-paginate caps pagination at 5 pages by default; null removes the
+  # cap so every published post stays reachable from the blog index.
+  limit: null
 
 #   # Site-wide kill switch, disabled here it doesn't run at all
 #   enabled: true
@@ -169,6 +172,47 @@ defaults:
         image:
           width: 600
           height: 600
+
+  # Jekyll gives every collection document a date, and jekyll-seo-tag marks
+  # any page with a date as a BlogPosting dated at build time. Only posts are
+  # blog posts: describe the other collections as plain web pages.
+  # Keep these in sync with the seo.type defaults in _config_dev.yml.
+  - scope:
+      path: ""
+      type: "pages"
+    values:
+      seo:
+        type: "WebPage"
+  - scope:
+      path: ""
+      type: "catalog"
+    values:
+      seo:
+        type: "WebPage"
+  - scope:
+      path: ""
+      type: "models"
+    values:
+      seo:
+        type: "WebPage"
+  - scope:
+      path: ""
+      type: "custom-models"
+    values:
+      seo:
+        type: "WebPage"
+  - scope:
+      path: ""
+      type: "extensions"
+    values:
+      seo:
+        type: "WebPage"
+  - scope:
+      path: ""
+      type: "programs"
+    values:
+      seo:
+        type: "WebPage"
 
   - scope:
       path: ""

@@ -84,12 +84,13 @@ function runCatalog(cards, sortBy, query = '') {
     'cstore-clear': element(),
     'cstore-empty-clear': element(),
   };
+  const root = element();
   const document = {
     getElementById(id) {
       return elements[id];
     },
     querySelector(selector) {
-      return selector === '.cstore' ? element() : null;
+      return selector === '.cstore' ? root : null;
     },
     querySelectorAll() {
       return [];
@@ -114,7 +115,7 @@ function runCatalog(cards, sortBy, query = '') {
   };
 
   vm.runInNewContext(catalogScript, context);
-  return { categoryBox: elements['cstore-cats'], grid, sort };
+  return { categoryBox: elements['cstore-cats'], grid, sort, root };
 }
 
 function card(name, heading, alt, type = '', text = '') {
@@ -325,4 +326,12 @@ test('Catalog search matches every query word in any order', () => {
 
   // A design missing any one of the words is not shown.
   assert.deepEqual(search('wordpress redis'), []);
+});
+
+test('shortlist comparison checkboxes do not change catalog filtering', () => {
+  const cards = renderCatalogCards(designs);
+  const { grid, root } = runCatalog(cards, 'az');
+  const before = shownTitles(grid);
+  root.dispatchEvent({ type: 'change', target: { type: 'checkbox', name: '', value: 'on', checked: true } });
+  assert.deepEqual(shownTitles(grid), before);
 });

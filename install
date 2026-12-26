@@ -152,7 +152,8 @@ if ! command_exists tar; then
 fi
 
 if [ "x${MESHERY_VERSION}" = "x" ] ; then
-  MESHERY_VERSION=$(curl -L -s https://docs.meshery.io/project/releases/latest)
+  # -f keeps an HTTP error page from being used as the version.
+  MESHERY_VERSION=$(curl -fsSL https://docs.meshery.io/project/releases/latest)
 fi
 
 if [ "x${MESHERY_VERSION}" = "x" ] ; then
@@ -171,10 +172,26 @@ NAME="mesheryctl-${MESHERY_VERSION}"
 URL="https://github.com/meshery/meshery/releases/download/${MESHERY_VERSION}/mesheryctl_${MESHERY_VERSION:1}_${OSEXT}_${OSARCHITECTURE}.tar.gz"
 FILENAME="mesheryctl_${MESHERY_VERSION:1}_${OSEXT}_${OSARCHITECTURE}.tar.gz"
 
+if ! work_dir=$(mktemp -d) || [ -z "$work_dir" ] || [ ! -d "$work_dir" ]; then
+  printf "Unable to create a temporary directory for installation. Check that TMPDIR is writable and re-run.\n" >&2
+  exit 1;
+fi
+if ! work_dir=$(CDPATH= cd -- "$work_dir" >/dev/null 2>&1 && pwd) || [ -z "$work_dir" ] || [ ! -d "$work_dir" ]; then
+  printf "Unable to create a temporary directory for installation. Check that TMPDIR is writable and re-run.\n" >&2
+  exit 1;
+fi
+
+cleanup() {
+  if [ -n "$work_dir" ] && [ -d "$work_dir" ]; then
+    rm -rf "$work_dir"
+  fi
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+
 printf "\nDownloading %s for %s...\n\n" "$NAME" "$OSEXT"
-TARBALL="${PWD}/meshery.tar.gz"
+TARBALL="${work_dir}/meshery.tar.gz"
 if ! curl -L "${URL}" -o "$TARBALL" ; then
-  rm -f "$TARBALL"
   printf "Unable to download '%s' from ${URL}. Check your connection, or set MESHERY_VERSION environment variable to a different version and re-run. For example: export MESHERY_VERSION=v0.9.0\n" "$FILENAME"
   exit 1;
 fi
@@ -182,28 +199,18 @@ fi
 # Check the download with tar, which is already required, rather than file(1),
 # which minimal Linux images often do not ship.
 if ! tar -tzf "$TARBALL" >/dev/null 2>&1 ; then
-  rm -f "$TARBALL"
   printf "Unable to download '%s' from ${URL}. Set MESHERY_VERSION environment variable to a different version and re-run. For example: export MESHERY_VERSION=v0.9.0\n" "$FILENAME"
   exit 1;
 fi
 
-# Generate a temporary folder to store intermediate installation files
-temporary_dir_name=$(tr -dc A-Za-z0-9 </dev/urandom 2>/dev/null | head -c 16)
-if [ -z "$temporary_dir_name" ] ; then
-   temporary_dir_name="temp_extract_dir"
-fi
-
-mkdir "$temporary_dir_name"
-if [ $? -ne 0 ] ; then
-  rm -f "$TARBALL"
-  printf "Disk space is low on the system, Re-try installation after cleaning up some files.\n"
+extract_dir="${work_dir}/extract"
+if ! mkdir "$extract_dir" ; then
+  printf "Unable to create a temporary directory for installation. Check that TMPDIR is writable and re-run.\n" >&2
   exit 1;
 fi
 
-printf "\nExtracting %s to temporary folder %s...\n" "$NAME" "$temporary_dir_name"
-if ! tar -xzf "$TARBALL" -C "${PWD}/$temporary_dir_name" ; then
-  rm -f "$TARBALL"
-  rm -rf "${PWD}/$temporary_dir_name/"
+printf "\nExtracting %s to temporary folder %s...\n" "$NAME" "$extract_dir"
+if ! tar -xzf "$TARBALL" -C "$extract_dir" ; then
   printf "Unable to extract %s. Check that there is enough free disk space and re-run the installation.\n" "$NAME"
   exit 1;
 fi
@@ -218,10 +225,10 @@ fi
 
 printf "\nInstalling mesheryctl in $install_dir.\n"
 WHOAMI=$(whoami)
-if mv "${PWD}/$temporary_dir_name/mesheryctl" "$install_dir/mesheryctl" >/dev/null 2>&1; then
+if mv "$extract_dir/mesheryctl" "$install_dir/mesheryctl" >/dev/null 2>&1; then
   echo "mesheryctl installed."
 else
-  if sudo mv "${PWD}/$temporary_dir_name/mesheryctl" "$install_dir/mesheryctl" ; then
+  if sudo mv "$extract_dir/mesheryctl" "$install_dir/mesheryctl" ; then
     echo "Permission Resolved: mesheryctl installed using sudo permissions."
   else
     echo "Cannot install mesheryctl. Check permissions of $WHOAMI for $install_dir."
@@ -233,9 +240,6 @@ fi
 if [ "$SUDO_USER" == "" ] ;
 then
   if chown $WHOAMI "$install_dir/mesheryctl" ; then
-    # Give write access to user to create .meshery folder in home directory
-    chown $WHOAMI $HOME
-    chmod u+w $HOME
     echo "permissions moved to "$WHOAMI
   else
     echo "Unable to write to $install_dir. Please verify write permission for $WHOAMI."
@@ -243,9 +247,6 @@ then
   fi
 else
   if chown "$SUDO_USER" "$install_dir/mesheryctl" ; then
-    # Give write access to SUDO_USER to create .meshery folder in home directory
-    chown $SUDO_USER $HOME
-    chmod u+w $HOME
     echo "permissions moved to "$SUDO_USER
   else
     echo "Unable to write to $install_dir/mesheryctl. Please verify write permission for $SUDO_USER."
@@ -255,8 +256,7 @@ fi
 
 
 printf "Removing installation files"
-rm -f "$TARBALL"
-rm -rf "${PWD}/$temporary_dir_name/"
+cleanup
 
 if [ "$DEPLOY_MESHERY" == false ] ;
 then
@@ -277,8 +277,14 @@ fi
 
 # Create a custom context if adapters were specified.
 if [ "${#adapter_args[@]}" -gt 0 ]; then
-    mesheryctl system context create custom -s "${adapter_args[@]}" --yes
+    if ! "$install_dir/mesheryctl" system context create custom -s "${adapter_args[@]}" --yes ; then
+        printf "\nERROR: Unable to create the 'custom' context for the requested adapters. Meshery was not started.\n" >&2
+        printf "If this failed because a 'custom' context already exists, delete it and re-run the installer:\n" >&2
+        printf '  "%s" system context delete custom\n' "$install_dir/mesheryctl" >&2
+        printf "To start the current context instead, re-run the installer without ADAPTERS.\n" >&2
+        exit 1
+    fi
 fi
 
 printf "\nStarting Meshery...\n"
-mesheryctl system start --yes --platform "$PLATFORM"
+"$install_dir/mesheryctl" system start --yes --platform "$PLATFORM"

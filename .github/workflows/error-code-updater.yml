@@ -16,13 +16,13 @@ jobs:
     if: github.repository == 'meshery/meshery.io'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.GH_ACCESS_TOKEN }}
           ref: "master"
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: ./assets/artifact-hub-pkg/go.mod
 
@@ -34,7 +34,7 @@ jobs:
         run: git pull origin master
 
       - name: Commit changes to meshery.io
-        uses: stefanzweifel/git-auto-commit-action@v4
+        uses: stefanzweifel/git-auto-commit-action@3ea6ae190baf489ba007f7c92608f33ce20ef04a # v4.16.0
         with:
           commit_user_name: l5io
           commit_user_email: ci@meshery.io
@@ -44,7 +44,7 @@ jobs:
           file_pattern: assets/artifact-hub-pkg/**.go assets/artifact-hub-pkg/component_info.json
 
       - name: Checkout meshery
-        uses: actions/checkout@master
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: "meshery/meshery"
           token: ${{ secrets.GH_ACCESS_TOKEN }}
