@@ -175,6 +175,13 @@
     catch { /* storage unavailable */ }
   }
 
+  // Read a card's technologies, ignoring a malformed attribute so that one bad
+  // card can't break search and filtering for the rest
+  function getTechnologies(card) {
+    try { return JSON.parse(card.getAttribute("technology") || "[]"); }
+    catch { return []; }
+  }
+
   // import all integrations data
   import data from "{{ site.baseurl }}/integrations/data.js";
   // add wasmFilter to data array
@@ -250,14 +257,10 @@
         (patternTypeCardCount[lowerCasePatternType] || 0) + 1;
     }
 
-    const technology = patternCards[i].getAttribute("technology");
-
-    if (technology) {
-      let t = JSON.parse(technology);
-      for (let i = 0; i < t.length; i++) {
-        cardTechnology.add(t[i]);
-        cardCompatibility.push(t[i]);
-      }
+    const technologies = getTechnologies(patternCards[i]);
+    for (let j = 0; j < technologies.length; j++) {
+      cardTechnology.add(technologies[j]);
+      cardCompatibility.push(technologies[j]);
     }
   }
 
@@ -429,23 +432,27 @@ function showFilterCards() {
   const itemsPerPage = 11; // Number of items per page
   let currentPage = 0; // Current page index
 
-  // First, filter the cards that match our criteria
+  // Rebuild matching cards from the current DOM order.
+  const searchInput = document.getElementById("search");
+  const searchTerm = (searchInput?.value || "").trim().toLowerCase();
+
   const matchingCards = patternCards.filter(card => {
-    const type = card.getAttribute("type")?.toLowerCase();
-    const technologyAttr = card.getAttribute("technology");
+    const type = card.getAttribute("type")?.toLowerCase() || "";
+    const technologies = getTechnologies(card);
 
-    // Parse technologies once
-    const technologies = technologyAttr ? JSON.parse(technologyAttr) : [];
+    const showCardTech =
+      globalTechnologyList.length === 0 ||
+      globalTechnologyList.some(tech => technologies.includes(tech));
 
-    // Check if card matches all filter criteria
-    const showCardTech = globalTechnologyList.length === 0 ||
-                        globalTechnologyList.some(tech => technologies.includes(tech));
+    const showCardCat =
+      globalCategoryList.length === 0 ||
+      globalCategoryList.some(cat => type.includes(cat));
 
-    const showCardCat = globalCategoryList.length === 0 ||
-                       globalCategoryList.some(cat => type.includes(cat));
+    const filterValue = card.getAttribute("filter")?.toLowerCase() || "";
+    const showCardSearch =
+      searchTerm === "" || filterValue.includes(searchTerm);
 
-    // Return true if card matches all criteria
-    return showCardTech && showCardCat;
+    return showCardTech && showCardCat && showCardSearch;
   });
 
   // Hide all cards first (batch operation)
@@ -524,6 +531,12 @@ function showFilterCards() {
   showCardsForPage();
 
   return matchingCards.length; // Return count of matching cards
+}
+
+const catalogSearchInput = document.getElementById("search");
+
+if (catalogSearchInput) {
+  catalogSearchInput.addEventListener("input", showFilterCards);
 }
 
 showFilterCards();
