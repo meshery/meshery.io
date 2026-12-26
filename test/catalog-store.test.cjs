@@ -182,7 +182,7 @@ test('Catalog descriptions preserve spaces between line breaks', () => {
     {
       name: 'Helm Design',
       patternId: 'helm-design',
-      patternInfo: 'Helm Chart\nDescription:',
+      patternInfo: '  Helm   Chart\n\tDescription:  ',
       type: 'example',
       compatibility: [],
       url: '/',
