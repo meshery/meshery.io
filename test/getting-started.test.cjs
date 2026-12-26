@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 
+// Commented-out cards, such as KinD, are not on the page and are ignored.
 const source = fs
   .readFileSync(path.join(__dirname, '..', '_includes', 'getting-started.html'), 'utf8')
   .replace(/<!--[\s\S]*?-->/g, '');
@@ -26,6 +27,17 @@ function commandLines(text) {
 test('every Getting Started command has a copy button', () => {
   assert.ok(snippets.length > 0);
   assert.equal(snippets.length, source.match(/class="code-box"/g).length);
+});
+
+test('Getting Started IDs are unique and every copy button targets one of them', () => {
+  const ids = [...source.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(
+    ids.filter((id, index) => ids.indexOf(id) !== index),
+    []
+  );
+  for (const { id } of snippets) {
+    assert.ok(ids.includes(id), id);
+  }
 });
 
 test('Getting Started copy buttons copy the command that is shown', () => {
