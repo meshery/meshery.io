@@ -48,6 +48,14 @@ jobs:
 
           touch _site/.nojekyll
 
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '20'
+
+      - name: Check blog pagination covers all posts
+        run: node scripts/check-blog-pagination.cjs _site
+
       - name: Deploy to GitHub Pages
         uses: JamesIves/github-pages-deploy-action@d92aa235d04922e8f08b40ce78cc5442fcfbfa2f #v4.8.0
         with:
