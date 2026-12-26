@@ -134,9 +134,9 @@ Ready to experience the power of Workspaces? Here's a hands-on challenge:
 1. **Sign up for Meshery Cloud** (free tier available) or [install Meshery locally](https://docs.meshery.io/installation)
 2. **Navigate to the Catalog** at [meshery.io/catalog](https://meshery.io/catalog)
 3. **Find a design that interests you**, such as:
-   - [Kubernetes Observability Stack](https://meshery.io/catalog?search=observability)
-   - [Istio Service Mesh Deployment](https://meshery.io/catalog?search=istio)
-   - [NGINX Ingress with Rate Limiting](https://meshery.io/catalog?search=nginx)
+   - [Kubernetes Observability Stack](https://meshery.io/catalog/designs/?q=observability)
+   - [Istio Service Mesh Deployment](https://meshery.io/catalog/designs/?q=istio)
+   - [NGINX Ingress with Rate Limiting](https://meshery.io/catalog/designs/?q=nginx)
 4. **Click "Clone to Workspace"** - this imports the design into your personal Workspace
 5. **Open the Visual Designer** and explore the topology:
    - See how components are connected
