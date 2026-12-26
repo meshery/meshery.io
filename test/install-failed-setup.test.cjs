@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
+const { writeChecksums } = require('./helpers/install-checksums.cjs');
 
 const installScript = path.join(__dirname, '..', 'install');
 const skip = process.platform === 'win32';
@@ -45,7 +46,10 @@ while [ $# -gt 0 ]; do
 done
 echo "$url" >> "$TEST_CURL_LOG"
 if [ -n "$output" ]; then
-  cp "$TEST_ARCHIVE" "$output"
+  case "$url" in
+    */checksums.txt) cp "$TEST_ARCHIVE.checksums" "$output" ;;
+    *) cp "$TEST_ARCHIVE" "$output" ;;
+  esac
 elif [ "$TEST_LOOKUP" = error ]; then
   [ "$fail" = true ] && exit 22
   echo "<html><title>503 Service Unavailable</title></html>"
@@ -74,6 +78,7 @@ function runInstaller(runs) {
     return runs.map(({ adapters = '', version = 'v1.0.0', lookup = 'ok' }, index) => {
       const callLog = path.join(root, `calls-${index}.log`);
       const curlLog = path.join(root, `curl-${index}.log`);
+      writeChecksums(archive, (version || 'v1.2.3').slice(1));
       const readLines = (file) =>
         fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n') : [];
 

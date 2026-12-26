@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
+const { writeChecksums } = require('./helpers/install-checksums.cjs');
 
 const installScript = path.join(__dirname, '..', 'install');
 
@@ -27,6 +28,7 @@ function runInstaller(curlScript) {
     fs.writeFileSync(existingTarball, 'existing file\n');
     writeExecutable(path.join(root, 'mesheryctl'), '#!/bin/sh\nexit 0\n');
     execFileSync('tar', ['-czf', archive, '-C', root, 'mesheryctl']);
+    writeChecksums(archive);
     writeExecutable(path.join(bin, 'curl'), curlScript);
     writeExecutable(path.join(bin, 'chown'), '#!/bin/sh\nexit 0\n');
 
@@ -69,7 +71,7 @@ for (const [name, curlScript, expectedStatus, expectedBinary] of [
   ],
   [
     'when installation succeeds',
-    '#!/bin/bash\nwhile [ $# -gt 0 ]; do\n  if [ "$1" = "-o" ]; then cp "$TEST_ARCHIVE" "$2"; exit 0; fi\n  shift\ndone\nexit 1\n',
+    '#!/bin/bash\nfile=$TEST_ARCHIVE\n[[ "$*" == *checksums.txt* ]] && file=$TEST_ARCHIVE.checksums\nwhile [ $# -gt 0 ]; do\n  if [ "$1" = "-o" ]; then cp "$file" "$2"; exit 0; fi\n  shift\ndone\nexit 1\n',
     0,
     true
   ]
