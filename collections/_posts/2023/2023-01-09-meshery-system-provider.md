@@ -59,7 +59,7 @@ This command will enforces provider used by Meshery
 <ul>
   <li>The ‘set’ command sets the provider of the context in focus in the meshconfig. The change will be reflected only when Meshery is redeployed.</li>
   <li>The ‘switch’ command sets the provider of the context in focus in the meshconfig and asks for permission to redeploy Meshery immediately.</li>
-  <li>The reason for having both a ‘set’ and a ‘switch’ is to maintain consistency with the `mesheryctl system channel` which has both a ‘set’ and a ‘switch’ with the above functionality.
+  <li>The reason for having both a ‘set’ and a ‘switch’ is to maintain consistency with the <code>mesheryctl system channel</code> which has both a ‘set’ and a ‘switch’ with the above functionality.
 </li>
 </ul>
 </p>
