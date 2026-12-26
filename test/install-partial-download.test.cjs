@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const { execFileSync, spawnSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -14,18 +15,21 @@ function writeExecutable(file, content) {
   fs.writeFileSync(file, content, { mode: 0o755 });
 }
 
+// Serves the release archive, and the checksums.txt published next to it if it is asked for.
 const curlStub = `#!/bin/bash
 echo "$*" >> "$TEST_CURL_LOG"
+file=$TEST_ARCHIVE
+[[ "$*" == *checksums.txt* ]] && file=$TEST_ARCHIVE.checksums
 while [ $# -gt 0 ]; do
-  if [ "$1" = "-o" ]; then cp "$TEST_ARCHIVE" "$2"; exit; fi
+  if [ "$1" = "-o" ]; then cp "$file" "$2"; exit; fi
   shift
 done
 echo "v1.0.0"
 `;
 
 // Pipes each script into bash, the way "curl -L https://meshery.io/install | bash -"
-// does, and passes what it did to check.
-function pipeIntoBash(scripts, check) {
+// does, and passes what it did to check. args and env choose how the platform is given.
+function pipeIntoBash(scripts, check, { args = ['-'], env = { PLATFORM: 'docker' } } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'meshery-install-'));
   try {
     const bin = path.join(root, 'bin');
@@ -34,6 +38,11 @@ function pipeIntoBash(scripts, check) {
     fs.mkdirSync(bin);
     writeExecutable(path.join(root, 'mesheryctl'), '#!/bin/bash\necho "$*" >> "$TEST_CALL_LOG"\n');
     execFileSync('tar', ['-czf', 'mesheryctl.tar.gz', 'mesheryctl'], { cwd: root });
+    const digest = createHash('sha256').update(fs.readFileSync(archive)).digest('hex');
+    const checksums = ['Darwin_arm64', 'Darwin_x86_64', 'Linux_arm64', 'Linux_x86_64'].map(
+      (platform) => `${digest}  mesheryctl_1.0.0_${platform}.tar.gz\n`
+    );
+    fs.writeFileSync(`${archive}.checksums`, checksums.join(''));
     writeExecutable(path.join(bin, 'curl'), curlStub);
     writeExecutable(path.join(bin, 'chown'), '#!/bin/sh\nexit 0\n');
 
@@ -49,7 +58,7 @@ function pipeIntoBash(scripts, check) {
       const readLines = (file) =>
         fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n') : [];
 
-      const result = spawnSync('bash', ['-'], {
+      const result = spawnSync('bash', args, {
         cwd: run,
         encoding: 'utf8',
         input: script,
@@ -58,11 +67,11 @@ function pipeIntoBash(scripts, check) {
           HOME: home,
           TMPDIR: tmp,
           SUDO_USER: '',
-          PLATFORM: 'docker',
           MESHERY_INSTALL_DIR: installDir,
           TEST_ARCHIVE: archive,
           TEST_CALL_LOG: callLog,
-          TEST_CURL_LOG: curlLog
+          TEST_CURL_LOG: curlLog,
+          ...env
         }
       });
 
@@ -100,15 +109,33 @@ test('installer runs nothing when its own download stops early', { skip }, () =>
   });
 });
 
+function assertInstalledAndStarted(result) {
+  assert.equal(result.status, 0, result.stderr);
+  // Not an exact count, so that the installer can download other files as well.
+  for (const url of [/\/project\/releases\/latest/, /\/mesheryctl_1\.0\.0_\w+\.tar\.gz/]) {
+    assert.ok(
+      result.downloads.some((download) => url.test(download)),
+      `no download matches ${url}: ${result.downloads.join(', ')}`
+    );
+  }
+  assert.deepEqual(result.installed, ['mesheryctl']);
+  assert.deepEqual(result.calls, ['system start --yes --platform docker']);
+  assert.deepEqual(result.tmpEntries, []);
+}
+
 test('installer piped into bash in full installs and starts Meshery', { skip }, () => {
   const script = fs.readFileSync(installScript, 'utf8');
 
   // The second script lacks only the final newline, so nothing is missing from it.
-  pipeIntoBash([script, script.trimEnd()], (result) => {
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.downloads.length, 2, 'version lookup and release archive');
-    assert.deepEqual(result.installed, ['mesheryctl']);
-    assert.deepEqual(result.calls, ['system start --yes --platform docker']);
-    assert.deepEqual(result.tmpEntries, []);
+  pipeIntoBash([script, script.trimEnd()], assertInstalledAndStarted);
+});
+
+// "curl -L https://meshery.io/install | bash -s -- -p docker"
+test('installer piped into bash reads the platform from its arguments', { skip }, () => {
+  const script = fs.readFileSync(installScript, 'utf8');
+
+  pipeIntoBash([script], assertInstalledAndStarted, {
+    args: ['-s', '--', '-p', 'docker'],
+    env: {}
   });
 });
