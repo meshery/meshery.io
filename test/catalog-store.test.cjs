@@ -43,7 +43,7 @@ function element(properties = {}) {
       listeners[event] = listener;
     },
     dispatchEvent(event) {
-      listeners[event.type]?.(event);
+      return listeners[event.type]?.(event);
     },
     appendChild(child) {
       const index = this.children.indexOf(child);
@@ -58,7 +58,7 @@ function element(properties = {}) {
   };
 }
 
-function runCatalog(cards, sortBy, query = '') {
+function runCatalog(cards, sortBy, query = '', initialUrl = '', clipboard = null) {
   const grid = element();
   let gridCards = cards.slice();
   grid.querySelectorAll = (selector) => (selector === '.cstore-card' ? gridCards.slice() : []);
@@ -86,6 +86,8 @@ function runCatalog(cards, sortBy, query = '') {
     'cstore-tech-search': element({ value: '' }),
     'cstore-clear': element(),
     'cstore-empty-clear': element(),
+    'cstore-copy-link': element(),
+    'cstore-copy-feedback': element(),
   };
   const root = element();
   const document = {
@@ -95,7 +97,11 @@ function runCatalog(cards, sortBy, query = '') {
     querySelector(selector) {
       return selector === '.cstore' ? root : null;
     },
-    querySelectorAll() {
+    querySelectorAll(selector) {
+      if (selector === '.cstore-filters input[type=checkbox]') {
+        return [...elements['cstore-cats'].children, ...elements['cstore-techs'].children]
+          .map((label) => label.children[0]);
+      }
       return [];
     },
     createElement() {
@@ -107,18 +113,22 @@ function runCatalog(cards, sortBy, query = '') {
   };
   const params = new URLSearchParams({ sort: sortBy });
   if (query) params.set('q', query);
-  const location = { search: `?${params}`, pathname: '/catalog' };
+  const location = new URL(initialUrl || `https://meshery.io/catalog/designs/?${params}`);
   const context = {
     URLSearchParams,
     clearTimeout,
     document,
-    history: { replaceState() {} },
+    history: { replaceState(_state, _title, url) {
+      const next = new URL(url, location.href);
+      location.href = next.href;
+    } },
+    navigator: { clipboard },
     setTimeout,
     window: { location },
   };
 
   vm.runInNewContext(catalogScript, context);
-  return { categoryBox: elements['cstore-cats'], grid, sort, root };
+  return { categoryBox: elements['cstore-cats'], techBox: elements['cstore-techs'], grid, sort, root, elements, location };
 }
 
 function card(name, heading, alt, type = '', text = '') {
@@ -373,4 +383,104 @@ test('shortlist comparison checkboxes do not change catalog filtering', () => {
   const before = shownTitles(grid);
   root.dispatchEvent({ type: 'change', target: { type: 'checkbox', name: '', value: 'on', checked: true } });
   assert.deepEqual(shownTitles(grid), before);
+});
+
+test('copy link includes current search, filters and sorting and restores the same results', async () => {
+  const makeCards = () => [
+    element({ dataset: { name: 'Zulu', type: 'deployment', tech: 'kubernetes|istio', text: 'zulu service', created: '2026-01-01' }, heading: 'Zulu' }),
+    element({ dataset: { name: 'Alpha', type: 'deployment', tech: 'kubernetes', text: 'alpha service', created: '2026-01-02' }, heading: 'Alpha' }),
+    element({ dataset: { name: 'Other', type: 'observability', tech: 'prometheus', text: 'other service', created: '2026-01-03' }, heading: 'Other' }),
+  ];
+  let copied;
+  const catalog = runCatalog(makeCards(), 'za', '', '', { writeText: async (url) => { copied = url; } });
+  const category = catalog.categoryBox.children.find((label) => label.children[0].value === 'deployment').children[0];
+  const technology = catalog.techBox.children.find((label) => label.children[0].value === 'kubernetes').children[0];
+  for (const input of [category, technology]) {
+    input.checked = true;
+    catalog.root.dispatchEvent({ type: 'change', target: input });
+  }
+  catalog.elements['cstore-search'].value = 'service';
+  catalog.elements['cstore-search'].dispatchEvent({ type: 'input' });
+  await catalog.elements['cstore-copy-link'].dispatchEvent({ type: 'click' });
+  const url = new URL(copied);
+  assert.equal(url.searchParams.get('q'), 'service');
+  assert.equal(url.searchParams.get('category'), 'deployment');
+  assert.equal(url.searchParams.get('technology'), 'kubernetes');
+  assert.equal(url.searchParams.get('sort'), 'za');
+  assert.equal(catalog.elements['cstore-copy-feedback'].textContent, 'Link copied.');
+  const restored = runCatalog(makeCards(), 'newest', '', copied);
+  assert.equal(restored.elements['cstore-search'].value, 'service');
+  assert.equal(restored.sort.value, 'za');
+  assert.equal(restored.categoryBox.children.find((label) => label.children[0].value === 'deployment').children[0].checked, true);
+  assert.equal(restored.techBox.children.find((label) => label.children[0].value === 'kubernetes').children[0].checked, true);
+  assert.deepEqual(shownTitles(restored.grid), ['Zulu', 'Alpha']);
+});
+
+test('clipboard failures and unavailable clipboard explain how to copy manually', async () => {
+  for (const clipboard of [null, { writeText: async () => { throw new Error('denied'); } }]) {
+    const catalog = runCatalog([], 'newest', '', '', clipboard);
+    await catalog.elements['cstore-copy-link'].dispatchEvent({ type: 'click' });
+    assert.match(catalog.elements['cstore-copy-feedback'].textContent, /address bar/);
+  }
+});
+
+test('copy link restores multiple categories and technologies and matching designs', async () => {
+  const makeCards = () => [
+    element({ dataset: { name: 'Alpha', type: 'deployment', tech: 'kubernetes', text: 'service alpha', created: '2026-01-01' }, heading: 'Alpha' }),
+    element({ dataset: { name: 'Beta', type: 'observability', tech: 'prometheus', text: 'service beta', created: '2026-01-02' }, heading: 'Beta' }),
+    element({ dataset: { name: 'Gamma', type: 'security', tech: 'kubernetes', text: 'service gamma', created: '2026-01-03' }, heading: 'Gamma' }),
+    element({ dataset: { name: 'Delta', type: 'deployment', tech: 'istio', text: 'service delta', created: '2026-01-04' }, heading: 'Delta' }),
+  ];
+  let copied;
+  const catalog = runCatalog(makeCards(), 'az', 'service', '', { writeText: async (url) => { copied = url; } });
+  for (const [box, values] of [[catalog.categoryBox, ['deployment', 'observability']], [catalog.techBox, ['kubernetes', 'prometheus']]]) {
+    for (const value of values) {
+      const input = box.children.find((label) => label.children[0].value === value).children[0];
+      input.checked = true;
+      catalog.root.dispatchEvent({ type: 'change', target: input });
+    }
+  }
+  const before = shownTitles(catalog.grid);
+  await catalog.elements['cstore-copy-link'].dispatchEvent({ type: 'click' });
+  const url = new URL(copied);
+  assert.deepEqual(url.searchParams.get('category').split(','), ['deployment', 'observability']);
+  assert.deepEqual(url.searchParams.get('technology').split(','), ['kubernetes', 'prometheus']);
+  const restored = runCatalog(makeCards(), 'newest', '', copied);
+  for (const [box, values] of [[restored.categoryBox, ['deployment', 'observability']], [restored.techBox, ['kubernetes', 'prometheus']]]) {
+    for (const value of values) {
+      assert.equal(box.children.find((label) => label.children[0].value === value).children[0].checked, true);
+    }
+  }
+  assert.equal(restored.elements['cstore-search'].value, 'service');
+  assert.equal(restored.sort.value, 'az');
+  assert.deepEqual(before, ['Alpha', 'Beta']);
+  assert.deepEqual(shownTitles(restored.grid), before);
+});
+
+test('removing an active filter clears copied feedback and updates the URL', async () => {
+  const cards = [element({ dataset: { name: 'Alpha', type: 'deployment', tech: 'kubernetes', text: 'alpha', created: '2026-01-01' }, heading: 'Alpha' })];
+  const catalog = runCatalog(cards, 'newest', '', '', { writeText: async () => {} });
+  const category = catalog.categoryBox.children[0].children[0];
+  category.checked = true;
+  catalog.root.dispatchEvent({ type: 'change', target: category });
+  await catalog.elements['cstore-copy-link'].dispatchEvent({ type: 'click' });
+  assert.equal(catalog.elements['cstore-copy-feedback'].textContent, 'Link copied.');
+  const chip = catalog.elements['cstore-active'].children.find((child) => child.attributes['aria-label'] === 'Remove filter deployment');
+  chip.onclick();
+  assert.equal(catalog.elements['cstore-copy-feedback'].textContent, '');
+  assert.equal(category.checked, false);
+  assert.equal(catalog.location.searchParams.has('category'), false);
+});
+
+test('an outstanding copy does not restore feedback after a filter changes', async () => {
+  let finishCopy;
+  const cards = [element({ dataset: { name: 'Alpha', type: 'deployment', tech: 'kubernetes', text: 'alpha', created: '2026-01-01' }, heading: 'Alpha' })];
+  const catalog = runCatalog(cards, 'newest', '', '', { writeText: () => new Promise((resolve) => { finishCopy = resolve; }) });
+  const pending = catalog.elements['cstore-copy-link'].dispatchEvent({ type: 'click' });
+  const category = catalog.categoryBox.children[0].children[0];
+  category.checked = true;
+  catalog.root.dispatchEvent({ type: 'change', target: category });
+  finishCopy();
+  await pending;
+  assert.equal(catalog.elements['cstore-copy-feedback'].textContent, '');
 });
