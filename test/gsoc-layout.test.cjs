@@ -45,7 +45,7 @@ test('skills given as text stay on one line', () => {
 
 test('every outcome and skill is text, not a mapping from an unquoted colon', () => {
   for (const file of fs.readdirSync(programsDir)) {
-    const [, frontMatter] = fs.readFileSync(path.join(programsDir, file), 'utf8').match(/^---\n([\s\S]*?)\n---/);
+    const [, frontMatter] = fs.readFileSync(path.join(programsDir, file), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/);
     for (const project of yaml.load(frontMatter).projects ?? []) {
       for (const item of [project.outcomes ?? [], project.skills ?? []].flat()) {
         assert.equal(typeof item, 'string', `${file}: ${project.title}: ${JSON.stringify(item)}`);
