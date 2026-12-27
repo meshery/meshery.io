@@ -28,7 +28,9 @@ module ExtensionPageMetadata
   end
 
   def build_description(info)
-    paragraph = info.to_s.scrub.strip.split(/\n\s*\n/).first
+    return nil unless info.is_a?(String)
+
+    paragraph = info.scrub.strip.split(/\n\s*\n/).first
     description = clean(CGI.unescapeHTML(paragraph.to_s))
     description.empty? ? nil : truncate(description)
   end

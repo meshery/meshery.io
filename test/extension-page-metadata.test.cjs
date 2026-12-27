@@ -62,6 +62,7 @@ test('extension metadata plugin sets the title from name and the description fro
         "extensionInfo" => "Should not be used"
       }),
       nothing_to_use: Doc.new(extensions, { "name" => "", "title" => "Kept Title", "extensionInfo" => " " }),
+      not_text: Doc.new(extensions, { "name" => "Listed", "extensionInfo" => ["First", "Second"] }),
       other_collection: Doc.new(Collection.new("catalog"), {
         "name" => "A Design",
         "extensionInfo" => "Should stay untouched"
@@ -88,5 +89,6 @@ test('extension metadata plugin sets the title from name and the description fro
 
   assert.deepEqual(results.explicit_description, { title: 'Kanvas', description: 'Written by hand' });
   assert.deepEqual(results.nothing_to_use, { title: 'Kept Title' });
+  assert.deepEqual(results.not_text, { title: 'Listed' });
   assert.deepEqual(results.other_collection, {});
 });
