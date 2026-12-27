@@ -34,7 +34,13 @@ if [ "$1" = "-m" ]; then echo "$TEST_MACHINE"; else echo "$TEST_SYSTEM"; fi
 `;
 
 // Runs the real installer on a system that reports itself as system and machine.
-function runInstaller({ system = 'Linux', machine = 'x86_64', version = 'v1.0.0' }) {
+// detached gives it no terminal, so a prompt fails instead of waiting for an answer.
+function runInstaller({
+  system = 'Linux',
+  machine = 'x86_64',
+  version = 'v1.0.0',
+  args = ['-n']
+}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'meshery-install-'));
   try {
     const [bin, installDir] = ['bin', 'target'].map((name) => {
@@ -52,9 +58,10 @@ function runInstaller({ system = 'Linux', machine = 'x86_64', version = 'v1.0.0'
     writeExecutable(path.join(bin, 'uname'), unameStub);
     writeExecutable(path.join(bin, 'chown'), '#!/bin/sh\nexit 0\n');
 
-    const result = spawnSync('bash', [installScript, '-n'], {
+    const result = spawnSync('bash', [installScript, ...args], {
       cwd: root,
       encoding: 'utf8',
+      detached: true,
       env: {
         PATH: `${bin}${path.delimiter}${process.env.PATH}`,
         HOME: root,
@@ -98,8 +105,10 @@ for (const [system, machine, platform] of [
   });
 }
 
-for (const [system, machine, expectedError] of [
+// Without -n, the installer asks for a platform to deploy to. It also asks when -p is invalid.
+for (const [system, machine, expectedError, args = []] of [
   ['MINGW64_NT-10.0-22631', 'x86_64', /installation\/mesheryctl\/windows\/scoop/],
+  ['MINGW64_NT-10.0-22631', 'x86_64', /installation\/mesheryctl\/windows\/scoop/, ['-p', 'podman']],
   ['MSYS_NT-10.0-22631', 'x86_64', /installation\/mesheryctl\/windows\/scoop/],
   ['CYGWIN_NT-10.0-22631', 'x86_64', /installation\/mesheryctl\/windows\/scoop/],
   ['Linux', 'riscv64', /not available for Linux on riscv64.*Supported platforms: Linux/],
@@ -107,11 +116,13 @@ for (const [system, machine, expectedError] of [
   ['Linux', 'armv5tel', /not available for Linux on armv5tel.*Supported platforms: Linux/],
   ['FreeBSD', 'amd64', /not available for FreeBSD on amd64.*Supported platforms: Linux/]
 ]) {
-  test(`installer stops before any download on ${system} ${machine}`, { skip }, () => {
-    const result = runInstaller({ system, machine, version: '' });
+  const name = [system, machine, ...args].join(' ');
+  test(`installer stops before any prompt or download on ${name}`, { skip }, () => {
+    const result = runInstaller({ system, machine, version: '', args });
 
     assert.equal(result.status, 1, result.output);
     assert.match(result.stderr, expectedError);
+    assert.doesNotMatch(result.output, /Enter a (valid )?platform/);
     assert.deepEqual(result.requests, []);
     assert.deepEqual(result.installed, []);
   });
