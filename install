@@ -177,10 +177,11 @@ if [ "x${MESHERY_VERSION}" = "x" ] ; then
   exit 1;
 fi
 
-# Release tags start with "v", so add it to a version given without it.
-if [[ "$MESHERY_VERSION" == [0-9]* ]] ; then
-  MESHERY_VERSION="v${MESHERY_VERSION}"
-fi
+# Release tags start with a lowercase "v", so accept a version given without it or with "V".
+case "$MESHERY_VERSION" in
+  [0-9]*) MESHERY_VERSION="v${MESHERY_VERSION}" ;;
+  V[0-9]*) MESHERY_VERSION="v${MESHERY_VERSION#V}" ;;
+esac
 
 # For patch releases, the meshery tar ball will not be generated, so fall back to last stable release
 if [[ "$MESHERY_VERSION" ==  *"patch"* ]] ; then

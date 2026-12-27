@@ -128,7 +128,7 @@ for (const [system, machine, expectedError, args = []] of [
   });
 }
 
-for (const version of ['v1.0.0', '1.0.0', '1.0.0-patch1', '']) {
+for (const version of ['v1.0.0', '1.0.0', 'V1.0.0', '1.0.0-patch1', '']) {
   test(`installer finds the release when MESHERY_VERSION is "${version}"`, { skip }, () => {
     const result = runInstaller({ version });
 
