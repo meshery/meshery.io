@@ -1,18 +1,21 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Liquid } = require('liquidjs');
 const { test } = require('node:test');
 
+const repoRoot = path.join(__dirname, '..');
 const template = fs.readFileSync(
-  path.join(__dirname, '..', '_includes', 'partials', 'individual-component.html'),
+  path.join(repoRoot, '_includes', 'partials', 'individual-component.html'),
   'utf8'
 );
+const safeMarkdownPlugin = path.join(repoRoot, '_plugins', 'safe_markdown.rb');
 
 const liquid = new Liquid({
-  root: path.join(__dirname, '..', '_includes'),
+  root: path.join(repoRoot, '_includes'),
   extname: '.html',
   strictFilters: true,
   jekyllInclude: true,
@@ -20,7 +23,7 @@ const liquid = new Liquid({
 
 liquid.registerFilter('relative_url', (url) => url);
 liquid.registerFilter('url_decode', (str) => decodeURIComponent(String(str || '').replace(/\+/g, ' ')));
-liquid.registerFilter('markdownify', (str) => {
+function markdownify(str) {
   const text = String(str || '');
   const lines = text.split(/\n/);
   const out = [];
@@ -49,7 +52,21 @@ liquid.registerFilter('markdownify', (str) => {
   return out.join('\n')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+}
+liquid.registerFilter('markdownify', markdownify);
+
+// Mirrors _plugins/safe_markdown.rb: kramdown does not block unsafe URL
+// schemes, so href/src are validated after Markdown conversion.
+const SAFE_HREF = /^(?:https?:\/\/|mailto:|\/(?!\/)|#|\?|[^\w+.-][^:]*$)/i;
+const SAFE_SRC = /^(?:https?:\/\/|\/(?!\/)|[^\w+.-][^:]*$)/i;
+liquid.registerFilter('safe_markdownify', (str) => {
+  return markdownify(str)
+    .replace(/<a\s+href="([^"]*)"/g, (match, url) =>
+      SAFE_HREF.test(url) && !/[\u0000-\u0020\\]/.test(url) ? match : '<a')
+    .replace(/<img\s+src="([^"]*)"\s+alt="([^"]*)">/g, (match, url, alt) =>
+      SAFE_SRC.test(url) && !/[\u0000-\u0020\\]/.test(url) ? match : `<img alt="${alt}">`);
 });
 
 function renderComponent(page) {
@@ -68,6 +85,26 @@ function renderComponent(page) {
     },
   });
 }
+
+function buildRubyEnv() {
+  const bundleBase = path.join(repoRoot, 'vendor', 'bundle', 'ruby');
+  const vendorGems = fs.existsSync(bundleBase)
+    ? fs.readdirSync(bundleBase).map((entry) => path.join(bundleBase, entry))
+    : [];
+  const gemPath = [...vendorGems, process.env.GEM_PATH].filter(Boolean).join(path.delimiter);
+  return { ...process.env, GEM_PATH: gemPath };
+}
+
+const rubyEnv = buildRubyEnv();
+const hasRuby = spawnSync('ruby', ['-v'], { encoding: 'utf8' }).status === 0;
+const hasRubySanitizerDeps =
+  hasRuby &&
+  spawnSync('ruby', ['-'], {
+    cwd: repoRoot,
+    env: rubyEnv,
+    input: 'require "liquid"; require "kramdown"; require "nokogiri"; require "cgi"',
+    encoding: 'utf8',
+  }).status === 0;
 
 test('escapes URL-decoded angle-bracketed text and HTML payloads in descriptions and caveats', () => {
   const html = renderComponent({
@@ -134,4 +171,66 @@ test('preserves quotes inside inline code without showing HTML entities', () => 
   assert.match(html, /<code>(?:&quot;|&#34;|")my-value(?:&quot;|&#34;|")<\/code>/);
   assert.match(html, /<code>(?:&#39;|&apos;|')single(?:&#39;|&apos;|')<\/code>/);
   assert.doesNotMatch(html, /&amp;quot;|&amp;#39;|&amp;#34;|&amp;apos;/);
+});
+
+test('drops unsafe Markdown link/image schemes while allowing external https images', () => {
+  const html = renderComponent({
+    patternInfo: encodeURIComponent([
+      '[script](javascript:alert(1))',
+      '[data](data:text/html,<script>alert(1)</script>)',
+      '![embed](javascript:alert(2))',
+      '[ok](https://example.com/docs)',
+      '![ext](https://example.com/diagram.png)',
+    ].join('\n')),
+    patternCaveats: encodeURIComponent('[bad](JaVaScRiPt:alert(3)) ![safe](https://example.com/a.png)'),
+  });
+
+  assert.doesNotMatch(html, /href="(?:javascript|data|JaVaScRiPt):/i);
+  assert.doesNotMatch(html, /src="javascript:/i);
+  assert.match(html, /<a>script<\/a>/);
+  assert.match(html, /<a>data<\/a>/);
+  assert.match(html, /<img alt="embed">/);
+  assert.match(html, /<a href="https:\/\/example\.com\/docs">ok<\/a>/);
+  assert.match(html, /<img src="https:\/\/example\.com\/diagram\.png" alt="ext">/);
+  assert.match(html, /<a>bad<\/a>/);
+  assert.match(html, /<img src="https:\/\/example\.com\/a\.png" alt="safe">/);
+});
+
+test('safe_markdownify Ruby filter strips javascript:/data: URLs after kramdown', { skip: !hasRubySanitizerDeps }, () => {
+  const result = spawnSync('ruby', ['-'], {
+    cwd: repoRoot,
+    env: rubyEnv,
+    encoding: 'utf8',
+    input: `
+      require "cgi"
+      require "json"
+      require ${JSON.stringify(safeMarkdownPlugin)}
+
+      raw = [
+        "[x](javascript:alert(1))",
+        "[x](JaVaScRiPt:alert(1))",
+        "[x](java\\nscript:alert(1))",
+        "[x](data:text/html,<script>alert(1)</script>)",
+        "![img](javascript:alert(2))",
+        "[ok](https://example.com/docs) [rel](/catalog/a)",
+        "![ext](https://example.com/a.png)",
+        "Use \`storageClassName\` here"
+      ].map { |s| CGI.escapeHTML(s) }.join("\\n\\n")
+
+      puts JSON.generate(SafeMarkdownFilter.safe_markdownify(raw))
+    `,
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, `ruby exited with ${result.status}: ${result.stderr || result.stdout}`);
+
+  const html = JSON.parse(result.stdout.trim());
+  assert.doesNotMatch(html, /href="(?:javascript|data|JaVaScRiPt):/i);
+  assert.doesNotMatch(html, /src="javascript:/i);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /<a>x<\/a>/);
+  assert.match(html, /<img alt="img">/);
+  assert.match(html, /<a href="https:\/\/example\.com\/docs">ok<\/a>/);
+  assert.match(html, /<a href="\/catalog\/a">rel<\/a>/);
+  assert.match(html, /<img src="https:\/\/example\.com\/a\.png" alt="ext">/);
+  assert.match(html, /<code>storageClassName<\/code>/);
 });
