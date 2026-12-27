@@ -66,7 +66,7 @@ test('patterns-filter.html renders category and technology labels safely via DOM
   const loopCode = extractBlock(
     template,
     'for (let i = 0; i < cardType.length; i++)',
-    '// This function checks if the gloabalTechnologyList'
+    'function updateTechnologyList(value)'
   );
 
   const categoryContainer = createElement('div');

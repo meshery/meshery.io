@@ -828,31 +828,40 @@ test('extensions search ignores spaces around the search text', () => {
   assert.deepEqual(search('unknown'), { visible: [], notFound: true });
 });
 
-// The filters and models pages share the toolbar, but their search is in catalog-base.html
+// The filters and models pages share the toolbar, and their search runs in showFilterCards()
 test('filters and models search ignores spaces around the search text', () => {
-  const base = read('_includes', 'catalog-base.html');
-  const match = base.match(/function setupSearchFunction\(\) \{[\s\S]*?(?=\/\/ Initialize search functionality)/);
-  assert.ok(match, 'setupSearchFunction not found in catalog-base.html');
-  const [source] = match;
+  const filterInclude = read('_includes', 'patterns-filter.html');
+  const normalizeMatch = filterInclude.match(/const normalizeKey = [^\n]+;/);
+  assert.ok(normalizeMatch, 'normalizeKey not found in patterns-filter.html');
+  const fnMatch = filterInclude.match(/function showFilterCards\(\) \{[\s\S]*?(?=\nwindow\.applyCatalogFilters = showFilterCards;)/);
+  assert.ok(fnMatch, 'showFilterCards not found in patterns-filter.html');
+  const source = `${normalizeMatch[0]}\n${fnMatch[0]}`;
   const names = ['Istio', 'Kubernetes', 'Kubernetes Gateway'];
 
   const search = (value) => {
-    const cards = names.map((name) => ({ name, style: {}, getAttribute: () => name }));
+    const cards = names.map((name) => ({
+      name,
+      style: {},
+      getAttribute: (attr) => (attr === 'filter' ? name : attr === 'type' ? '' : null),
+    }));
+    const pagination = { style: {} };
+    const pageInfo = { style: {}, textContent: '' };
+    const prevButton = { parentElement: { querySelector: () => pageInfo } };
     const elements = {
-      search: { value, addEventListener: (type, listener) => (elements.search[type] = listener) },
+      search: { value },
       'not-found': { style: {} },
-      'models-prev': {},
+      'models-prev': prevButton,
       'models-next': {},
     };
-    vm.runInNewContext(`${source}; setupSearchFunction();`, {
-      itemsPerPage: 11,
+    vm.runInNewContext(`${source}\nshowFilterCards();`, {
+      globalTechnologyList: [],
+      globalCategoryList: [],
       document: {
         getElementById: (id) => elements[id] ?? null,
-        querySelector: () => ({ style: {} }),
-        querySelectorAll: () => cards,
+        querySelector: (sel) => (sel === '.pagination' ? pagination : null),
+        querySelectorAll: (sel) => (sel === '.patternCard' ? cards : []),
       },
     });
-    elements.search.input();
     return {
       visible: cards.filter((card) => card.style.display === 'block').map((card) => card.name),
       notFound: elements['not-found'].style.display === 'block',
