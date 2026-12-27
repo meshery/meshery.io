@@ -126,18 +126,32 @@ command_exists() {
 #######   IDENTIFY OS
 ############################
 
-OSARCHITECTURE="$(uname -m)"
-# Release assets name 64-bit ARM Linux "arm64", but uname -m reports "aarch64"
-if [ "${OSARCHITECTURE}" = "aarch64" ] ; then
-  OSARCHITECTURE="arm64"
-fi
 OS="$(uname)"
+OSARCHITECTURE="$(uname -m)"
 
-if [ "x${OS}" = "xDarwin" ] ; then
-  OSEXT="Darwin"
-else
-  OSEXT="Linux"
-fi
+case "$OS" in
+  MINGW* | MSYS* | CYGWIN*)
+    printf "This installer does not support Windows. mesheryctl was not installed. Install it with Scoop instead: https://docs.meshery.io/installation/mesheryctl/windows/scoop\n" >&2
+    exit 1
+    ;;
+esac
+
+# Name the platform as the release assets do. They use "arm64" for 64-bit ARM and
+# "armv6" for 32-bit ARM, which also runs on later 32-bit ARM processors.
+case "${OS}_${OSARCHITECTURE}" in
+  Linux_x86_64 | Darwin_x86_64 | Darwin_arm64) ;;
+  Linux_aarch64 | Linux_arm64)
+    OSARCHITECTURE="arm64"
+    ;;
+  Linux_armv6* | Linux_armv7* | Linux_armv8l)
+    OSARCHITECTURE="armv6"
+    ;;
+  *)
+    printf "mesheryctl is not available for %s on %s, so it was not installed. Supported platforms: Linux (x86_64, arm64, 32-bit ARMv6 or later) and macOS (x86_64, arm64).\n" "$OS" "$OSARCHITECTURE" >&2
+    exit 1
+    ;;
+esac
+OSEXT="$OS"
 
 #######   PREFLIGHT CHECK
 ############################
@@ -160,6 +174,11 @@ fi
 if [ "x${MESHERY_VERSION}" = "x" ] ; then
   printf "Unable to get latest mesheryctl version. Set MESHERY_VERSION env var and re-run. For example: export MESHERY_VERSION=v0.1.6\n"
   exit 1;
+fi
+
+# Release tags start with "v", so add it to a version given without it.
+if [[ "$MESHERY_VERSION" == [0-9]* ]] ; then
+  MESHERY_VERSION="v${MESHERY_VERSION}"
 fi
 
 # For patch releases, the meshery tar ball will not be generated, so fall back to last stable release
