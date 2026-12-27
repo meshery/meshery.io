@@ -27,7 +27,19 @@ components:
   colorIcon: assets/images/integration/clickhouse/components/click-house-operator-configuration/icons/color/click-house-operator-configuration-color.svg
   whiteIcon: assets/images/integration/clickhouse/components/click-house-operator-configuration/icons/white/click-house-operator-configuration-white.svg
   description: 
-componentsCount: 4
+- name: click-house-backup
+  colorIcon: assets/images/integration/clickhouse/components/click-house-backup/icons/color/click-house-backup-color.svg
+  whiteIcon: assets/images/integration/clickhouse/components/click-house-backup/icons/white/click-house-backup-white.svg
+  description: 
+- name: click-house-backup-schedule
+  colorIcon: assets/images/integration/clickhouse/components/click-house-backup-schedule/icons/color/click-house-backup-schedule-color.svg
+  whiteIcon: assets/images/integration/clickhouse/components/click-house-backup-schedule/icons/white/click-house-backup-schedule-white.svg
+  description: 
+- name: click-house-restore
+  colorIcon: assets/images/integration/clickhouse/components/click-house-restore/icons/color/click-house-restore-color.svg
+  whiteIcon: assets/images/integration/clickhouse/components/click-house-restore/icons/white/click-house-restore-white.svg
+  description: 
+componentsCount: 7
 relationships: 
 relationshipsCount: 0
 featureList: [

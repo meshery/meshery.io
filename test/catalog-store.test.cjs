@@ -18,6 +18,9 @@ const liquid = new Liquid({
   strictFilters: true,
   jekyllInclude: true,
 });
+liquid.registerFilter('normalize_whitespace', (input) =>
+  String(input ?? '').replace(/\s+/g, ' ').trim()
+);
 liquid.registerFilter('relative_url', (url) => url);
 liquid.registerFilter('where_exp', (items, variable, expression) => items.filter((item) => (
   liquid.parseAndRenderSync(`{% if ${expression} %}true{% endif %}`, { [variable]: item }) === 'true'
@@ -174,6 +177,42 @@ test('Catalog cards render normalized design titles', () => {
     expectedTitles.map((title) => `Snapshot of the ${title} design`)
   );
 });
+
+test('Catalog descriptions preserve spaces between line breaks', () => {
+  const catalog = [
+    {
+      name: 'Helm Design',
+      patternId: 'helm-design',
+      patternInfo: 'Helm Chart\nDescription:',
+      type: 'example',
+      compatibility: [],
+      url: '/',
+    },
+    {
+      name: 'Helm Design Mixed Whitespace',
+      patternId: 'helm-design-mixed',
+      patternInfo: '  Helm   Chart\n\tDescription:  ',
+      type: 'example',
+      compatibility: [],
+      url: '/',
+    },
+  ];
+
+  const output = liquid.parseAndRenderSync(catalogStore, {
+    site: { catalog },
+  });
+
+  assert.equal(
+    (output.match(/data-description="Helm Chart Description:"/g) || []).length,
+    2
+  );
+
+  assert.equal(
+    (output.match(/<p class="cstore-desc">Helm Chart Description:<\/p>/g) || []).length,
+    2
+  );
+});
+
 
 test('landing page count matches the storefront eligibility rules', () => {
   const catalog = [
