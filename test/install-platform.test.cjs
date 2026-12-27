@@ -114,6 +114,7 @@ for (const [system, machine, expectedError, args = []] of [
   ['Linux', 'riscv64', /not available for Linux on riscv64.*Supported platforms: Linux/],
   ['Linux', 'i686', /not available for Linux on i686.*Supported platforms: Linux/],
   ['Linux', 'armv5tel', /not available for Linux on armv5tel.*Supported platforms: Linux/],
+  ['Linux', 'armv7b', /not available for Linux on armv7b.*Supported platforms: Linux/],
   ['FreeBSD', 'amd64', /not available for FreeBSD on amd64.*Supported platforms: Linux/]
 ]) {
   const name = [system, machine, ...args].join(' ');

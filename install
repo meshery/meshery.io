@@ -30,13 +30,14 @@ case "$OS" in
 esac
 
 # Name the platform as the release assets do. They use "arm64" for 64-bit ARM and
-# "armv6" for 32-bit ARM, which also runs on later 32-bit ARM processors.
+# "armv6" for 32-bit ARM, which also runs on later 32-bit ARM processors. The "l" that
+# uname -m puts at the end means little-endian, the only kind that the release is built for.
 case "${OS}_${OSARCHITECTURE}" in
   Linux_x86_64 | Darwin_x86_64 | Darwin_arm64) ;;
   Linux_aarch64 | Linux_arm64)
     OSARCHITECTURE="arm64"
     ;;
-  Linux_armv6* | Linux_armv7* | Linux_armv8l)
+  Linux_armv6l | Linux_armv7l | Linux_armv8l)
     OSARCHITECTURE="armv6"
     ;;
   *)
