@@ -56,6 +56,7 @@ test('catalog metadata plugin decodes patternInfo and ignores placeholders and n
     cases = {
       encoded: Doc.new(Collection.new("catalog"), {
         "name" => "SmartNote",
+        "image" => "/assets/images/logos/service-mesh-pattern.svg",
         "patternInfo" => "A%20%22quoted%22%20design%20%C2%A0note\\nLine%202"
       }),
       empty_quotes: Doc.new(Collection.new("catalog"), {
@@ -68,6 +69,7 @@ test('catalog metadata plugin decodes patternInfo and ignores placeholders and n
       }),
       explicit_description: Doc.new(Collection.new("catalog"), {
         "name" => "Custom Design",
+        "image" => "/assets/images/custom.png",
         "description" => "Explicit summary",
         "patternInfo" => "Should%20not%20override"
       }),
@@ -77,6 +79,7 @@ test('catalog metadata plugin decodes patternInfo and ignores placeholders and n
       }),
       non_catalog: Doc.new(Collection.new("models"), {
         "name" => "Kubernetes",
+        "image" => "/assets/images/kubernetes.svg",
         "patternInfo" => "Should%20stay%20untouched"
       }),
       invalid_utf8: Doc.new(Collection.new("catalog"), {
@@ -91,6 +94,7 @@ test('catalog metadata plugin decodes patternInfo and ignores placeholders and n
       out[key] = {
         "title" => doc.data["title"],
         "description" => doc.data["description"],
+        "image" => doc.data["image"],
         "valid_utf8" => doc.data["description"].nil? ? true : doc.data["description"].valid_encoding?
       }
     end
@@ -100,6 +104,11 @@ test('catalog metadata plugin decodes patternInfo and ignores placeholders and n
 
   assert.equal(results.encoded.title, 'SmartNote');
   assert.equal(results.encoded.description, 'A "quoted" design \u00a0note\nLine 2');
+
+  assert.equal(results.encoded.image, '/assets/images/logos/meshery-gradient.png');
+  assert.equal(results.explicit_description.image, '/assets/images/custom.png');
+  assert.equal(results.non_catalog.image, '/assets/images/kubernetes.svg');
+  assert.equal(results.empty_quotes.image, null);
 
   assert.equal(results.empty_quotes.title, 'Empty Placeholder');
   assert.equal(results.empty_quotes.description, null);
