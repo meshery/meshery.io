@@ -73,6 +73,11 @@ test('catalog metadata plugin decodes patternInfo and ignores placeholders and n
         "description" => "Explicit summary",
         "patternInfo" => "Should%20not%20override"
       }),
+      explicit_description_svg: Doc.new(Collection.new("catalog"), {
+        "name" => "Custom SVG Design",
+        "image" => "/assets/images/custom.SVG",
+        "description" => "Explicit summary"
+      }),
       missing_name: Doc.new(Collection.new("catalog"), {
         "name" => "",
         "patternInfo" => "Valid%20description"
@@ -107,6 +112,8 @@ test('catalog metadata plugin decodes patternInfo and ignores placeholders and n
 
   assert.equal(results.encoded.image, '/assets/images/logos/meshery-gradient.png');
   assert.equal(results.explicit_description.image, '/assets/images/custom.png');
+  assert.equal(results.explicit_description_svg.image, '/assets/images/logos/meshery-gradient.png');
+  assert.equal(results.explicit_description_svg.description, 'Explicit summary');
   assert.equal(results.non_catalog.image, '/assets/images/kubernetes.svg');
   assert.equal(results.empty_quotes.image, null);
 
