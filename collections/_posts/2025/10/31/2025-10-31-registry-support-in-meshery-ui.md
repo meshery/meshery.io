@@ -5,7 +5,7 @@ date: 2025-10-31
 categories: 
   - models
   - registry
-featured-image: /assets/images/posts/2025/2025-10-31-registry-support-in-meshery-ui/meshery.png
+featured-image: /assets/images/posts/2025/2025-10-31-registry-support-in-meshery-ui/Meshery.png
 ---
 
 ## Introduction
