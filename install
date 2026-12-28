@@ -293,8 +293,9 @@ create_install_dir() {
   else
     mkdir -p "$install_dir" 2>/dev/null && return
   fi
-  # A folder created with sudo needs to be open to other users, whatever the umask is.
-  (umask 022 && sudo mkdir -p "$install_dir")
+  # A folder created with sudo needs to be open to other users. Set the umask inside
+  # sudo, because sudoers can make it stricter than the one the installer runs with.
+  sudo sh -c 'umask 022 && mkdir -p "$1"' sh "$install_dir"
 }
 
 if [ ! -d "$install_dir" ] && ! create_install_dir ; then

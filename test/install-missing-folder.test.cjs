@@ -16,9 +16,10 @@ function writeExecutable(file, content) {
 
 // Runs the real installer with an install folder that does not exist, unless
 // folderExists is set. allowed says who can create it: 'user', 'sudo' or
-// 'nobody'. The sudo stub only records its arguments and runs the command, and
-// the mkdir stub refuses the install folder to everyone else, so the result
-// does not depend on whether the tests run as root.
+// 'nobody'. The sudo stub records its arguments and runs the command with a
+// strict umask, as sudoers can ask for. The mkdir stub refuses the install
+// folder to everyone else, so the result does not depend on whether the tests
+// run as root.
 function runInstaller({ allowed = 'user', folderExists = false, sudoUser = '', umask = '022' }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'meshery-install-'));
   try {
@@ -42,7 +43,7 @@ function runInstaller({ allowed = 'user', folderExists = false, sudoUser = '', u
     writeExecutable(path.join(bin, 'chown'), '#!/bin/sh\nexit 0\n');
     writeExecutable(
       path.join(bin, 'sudo'),
-      '#!/bin/sh\necho "$*" >> "$TEST_SUDO_LOG"\nexport TEST_RUN_AS=sudo\nif [ "$1" = "-u" ]; then TEST_RUN_AS=user; shift 2; fi\nexec "$@"\n'
+      '#!/bin/sh\necho "$*" >> "$TEST_SUDO_LOG"\nexport TEST_RUN_AS=sudo\nif [ "$1" = "-u" ]; then TEST_RUN_AS=user; shift 2; fi\numask 077\nexec "$@"\n'
     );
     writeExecutable(
       path.join(bin, 'mkdir'),
@@ -71,7 +72,10 @@ function runInstaller({ allowed = 'user', folderExists = false, sudoUser = '', u
       output: result.stdout + result.stderr,
       installDir,
       installed: fs.existsSync(path.join(installDir, 'mesheryctl')),
-      folderMode: fs.existsSync(installDir) ? fs.statSync(installDir).mode & 0o777 : null,
+      // The permissions of the install folder and of the parent created with it.
+      folderModes: [path.dirname(installDir), installDir]
+        .filter((dir) => fs.existsSync(dir))
+        .map((dir) => fs.statSync(dir).mode & 0o777),
       sudoCalls: fs.existsSync(sudoLog) ? fs.readFileSync(sudoLog, 'utf8').trim().split('\n') : []
     };
   } finally {
@@ -94,14 +98,15 @@ test('installer creates a missing install folder with sudo when it has to', opti
 
   assert.equal(result.status, 0, result.output);
   assert.ok(result.installed, result.output);
-  assert.deepEqual(result.sudoCalls, [`mkdir -p ${result.installDir}`]);
+  assert.equal(result.sudoCalls.length, 1, result.sudoCalls.join('\n'));
+  assert.match(result.sudoCalls[0], /mkdir -p/);
 });
 
-test('installer lets everyone open a folder it creates with sudo', options, () => {
+test('installer lets everyone open the folders it creates with sudo', options, () => {
   const result = runInstaller({ allowed: 'sudo', umask: '077' });
 
   assert.equal(result.status, 0, result.output);
-  assert.equal(result.folderMode, 0o755);
+  assert.deepEqual(result.folderModes, [0o755, 0o755]);
 });
 
 test('installer run with sudo creates the folder as the user who ran it', options, () => {
@@ -116,7 +121,7 @@ test('installer says so when it cannot create the install folder', options, () =
   const result = runInstaller({ allowed: 'nobody' });
 
   assert.equal(result.status, 1, result.output);
-  assert.equal(result.folderMode, null);
+  assert.deepEqual(result.folderModes, []);
   assert.ok(
     result.output.includes(`Unable to create the folder '${result.installDir}'.`),
     result.output
