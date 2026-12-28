@@ -175,10 +175,13 @@
     catch { /* storage unavailable */ }
   }
 
-  // Read a card's technologies, ignoring a malformed attribute so that one bad
-  // card can't break search and filtering for the rest
+  // Read a card's technologies as an array. Malformed JSON and valid non-array
+  // values (null, an object) count as none, so one bad card can't break the page
   function getTechnologies(card) {
-    try { return JSON.parse(card.getAttribute("technology") || "[]"); }
+    try {
+      const technologies = JSON.parse(card.getAttribute("technology") || "[]");
+      return Array.isArray(technologies) ? technologies : [];
+    }
     catch { return []; }
   }
 
