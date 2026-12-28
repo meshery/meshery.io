@@ -28,19 +28,39 @@ document.addEventListener('DOMContentLoaded', function() {
   // Restore keyboard focus only if rendering dropped it onto the document body.
   el.addEventListener('click', function(event) {
     const button = event.target.closest('.fc-button');
-    if (!button || event.detail !== 0 || document.activeElement !== button) return;
-    const control = Array.from(button.classList).find(function(name) {
-      return /^fc-(prev|next|today|dayGridMonth|listWeek)-button$/.test(name);
-    });
-    if (!control) return;
-    queueMicrotask(function() {
-      if (document.activeElement !== document.body) return;
-      let replacement = el.querySelector(`.${control}`);
-      if (replacement && replacement.disabled) {
-        replacement = el.querySelector('.fc-button[aria-pressed="true"]');
+    if (!button) return;
+
+    if (event.detail === 0 && document.activeElement === button) {
+      const control = Array.from(button.classList).find(function(name) {
+        return /^fc-(prev|next|today|dayGridMonth|listWeek)-button$/.test(name);
+      });
+      if (control) {
+        queueMicrotask(function() {
+          if (document.activeElement !== document.body) return;
+          let replacement = el.querySelector(`.${control}`);
+          if (replacement && replacement.disabled) {
+            replacement = el.querySelector('.fc-button[aria-pressed="true"]');
+          }
+          if (replacement) replacement.focus();
+        });
       }
-      if (replacement) replacement.focus();
-    });
+    }
+
+    // Returning to the current month via Next -> Prev resets FullCalendar's
+    // internal date to the 1st of the month; anchor Weekly agenda to today
+    // when switching from the current month.
+    if (
+      Array.from(button.classList).includes('fc-listWeek-button') &&
+      calendar.view &&
+      calendar.view.type === 'dayGridMonth'
+    ) {
+      const now = new Date();
+      const { currentStart, currentEnd } = calendar.view;
+      if (currentStart && currentEnd && now >= currentStart && now < currentEnd) {
+        if (typeof event.stopPropagation === 'function') event.stopPropagation();
+        calendar.changeView('listWeek', now);
+      }
+    }
   }, true);
 
   try {
