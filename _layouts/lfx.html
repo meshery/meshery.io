@@ -31,7 +31,7 @@ layout: default
                 {% if project.skills_list %}
                 <ul>
                     {% for skill in project.skills_list %}
-                    <li>{{ skill }}</li>
+                    <li>{{ skill | markdownify | remove: '<p>' | remove: '</p>' | strip }}</li>
                     {% endfor %}
                 </ul>
                 {% else %}
@@ -43,7 +43,7 @@ layout: default
                 <h4 class="project-list"><span class="sub_headings">Responsibilities:</span></h4>
                 <ul>
                     {% for resp in project.responsibilities %}
-                    <li>{{ resp }}</li>
+                    <li>{{ resp | markdownify | remove: '<p>' | remove: '</p>' | strip }}</li>
                     {% endfor %}
                 </ul>
                 {% endif %}
@@ -52,7 +52,7 @@ layout: default
                 <h4 class="project-list"><span class="sub_headings">Expected Outcome:</span></h4>
                 <ul>
                     {% for outcome in project.outcomes %}
-                    <li>{{ outcome }}</li>
+                    <li>{{ outcome | markdownify | remove: '<p>' | remove: '</p>' | strip }}</li>
                     {% endfor %}
                 </ul>
                 {% endif %}
