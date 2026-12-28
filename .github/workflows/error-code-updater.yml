@@ -46,7 +46,9 @@ jobs:
           commit_author: ${{ github.actor }} <${{ github.actor }}@users.noreply.github.com>
           commit_options: "--signoff"
           commit_message: "run error codes utility for artifact-hub-pkg"
-          file_pattern: assets/artifact-hub-pkg/*.go assets/artifact-hub-pkg/component_info.json
+          file_pattern: assets/artifact-hub-pkg/**.go assets/artifact-hub-pkg/component_info.json
+          # Let git match the pattern, so .go files in subfolders are included.
+          disable_globbing: true
           branch: master
           skip_fetch: true
           skip_push: true
@@ -87,7 +89,10 @@ jobs:
           echo "::add-mask::$AUTH"
 
           push_master() {
-            if [ "$(git -C "$1" rev-list --count origin/master..HEAD)" -eq 0 ]; then
+            local ahead
+            # Assigned on its own line so that a rev-list failure stops the step.
+            ahead=$(git -C "$1" rev-list --count origin/master..HEAD)
+            if [ "$ahead" -eq 0 ]; then
               echo "$1: nothing to push"
               return 0
             fi
