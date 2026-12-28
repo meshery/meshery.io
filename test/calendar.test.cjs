@@ -207,3 +207,47 @@ test('calendar date title exposes polite, atomic updates', () => {
   state.options.datesRender({ view: { type: 'listWeek' } });
   assert.deepEqual(attributes, { 'aria-live': 'polite', 'aria-atomic': 'true' });
 });
+
+test('switching from the current month to Weekly agenda anchors to today', () => {
+  const state = setup();
+  const now = new Date();
+  const currentStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const currentEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const calls = [];
+  let stopped = false;
+  state.calendar.view = { type: 'dayGridMonth', currentStart, currentEnd };
+  state.calendar.changeView = (viewName, date) => calls.push({ viewName, date });
+
+  const agendaButton = { classList: ['fc-button', 'fc-listWeek-button'] };
+  state.listeners.click({
+    target: { closest: () => agendaButton },
+    detail: 1,
+    stopPropagation: () => { stopped = true; }
+  });
+
+  assert.ok(stopped);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].viewName, 'listWeek');
+  assert.ok(calls[0].date >= currentStart && calls[0].date < currentEnd);
+});
+
+test('switching from a non-current month to Weekly agenda keeps FullCalendar default date', () => {
+  const state = setup();
+  const now = new Date();
+  const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const nextMonthEnd = new Date(now.getFullYear(), now.getMonth() + 2, 1);
+  let called = false;
+  let stopped = false;
+  state.calendar.view = { type: 'dayGridMonth', currentStart: nextMonthStart, currentEnd: nextMonthEnd };
+  state.calendar.changeView = () => { called = true; };
+
+  const agendaButton = { classList: ['fc-button', 'fc-listWeek-button'] };
+  state.listeners.click({
+    target: { closest: () => agendaButton },
+    detail: 1,
+    stopPropagation: () => { stopped = true; }
+  });
+
+  assert.equal(stopped, false);
+  assert.equal(called, false);
+});
