@@ -25,10 +25,13 @@ jobs:
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: ./assets/artifact-hub-pkg/go.mod
+          cache-dependency-path: ./assets/artifact-hub-pkg/go.sum
 
       - name: Run utility
+        working-directory: ./assets/artifact-hub-pkg
+        # -mod=mod lets Go add errorutil's own dependencies, which go.sum does not list.
         run: |
-          go run github.com/meshery/meshkit/cmd/errorutil -d ./assets/artifact-hub-pkg update -i ./assets/artifact-hub-pkg -o ./assets/artifact-hub-pkg
+          go run -mod=mod github.com/meshery/meshkit/cmd/errorutil -d . update -i . -o .
 
       - name: Pull changes from remote
         run: git pull origin master
