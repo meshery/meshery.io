@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/calendar.js'), 'utf8');
 
-function setup(intl = Intl) {
+function setup(intl = Intl, NowDate = Date) {
   let ready;
   let options;
   let rendered = false;
@@ -56,7 +56,7 @@ function setup(intl = Intl) {
     }
     render() { rendered = true; }
   } };
-  vm.runInNewContext(source, { document, FullCalendar, Intl: intl, queueMicrotask: (fn) => pending.push(fn), window: { open: (...args) => opened.push(args) } });
+  vm.runInNewContext(source, { document, FullCalendar, Intl: intl, Date: NowDate, queueMicrotask: (fn) => pending.push(fn), window: { open: (...args) => opened.push(args) } });
   ready();
   return { options, rendered, timezone, status, buttons, navigation, attrs, classes, opened, listeners, pending, document, calendar, requests, googleSource };
 }
@@ -206,4 +206,90 @@ test('calendar date title exposes polite, atomic updates', () => {
   state.navigation['.fc-center h2'] = { setAttribute: (key, value) => { attributes[key] = value; } };
   state.options.datesRender({ view: { type: 'listWeek' } });
   assert.deepEqual(attributes, { 'aria-live': 'polite', 'aria-atomic': 'true' });
+});
+
+function fixedDateClass(fixed) {
+  return class extends Date {
+    constructor(...args) {
+      super(...(args.length ? args : [fixed.getTime()]));
+    }
+    static now() {
+      return fixed.getTime();
+    }
+  };
+}
+
+test('switching from the current month to Weekly agenda anchors to today', () => {
+  const midMonth = new Date(2026, 11, 16, 12, 0, 0);
+  const state = setup(Intl, fixedDateClass(midMonth));
+  const currentStart = new Date(2026, 11, 1);
+  const currentEnd = new Date(2027, 0, 1);
+  const calls = [];
+  let stopped = false;
+  state.calendar.view = { type: 'dayGridMonth', currentStart, currentEnd };
+  state.calendar.changeView = (viewName, date) => calls.push({ viewName, date });
+
+  const agendaButton = { classList: ['fc-button', 'fc-listWeek-button'] };
+  state.listeners.click({
+    target: { closest: () => agendaButton },
+    detail: 1,
+    stopPropagation: () => { stopped = true; }
+  });
+
+  assert.ok(stopped);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].viewName, 'listWeek');
+  assert.equal(calls[0].date.toDateString(), midMonth.toDateString());
+});
+
+test('switching from a non-current month to Weekly agenda keeps FullCalendar default date', () => {
+  const midMonth = new Date(2026, 11, 16, 12, 0, 0);
+  const state = setup(Intl, fixedDateClass(midMonth));
+  const nextMonthStart = new Date(2027, 0, 1);
+  const nextMonthEnd = new Date(2027, 1, 1);
+  let called = false;
+  let stopped = false;
+  state.calendar.view = { type: 'dayGridMonth', currentStart: nextMonthStart, currentEnd: nextMonthEnd };
+  state.calendar.changeView = () => { called = true; };
+
+  const agendaButton = { classList: ['fc-button', 'fc-listWeek-button'] };
+  state.listeners.click({
+    target: { closest: () => agendaButton },
+    detail: 1,
+    stopPropagation: () => { stopped = true; }
+  });
+
+  assert.equal(stopped, false);
+  assert.equal(called, false);
+});
+
+test('keyboard activation of Weekly agenda from the current month anchors to today and restores focus', () => {
+  const midMonth = new Date(2026, 11, 16, 12, 0, 0);
+  const state = setup(Intl, fixedDateClass(midMonth));
+  const currentStart = new Date(2026, 11, 1);
+  const currentEnd = new Date(2027, 0, 1);
+  const calls = [];
+  let stopped = false;
+  let focused = false;
+  state.navigation['.fc-listWeek-button'] = { focus: () => { focused = true; } };
+  state.calendar.view = { type: 'dayGridMonth', currentStart, currentEnd };
+  state.calendar.changeView = (viewName, date) => {
+    calls.push({ viewName, date });
+    state.document.activeElement = state.document.body;
+  };
+
+  const agendaButton = { classList: ['fc-button', 'fc-listWeek-button'] };
+  state.document.activeElement = agendaButton;
+  state.listeners.click({
+    target: { closest: () => agendaButton },
+    detail: 0,
+    stopPropagation: () => { stopped = true; }
+  });
+  state.pending.forEach((fn) => fn());
+
+  assert.ok(stopped);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].viewName, 'listWeek');
+  assert.equal(calls[0].date.toDateString(), midMonth.toDateString());
+  assert.ok(focused);
 });
