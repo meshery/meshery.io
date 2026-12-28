@@ -12,15 +12,44 @@
   transition: 0.4s ease-out;
   box-shadow: 2px 2px 6px 0px var(--brand-color-primary);
 }
-.card:hover {
+.program-card-link {
+  text-decoration: none;
+  border-radius: 15px;
+}
+.program-card-link:focus-visible {
+  outline: none;
+}
+.program-card-link:focus-visible .card {
+  outline: 3px solid var(--brand-color-primary);
+  outline-offset: 4px;
+}
+.card:hover,
+.program-card-link:focus-visible .card {
   transform: translateY(10px);
 }
-.card:hover:before {
+.card:hover:before,
+.program-card-link:focus-visible .card:before {
   opacity: 1;
 }
-.card:hover .info {
+.card:hover .info,
+.program-card-link:focus-visible .card .info {
   opacity: 1;
   transform: translateY(0px);
+}
+@media (hover: none) {
+  .card:before {
+    opacity: 1;
+    background: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.85) 0%,
+      rgba(0, 0, 0, 0.35) 55%,
+      rgba(0, 0, 0, 0.1) 100%
+    );
+  }
+  .card .info {
+    opacity: 1;
+    transform: translateY(0px);
+  }
 }
 .card:before {
   content: "";
@@ -103,7 +132,7 @@
 </style>
 
   {% for program in site.data.programs  %}
-  <a href="{% include relative-src.html src=program.link %}" {% if program.new_window %}target="_blank" rel="noopener noreferrer"{% endif %}>
+  <a class="program-card-link" href="{% include relative-src.html src=program.link %}" {% if program.new_window %}target="_blank" rel="noopener noreferrer"{% endif %}>
     <div class="card{% if program.archived %} archived-program{% endif %}">
       <img src="{% include relative-src.html src=program.imagePath %}" alt="{{ program.name }}">
       <div class="info">
