@@ -57,16 +57,24 @@ function markdownify(str) {
 }
 liquid.registerFilter('markdownify', markdownify);
 
-// Mirrors _plugins/safe_markdown.rb: kramdown does not block unsafe URL
-// schemes, so href/src are validated after Markdown conversion.
-const SAFE_HREF = /^(?:https?:\/\/|mailto:|\/(?!\/)|#|\?|[^\w+.-][^:]*$)/i;
-const SAFE_SRC = /^(?:https?:\/\/|\/(?!\/)|[^\w+.-][^:]*$)/i;
+// Mirrors _plugins/safe_markdown.rb#safe_url?: kramdown does not block unsafe
+// URL schemes, so href/src are validated after Markdown conversion.
+function safeUrl(value, tag) {
+  const url = String(value ?? '').trim();
+  if (url === '') return true;
+  if (/[\u0000-\u0020\u007f\\]/.test(url)) return false;
+  if (url.startsWith('//')) return false;
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url);
+  if (!scheme) return true;
+  const allowed = tag === 'a' ? ['http', 'https', 'mailto'] : ['http', 'https'];
+  return allowed.includes(scheme[1].toLowerCase());
+}
 liquid.registerFilter('safe_markdownify', (str) => {
   return markdownify(str)
     .replace(/<a\s+href="([^"]*)"/g, (match, url) =>
-      SAFE_HREF.test(url) && !/[\u0000-\u0020\\]/.test(url) ? match : '<a')
+      safeUrl(url, 'a') ? match : '<a')
     .replace(/<img\s+src="([^"]*)"\s+alt="([^"]*)">/g, (match, url, alt) =>
-      SAFE_SRC.test(url) && !/[\u0000-\u0020\\]/.test(url) ? match : `<img alt="${alt}">`);
+      safeUrl(url, 'img') ? match : `<img alt="${alt}">`);
 });
 
 function renderComponent(page) {
@@ -102,7 +110,7 @@ const hasRubySanitizerDeps =
   spawnSync('ruby', ['-'], {
     cwd: repoRoot,
     env: rubyEnv,
-    input: 'require "liquid"; require "kramdown"; require "nokogiri"; require "cgi"',
+    input: 'require "liquid"; require "kramdown"; require "kramdown-parser-gfm"; require "nokogiri"; require "rouge"; require "cgi"',
     encoding: 'utf8',
   }).status === 0;
 
@@ -180,6 +188,7 @@ test('drops unsafe Markdown link/image schemes while allowing external https ima
       '[data](data:text/html,<script>alert(1)</script>)',
       '![embed](javascript:alert(2))',
       '[ok](https://example.com/docs)',
+      '[rel](docs/page)',
       '![ext](https://example.com/diagram.png)',
     ].join('\n')),
     patternCaveats: encodeURIComponent('[bad](JaVaScRiPt:alert(3)) ![safe](https://example.com/a.png)'),
@@ -191,12 +200,13 @@ test('drops unsafe Markdown link/image schemes while allowing external https ima
   assert.match(html, /<a>data<\/a>/);
   assert.match(html, /<img alt="embed">/);
   assert.match(html, /<a href="https:\/\/example\.com\/docs">ok<\/a>/);
+  assert.match(html, /<a href="docs\/page">rel<\/a>/);
   assert.match(html, /<img src="https:\/\/example\.com\/diagram\.png" alt="ext">/);
   assert.match(html, /<a>bad<\/a>/);
   assert.match(html, /<img src="https:\/\/example\.com\/a\.png" alt="safe">/);
 });
 
-test('safe_markdownify Ruby filter strips javascript:/data: URLs after kramdown', { skip: !hasRubySanitizerDeps }, () => {
+function runRubySanitizer(body) {
   const result = spawnSync('ruby', ['-'], {
     cwd: repoRoot,
     env: rubyEnv,
@@ -204,26 +214,43 @@ test('safe_markdownify Ruby filter strips javascript:/data: URLs after kramdown'
     input: `
       require "cgi"
       require "json"
+      require "liquid"
+      require "kramdown"
+      require "kramdown-parser-gfm"
+      require "nokogiri"
+      require "rouge"
       require ${JSON.stringify(safeMarkdownPlugin)}
 
-      raw = [
-        "[x](javascript:alert(1))",
-        "[x](JaVaScRiPt:alert(1))",
-        "[x](java\\nscript:alert(1))",
-        "[x](data:text/html,<script>alert(1)</script>)",
-        "![img](javascript:alert(2))",
-        "[ok](https://example.com/docs) [rel](/catalog/a)",
-        "![ext](https://example.com/a.png)",
-        "Use \`storageClassName\` here"
-      ].map { |s| CGI.escapeHTML(s) }.join("\\n\\n")
-
-      puts JSON.generate(SafeMarkdownFilter.safe_markdownify(raw))
+      ${body}
     `,
   });
   if (result.error) throw result.error;
   assert.equal(result.status, 0, `ruby exited with ${result.status}: ${result.stderr || result.stdout}`);
+  return result.stdout.trim();
+}
 
-  const html = JSON.parse(result.stdout.trim());
+test('safe_markdownify registers publicly with Ruby Liquid and strips javascript:/data: URLs', { skip: !hasRubySanitizerDeps }, () => {
+  const html = JSON.parse(runRubySanitizer(`
+    raise "safe_markdownify must be a public instance method" unless
+      SafeMarkdownFilter.public_instance_methods(false).include?(:safe_markdownify)
+    raise "safe_url? must remain private" if
+      SafeMarkdownFilter.public_instance_methods(false).include?(:safe_url?)
+
+    tpl = Liquid::Template.parse("{{ x | safe_markdownify }}")
+    raw = [
+      "[x](javascript:alert(1))",
+      "[x](JaVaScRiPt:alert(1))",
+      "[x](java\\nscript:alert(1))",
+      "[x](data:text/html,<script>alert(1)</script>)",
+      "![img](javascript:alert(2))",
+      "[ok](https://example.com/docs) [rel](/catalog/a) [rel2](docs/page)",
+      "![ext](https://example.com/a.png)",
+      "Use \`storageClassName\` here"
+    ].map { |s| CGI.escapeHTML(s) }.join("\\n\\n")
+
+    puts JSON.generate(tpl.render({ "x" => raw }, :strict_filters => true))
+  `));
+
   assert.doesNotMatch(html, /href="(?:javascript|data|JaVaScRiPt):/i);
   assert.doesNotMatch(html, /src="javascript:/i);
   assert.doesNotMatch(html, /<script>/);
@@ -231,6 +258,60 @@ test('safe_markdownify Ruby filter strips javascript:/data: URLs after kramdown'
   assert.match(html, /<img alt="img">/);
   assert.match(html, /<a href="https:\/\/example\.com\/docs">ok<\/a>/);
   assert.match(html, /<a href="\/catalog\/a">rel<\/a>/);
+  assert.match(html, /<a href="docs\/page">rel2<\/a>/);
   assert.match(html, /<img src="https:\/\/example\.com\/a\.png" alt="ext">/);
   assert.match(html, /<code>storageClassName<\/code>/);
+});
+
+test('description and caveat calls render quoted code without double-encoded entities through the Ruby filter', { skip: !hasRubySanitizerDeps }, () => {
+  assert.match(template, /\{\{ info \| url_decode \| escape \| safe_markdownify \}\}/);
+  assert.match(template, /\{\{ caveats \| url_decode \| escape \| safe_markdownify \}\}/);
+
+  const [info, caveats] = JSON.parse(runRubySanitizer(`
+    tpl = Liquid::Template.parse("{{ x | safe_markdownify }}")
+    # Mirror url_decode | escape on the encoded field values from the template.
+    render_field = lambda do |encoded|
+      tpl.render({ "x" => CGI.escapeHTML(CGI.unescape(encoded)) }, :strict_filters => true)
+    end
+    info = render_field.call(CGI.escape(%q{Use \`"my-value"\` and \`<script>\` here}))
+    caveats = render_field.call(CGI.escape(%q{Also \`'single'\` and \`"double"\`}))
+    puts JSON.generate([info, caveats])
+  `));
+
+  assert.match(info, /<code>"my-value"<\/code>/);
+  assert.match(info, /<code>&lt;script&gt;<\/code>/);
+  assert.match(caveats, /<code>'single'<\/code>/);
+  assert.match(caveats, /<code>"double"<\/code>/);
+  assert.doesNotMatch(info + caveats, /&amp;quot;|&amp;#39;|&amp;lt;|&amp;gt;/);
+  assert.doesNotMatch(info + caveats, /<script>/);
+});
+
+test('safe_markdownify Ruby filter retains tables, heading IDs, and fenced code', { skip: !hasRubySanitizerDeps }, () => {
+  const html = JSON.parse(runRubySanitizer(`
+    tpl = Liquid::Template.parse("{{ x | safe_markdownify }}")
+    source = [
+      "## Usage",
+      "",
+      "[usage](#usage)",
+      "",
+      "| Key | Value |",
+      "| --- | --- |",
+      "| storageClassName | standard |",
+      "",
+      "\`\`\`yaml",
+      'apiVersion: "v1"',
+      "\`\`\`"
+    ].join("\\n")
+    puts JSON.generate(tpl.render({ "x" => CGI.escapeHTML(source) }, :strict_filters => true))
+  `));
+
+  assert.match(html, /<h2 id="usage">Usage<\/h2>/);
+  assert.match(html, /<a href="#usage">usage<\/a>/);
+  assert.match(html, /<table>[\s\S]*<thead>[\s\S]*<tbody>[\s\S]*<\/table>/);
+  assert.match(html, /<th>Key<\/th>/);
+  assert.match(html, /<th>Value<\/th>/);
+  assert.match(html, /<td>storageClassName<\/td>/);
+  assert.match(html, /<td>standard<\/td>/);
+  assert.match(html, /<pre><code>apiVersion: "v1"\n<\/code><\/pre>/);
+  assert.doesNotMatch(html, /highlighter-rouge/);
 });
