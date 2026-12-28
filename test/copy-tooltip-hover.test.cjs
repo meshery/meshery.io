@@ -12,7 +12,9 @@ const source = fs.readFileSync(
 const tooltipStyle = source.match(/class="tooltiptext" style="([^"]*)"/)[1];
 
 test('the copy tooltip touches its button, so the pointer never crosses a gap', () => {
-  assert.match(tooltipStyle, /\btop: 100%;/);
+  // 100% meets the button; 2rem keeps the tooltip inside short boxes on phones,
+  // where the button is taller.
+  assert.match(tooltipStyle, /\btop: min\(100%, 2rem\);/);
   assert.match(tooltipStyle, /\bright: 0;/);
   assert.match(tooltipStyle, /\bleft: auto;/);
 });
