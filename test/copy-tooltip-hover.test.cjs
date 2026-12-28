@@ -9,7 +9,9 @@ const source = fs.readFileSync(
   path.join(__dirname, '..', '_includes', 'copy-to-clipboard.html'),
   'utf8'
 );
-const tooltipStyle = source.match(/class="tooltiptext" style="([^"]*)"/)[1];
+const tooltipMatch = source.match(/class="tooltiptext" style="([^"]*)"/);
+assert.ok(tooltipMatch, 'copy-to-clipboard.html should carry an inline tooltiptext style');
+const tooltipStyle = tooltipMatch[1];
 
 test('the copy tooltip touches its button, so the pointer never crosses a gap', () => {
   // 100% meets the button; 2rem keeps the tooltip inside short boxes on phones,
