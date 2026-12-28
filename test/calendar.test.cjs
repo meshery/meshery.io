@@ -251,3 +251,33 @@ test('switching from a non-current month to Weekly agenda keeps FullCalendar def
   assert.equal(stopped, false);
   assert.equal(called, false);
 });
+test('keyboard activation of Weekly agenda from the current month anchors to today and restores focus', () => {
+  const state = setup();
+  const now = new Date();
+  const currentStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const currentEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const calls = [];
+  let stopped = false;
+  let focused = false;
+  state.navigation['.fc-listWeek-button'] = { focus: () => { focused = true; } };
+  state.calendar.view = { type: 'dayGridMonth', currentStart, currentEnd };
+  state.calendar.changeView = (viewName, date) => {
+    calls.push({ viewName, date });
+    state.document.activeElement = state.document.body;
+  };
+
+  const agendaButton = { classList: ['fc-button', 'fc-listWeek-button'] };
+  state.document.activeElement = agendaButton;
+  state.listeners.click({
+    target: { closest: () => agendaButton },
+    detail: 0,
+    stopPropagation: () => { stopped = true; }
+  });
+  state.pending.forEach((fn) => fn());
+
+  assert.ok(stopped);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].viewName, 'listWeek');
+  assert.equal(calls[0].date.toDateString(), now.toDateString());
+  assert.ok(focused);
+});
