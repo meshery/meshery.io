@@ -82,8 +82,10 @@
     <meta name="twitter:site" content="@mesheryio" />
     <meta name="twitter:creator" content="@mesheryio" />
     <meta name="author" content="Meshery Authors">
-    {% if page.featured-image %}
     {% assign page_og_image = page.featured-image.dark | default: page.featured-image %}
+    {% assign page_og_image_type = page_og_image | split: "." | last | downcase %}
+    {% comment %} Link previews can't show an SVG, so those pages use the Meshery logo. {% endcomment %}
+    {% if page_og_image and page_og_image != "" and page_og_image_type != "svg" %}
     <meta
       name="twitter:image"
       content="https://raw.githubusercontent.com/meshery/meshery.io/master/{{ page_og_image }}"
