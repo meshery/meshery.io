@@ -228,7 +228,7 @@ test('switching from the current month to Weekly agenda anchors to today', () =>
   assert.ok(stopped);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].viewName, 'listWeek');
-  assert.ok(calls[0].date >= currentStart && calls[0].date < currentEnd);
+  assert.equal(calls[0].date.toDateString(), now.toDateString());
 });
 
 test('switching from a non-current month to Weekly agenda keeps FullCalendar default date', () => {
