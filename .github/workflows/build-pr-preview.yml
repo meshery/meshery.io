@@ -48,6 +48,16 @@ jobs:
           bundle exec jekyll build --config _config.yml,_config.ci.yml
           echo -e "User-agent: *\nDisallow: /" > _site/robots.txt
 
+      - name: Set up Node.js
+        if: github.event.action != 'closed'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '20'
+
+      - name: Check blog pagination covers all posts
+        if: github.event.action != 'closed'
+        run: node scripts/check-blog-pagination.cjs _site
+
       - name: Save PR Metadata
         run: |
           mkdir -p ./pr

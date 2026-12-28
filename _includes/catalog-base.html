@@ -105,50 +105,71 @@
 </style>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        var sortSelect = document.getElementById("sort")
-        if (!sortSelect) {
-            return;
-        }
-        sortSelect.addEventListener("change", function () {
-            var sortValue = this.value;
-            var cardsContainer = document.querySelector(".row");
-            var cards = cardsContainer.querySelectorAll(".patternCard");
+        var sortSelect = document.getElementById("sort");
+        if (sortSelect) {
+            sortSelect.addEventListener("change", function () {
+                var sortValue = this.value;
+                var cardsContainer = document.querySelector(".row");
+                if (!cardsContainer) return;
+                var cards = cardsContainer.querySelectorAll(".patternCard");
 
-            var catalog = Array.from(cards);
+                var catalog = Array.from(cards);
 
-            if (sortValue === "asc") {
-                catalog = catalog.sort(function (a, b) {
-                    if (a.getAttribute("status") === "ComingSoon") {
-                        return 1;
-                    } else if (b.getAttribute("status") === "ComingSoon") {
-                        return -1;
-                    } else {
-                        return a
-                            .getAttribute("filter")
-                            .localeCompare(b.getAttribute("filter"));
-                    }
+                if (sortValue === "asc") {
+                    catalog = catalog.sort(function (a, b) {
+                        if (a.getAttribute("status") === "ComingSoon") {
+                            return 1;
+                        } else if (b.getAttribute("status") === "ComingSoon") {
+                            return -1;
+                        } else {
+                            return (a.getAttribute("filter") || "")
+                                .localeCompare(b.getAttribute("filter") || "");
+                        }
+                    });
+                } else if (sortValue === "desc") {
+                    catalog = catalog.sort(function (a, b) {
+                        if (a.getAttribute("status") === "ComingSoon") {
+                            return 1;
+                        } else if (b.getAttribute("status") === "ComingSoon") {
+                            return -1;
+                        } else {
+                            return (b.getAttribute("filter") || "")
+                                .localeCompare(a.getAttribute("filter") || "");
+                        }
+                    });
+                }
+
+                catalog.forEach(function (pattern) {
+                    cardsContainer.appendChild(pattern);
                 });
-            } else if (sortValue === "desc") {
-                catalog = catalog.sort(function (a, b) {
-                    if (a.getAttribute("status") === "ComingSoon") {
-                        return 1;
-                    } else if (b.getAttribute("status") === "ComingSoon") {
-                        return -1;
-                    } else {
-                        return b
-                            .getAttribute("filter")
-                            .localeCompare(a.getAttribute("filter"));
-                    }
-                });
-            }
 
-            catalog.forEach(function (pattern) {
-                cardsContainer.appendChild(pattern);
+                if (typeof window.applyCatalogFilters === "function") {
+                    window.applyCatalogFilters();
+                }
             });
+        }
 
-            // Re-paginate in the new order, starting from page 1. The listener in
-            // patterns-filter.html re-applies the active search and filters.
-            document.dispatchEvent(new Event("catalog:reordered"));
-        });
-});
+        function debounce(func, wait) {
+            var timeout;
+            return function () {
+                var context = this;
+                var args = arguments;
+                clearTimeout(timeout);
+                timeout = setTimeout(function () {
+                    func.apply(context, args);
+                }, wait);
+            };
+        }
+
+        var searchInput = document.getElementById("search");
+        if (searchInput) {
+            var handleSearchInput = debounce(function () {
+                if (typeof window.applyCatalogFilters === "function") {
+                    window.applyCatalogFilters();
+                }
+            }, 200);
+
+            searchInput.addEventListener("input", handleSearchInput);
+        }
+    });
 </script>
