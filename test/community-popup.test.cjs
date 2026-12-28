@@ -28,16 +28,23 @@ const blockedStorage = {
 function loadPage(localStorage) {
   const popups = [];
 
-  function createElement() {
-    const closeBtn = {
+  function createClickTarget() {
+    return {
       addEventListener(type, handler) {
         if (type === 'click') this.click = handler;
       },
     };
+  }
+
+  function createElement() {
+    const closeBtn = createClickTarget();
+    const formLink = createClickTarget();
+    const targets = { '.close-btn': closeBtn, '.popup-button': formLink };
     const el = {
       classList: { add() {} },
       closeBtn,
-      querySelector: (selector) => (selector === '.close-btn' ? closeBtn : null),
+      formLink,
+      querySelector: (selector) => targets[selector] || null,
       remove: () => popups.splice(popups.indexOf(el), 1),
     };
     return el;
@@ -70,9 +77,16 @@ test('popup stays closed on later page loads', () => {
   assert.equal(loadPage(storage).length, 0);
 });
 
+test('popup does not come back after the form link is opened', () => {
+  const storage = createStorage();
+  loadPage(storage)[0].formLink.click();
+  assert.equal(loadPage(storage).length, 0);
+});
+
 test('popup still shows and closes when storage is unavailable', () => {
   const popups = loadPage(blockedStorage);
   assert.equal(popups.length, 1);
+  popups[0].formLink.click();
   popups[0].closeBtn.click();
   assert.equal(popups.length, 0);
 });
