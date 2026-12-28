@@ -285,6 +285,24 @@ then
     install_dir="/usr/local/bin"
 fi
 
+# The folder may be missing, for example /usr/local/bin on a new Mac. Create it as the
+# user if possible, so that a folder in their home directory does not belong to root.
+create_install_dir() {
+  if [ -n "$SUDO_USER" ] ; then
+    sudo -u "$SUDO_USER" mkdir -p "$install_dir" 2>/dev/null && return
+  else
+    mkdir -p "$install_dir" 2>/dev/null && return
+  fi
+  # A folder created with sudo needs to be open to other users. Set the umask inside
+  # sudo, because sudoers can make it stricter than the one the installer runs with.
+  sudo sh -c 'umask 022 && mkdir -p "$1"' sh "$install_dir"
+}
+
+if [ ! -d "$install_dir" ] && ! create_install_dir ; then
+  printf "Unable to create the folder '%s'. mesheryctl was not installed. Create the folder, or set MESHERY_INSTALL_DIR to another one, and re-run.\n" "$install_dir" >&2
+  exit 1
+fi
+
 printf "\nInstalling mesheryctl in $install_dir.\n"
 WHOAMI=$(whoami)
 if mv "$extract_dir/mesheryctl" "$install_dir/mesheryctl" >/dev/null 2>&1; then
