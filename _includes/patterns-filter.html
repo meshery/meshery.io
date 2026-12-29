@@ -156,7 +156,7 @@
     id="catalog-filter-toggle"
     aria-expanded="false"
     aria-controls="catalog-filter-panel">
-    Filters <span aria-hidden="true">▾</span>
+    <span id="catalog-filter-toggle-label">Filters</span> <span aria-hidden="true">▾</span>
   </button>
   <div id="catalog-filter-panel" class="catalog-filter-panel">
     {% if show_technology=="true"%}
@@ -406,6 +406,10 @@
   }
 
 function showFilterCards() {
+  const activeFilterCount = globalCategoryList.length + globalTechnologyList.length;
+  document.getElementById("catalog-filter-toggle-label").textContent =
+    activeFilterCount ? `Filters (${activeFilterCount})` : "Filters";
+
   const patternCards = Array.from(document.querySelectorAll('.patternCard'));
   const customCard = document.querySelector('.custom-design-card');
   const itemsPerPage = 11;

@@ -35,7 +35,7 @@
         id="cstore-filter-toggle"
         aria-expanded="false"
         aria-controls="cstore-filter-panel">
-        Filters <span aria-hidden="true">▾</span>
+        <span id="cstore-filter-toggle-label">Filters</span> <span aria-hidden="true">▾</span>
       </button>
       <div id="cstore-filter-panel" class="catalog-filter-panel">
         <div class="cstore-filters-head">
@@ -372,6 +372,10 @@
   }
 
   function render() {
+    var activeFilterCount = state.cats.length + state.techs.length;
+    document.getElementById("cstore-filter-toggle-label").textContent =
+      activeFilterCount ? "Filters (" + activeFilterCount + ")" : "Filters";
+
     var list = cards.filter(matches).sort(sorter);
     cards.forEach(function (c) { c.hidden = true; });
     list.forEach(function (c, i) { grid.appendChild(c); c.hidden = i >= shown; });
