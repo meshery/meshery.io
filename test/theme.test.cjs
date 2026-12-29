@@ -144,6 +144,9 @@ function createEnvironment({ initialStorage = {}, prefersLight = false, storageT
     triggerStorage(key) {
       (winListeners.storage || []).forEach((fn) => fn({ key }));
     },
+    triggerPageshow(persisted = false) {
+      (winListeners.pageshow || []).forEach((fn) => fn({ persisted }));
+    },
   };
 }
 
@@ -274,4 +277,23 @@ test('falls back cleanly when localStorage throws', () => {
 
   env.toggleBtn.onclick();
   assert.equal(env.body.classList.contains('dark-mode'), true);
+});
+
+test('reapplies theme on bfcache restoration (pageshow with persisted)', () => {
+  const env = createEnvironment({ initialStorage: { mode: 'light-mode' } });
+  assert.equal(env.body.classList.contains('dark-mode'), false);
+
+  // Simulate navigating away and theme changing in another context
+  env.storage.mode = 'dark-mode';
+  
+  // pageshow with persisted=false (normal page load) should not trigger reapply
+  env.triggerPageshow(false);
+  assert.equal(env.body.classList.contains('dark-mode'), false, 'normal pageshow should not reapply theme');
+
+  // pageshow with persisted=true (back button / bfcache restore) should reapply
+  env.triggerPageshow(true);
+  assert.equal(env.body.classList.contains('dark-mode'), true, 'bfcache restore should reapply theme from storage');
+  assert.equal(env.brandLogo.src, '/logo-dark.png');
+  assert.equal(env.toggleBtn.src, '/moon.png');
+  assert.equal(env.toggleBtn.attributes['aria-pressed'], 'true');
 });
