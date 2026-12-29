@@ -175,6 +175,16 @@
     catch { /* storage unavailable */ }
   }
 
+  // Read a card's technologies as an array. Malformed JSON and valid non-array
+  // values (null, an object) count as none, so one bad card can't break the page
+  function getTechnologies(card) {
+    try {
+      const technologies = JSON.parse(card.getAttribute("technology") || "[]");
+      return Array.isArray(technologies) ? technologies : [];
+    }
+    catch { return []; }
+  }
+
   // import all integrations data
   import data from "{{ site.baseurl }}/integrations/data.js";
   // add wasmFilter to data array
@@ -238,14 +248,10 @@
         (categoryCardCount[lowerCaseType] || 0) + 1; // count cards that have a certain category
     }
 
-    const technology = patternCards[i].getAttribute("technology");
-
-    if (technology) {
-      let t = JSON.parse(technology);
-      for (let i = 0; i < t.length; i++) {
-        cardTechnology.add(t[i]);
-        cardCompatibility.push(t[i]);
-      }
+    const technologies = getTechnologies(patternCards[i]);
+    for (let j = 0; j < technologies.length; j++) {
+      cardTechnology.add(technologies[j]);
+      cardCompatibility.push(technologies[j]);
     }
   }
 
@@ -383,16 +389,7 @@ function showFilterCards() {
   const matchingCards = patternCards.filter(card => {
     const type = card.getAttribute("type") || "";
     const filterName = card.getAttribute("filter") || "";
-    const technologyAttr = card.getAttribute("technology");
-
-    let technologies = [];
-    if (technologyAttr) {
-      try {
-        technologies = JSON.parse(technologyAttr);
-      } catch (e) {
-        technologies = [];
-      }
-    }
+    const technologies = getTechnologies(card);
 
     const normalizedCardType = normalizeKey(type);
     const normalizedCardTechs = technologies.map(normalizeKey);
