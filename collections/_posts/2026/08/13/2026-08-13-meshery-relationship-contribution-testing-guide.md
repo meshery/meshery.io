@@ -11,7 +11,7 @@ redirect_from: /blog/meshery-relationship-contribution-testing-guide
 published: true
 ---
 
-This document outlines the standard operating procedure for contributors defining, validating, and testing new OPA relationships in Meshery. Following these steps ensures your relationships correctly evaluate in the backend engine and visually render in Kanvas.
+This document outlines the standard operating procedure for contributors defining, validating, and testing new relationships in Meshery. Following these steps ensures your relationships correctly evaluate in the backend engine and visually render in Kanvas.
 
 ## Phase 1: Definition & Validation
 
@@ -22,15 +22,15 @@ Define your relationship in JSON or YAML format.
 > **Important:** Ensure that you choose the correct relationship type and follow all regulations. For a complete guide on relationship types and terminologies, please refer to the [Meshery Relationships Documentation](https://docs.meshery.io/concepts/logical/relationships/) and the [Contribution Guide](https://docs.meshery.io/project/contributing/contributing-relationships/).
 
 #### Crucial Standard (Non-Binding Edges - STRICT)
-For non-binding edges, the OPA engine is rigid regarding the patch direction: the `mutatorRef` (the provider/source of the value) **MUST** be placed in the `from` selector, and the `mutatedRef` (the consumer/destination of the value) **MUST** be placed in the `to` selector. Consequently, the visual connection arrow will always point from the provider (`from` selector) to the consumer (`to` selector). If you invert these fields, the engine's patching logic will fail to evaluate.
+For non-binding edges, the evaluation engine is rigid regarding the patch direction: the `mutatorRef` (the provider/source of the value) **MUST** be placed in the `from` selector, and the `mutatedRef` (the consumer/destination of the value) **MUST** be placed in the `to` selector. Consequently, the visual connection arrow will always point from the provider (`from` selector) to the consumer (`to` selector). If you invert these fields, the engine's patching logic will fail to evaluate.
 
 #### Crucial Standard (Binding Edges - FLEXIBLE)
-For binding edges, the OPA engine is flexible. You can place the `mutatorRef` on either the `from` or `to` node depending on the direction of your connection. 
+For binding edges, the evaluation engine is flexible. You can place the `mutatorRef` on either the `from` or `to` node depending on the direction of your connection. 
 
 > **Note:** The `binding` type is different from others as it needs an intermediary component to bind two other components. It is specifically designed for relationships like binding a User/ServiceAccount to a Role/ClusterRole using a RoleBinding/ClusterRoleBinding.
 
 #### Crucial Standard (Hierarchical Relationships - FLEXIBLE)
-For Hierarchical relationships, the OPA engine is completely flexible. You can place the `mutatorRef`/`mutatedRef` on either the `from` or `to` node depending on the logic of your specific relationship (for example, in a `hierarchical-parent-wallet`, `mutatorRef` is placed on the child in `from`, whereas in `hierarchical-parent-inventory`, the `mutatorRef` is placed on the parent in `to`).
+For Hierarchical relationships, the evaluation engine is completely flexible. You can place the `mutatorRef`/`mutatedRef` on either the `from` or `to` node depending on the logic of your specific relationship (for example, in a `hierarchical-parent-wallet`, `mutatorRef` is placed on the child in `from`, whereas in `hierarchical-parent-inventory`, the `mutatorRef` is placed on the parent in `to`).
 
 #### Important Rules
 * **Top Level `id` field**: The top level `"id"` field should always be:
@@ -38,7 +38,7 @@ For Hierarchical relationships, the OPA engine is completely flexible. You can p
   "id": "00000000-0000-0000-0000-000000000000"
   ```
   Never assign anything other than this since the Meshery Server assigns a unique ID to relationships at runtime during import.
-* **Unified Go-based evaluation engine**: The `evaluationQuery` field is a legacy property that was used to specify which exact Rego policy file/query should be executed to evaluate this relationship. You should leave it completely blank (`""`). Meshery has transitioned to a unified Go-based evaluation engine.
+* **evaluationQuery**: This field is legacy. It used to name the exact Rego policy query that evaluated the relationship. Leave it empty (`""`). The evaluation engine ignores it and selects the policy from the relationship’s `kind`, `type`, and `subType`.
 * **Mutator and Mutated Refs**: Remember that `mutatorRef` defines the source (provider) path that is read, and `mutatedRef` defines the target (consumer) path that is modified.
 * **Directives vs. Sources**: `from` and `to` blocks define the visual endpoints of the relationship line, while `mutatorRef` and `mutatedRef` define the data mutation flow.
 * **Allow vs. Deny Selectors**: Your `allow` and `deny` selectors use separate selector objects.
@@ -304,7 +304,7 @@ Drag and drop the respective components (defined in your relationship) onto the 
 
 ### 1. Check the Evaluation Engine
 * Open the **Evaluation Engine** panel in Kanvas.
-* Notice the evaluation results. Ensure your relationship fired and no OPA policy errors were thrown.
+* Notice the evaluation results. Ensure your relationship fired and no evaluation errors were thrown.
 * **Understanding the Evaluation Engine**: It is a dynamic runtime engine (not a static linter) that analyzes and mutates the design based on registered rules. When processing, it enforces:
   * **Semantic Validity**: Validates if manually drawn connections are actually allowed by a registered `RelationshipDefinition` in the registry.
   * **Dependency Fulfillment**: Flags missing required components and can auto-inject them (e.g., automatically adding a Namespace if a Pod requires one).
