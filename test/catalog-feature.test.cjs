@@ -13,8 +13,8 @@ const html = fs.readFileSync(
 const anchors = html.match(/<a\b[^>]*>/gi) || [];
 
 for (const [destination, label] of [
-  ['designs', 'Browse Meshery Designs'],
-  ['models', 'Browse Meshery Models'],
+  ['designs', 'Browse Meshery Designs (opens in a new tab)'],
+  ['models', 'Browse Meshery Models (opens in a new tab)'],
 ]) {
   test(`Catalog ${destination} card has a descriptive accessible name`, () => {
     const links = anchors.filter((anchor) =>
