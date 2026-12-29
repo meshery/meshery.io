@@ -6,7 +6,9 @@ author: Yī nuò
 categories:
   - extensibility
   - open-source
-featured-image: /assets/images/meshery-logo-light-text-side.svg
+featured-image:
+  dark: /assets/images/logos/meshery-logo-dark-text-side.svg
+  light: /assets/images/logos/meshery-logo-light-text-side.svg
 redirect_from: /blog/mesheryctl-axi-agent-ergonomic-mesheryctl
 published: true
 ---
