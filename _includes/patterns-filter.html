@@ -375,8 +375,8 @@ function showFilterCards() {
   let currentPage = 0;
 
   const searchInput = document.getElementById("search");
-  const searchTerm = (searchInput ? searchInput.value : "").trim().toLowerCase();
-  const searchNormalized = normalizeKey(searchTerm);
+  // Match every word of the query, in any order, not the query as one phrase.
+  const searchWords = (searchInput ? searchInput.value : "").split(/\s+/).map(normalizeKey).filter(Boolean);
 
   const normalizedSelectedTechs = globalTechnologyList.map(normalizeKey);
   const normalizedSelectedCats = globalCategoryList.map(normalizeKey);
@@ -403,10 +403,8 @@ function showFilterCards() {
     const showCardTech = normalizedSelectedTechs.length === 0 ||
                          normalizedSelectedTechs.some(tech => normalizedCardTechs.includes(tech));
 
-    const matchesSearch = !searchTerm ||
-                          normalizeKey(filterName).includes(searchNormalized) ||
-                          normalizedCardType.includes(searchNormalized) ||
-                          normalizedCardTechs.some(t => t.includes(searchNormalized));
+    const searchFields = [normalizeKey(filterName), normalizedCardType, ...normalizedCardTechs];
+    const matchesSearch = searchWords.every(word => searchFields.some(field => field.includes(word)));
 
     return showCardCat && showCardTech && matchesSearch;
   });
