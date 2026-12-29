@@ -36,6 +36,9 @@ function element(properties = {}) {
     hidden: false,
     style: {},
     ...properties,
+    getAttribute(name) {
+      return this.attributes[name] ?? null;
+    },
     setAttribute(name, value) {
       this.attributes[name] = value;
     },
@@ -74,6 +77,9 @@ function runCatalog(cards, sortBy, query = '') {
   const sort = element({ value: 'newest' });
   const more = element({ parentNode: element() });
   const elements = {
+    'cstore-filter-toggle': element({
+      attributes: { 'aria-expanded': 'false' },
+    }),
     'cstore-grid': grid,
     'cstore-search': element({ value: '' }),
     'cstore-sort': sort,
@@ -118,7 +124,11 @@ function runCatalog(cards, sortBy, query = '') {
   };
 
   vm.runInNewContext(catalogScript, context);
-  return { categoryBox: elements['cstore-cats'], grid, sort, root };
+  return {
+    categoryBox: elements['cstore-cats'],
+    filterToggle: elements['cstore-filter-toggle'],
+    grid, sort, root,
+  };
 }
 
 function card(name, heading, alt, type = '', text = '') {
@@ -372,5 +382,20 @@ test('shortlist comparison checkboxes do not change catalog filtering', () => {
   const { grid, root } = runCatalog(cards, 'az');
   const before = shownTitles(grid);
   root.dispatchEvent({ type: 'change', target: { type: 'checkbox', name: '', value: 'on', checked: true } });
+  assert.deepEqual(shownTitles(grid), before);
+});
+
+test('Catalog filter toggle updates its expanded state', () => {
+  const { filterToggle, grid } = runCatalog(renderCatalogCards(designs), 'az');
+  const before = shownTitles(grid);
+
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'false');
+
+  filterToggle.dispatchEvent({ type: 'click' });
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'true');
+
+  filterToggle.dispatchEvent({ type: 'click' });
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'false');
+
   assert.deepEqual(shownTitles(grid), before);
 });
