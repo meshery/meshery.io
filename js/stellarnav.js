@@ -265,7 +265,9 @@ $.fn.stellarNav = function(options, width, breakpoint) {
 
     function navbarExpand(e) {
       if (e.type == 'click' || e.key == "Enter" || e.code == "Space") {
-        if (nav[0].classList.contains('desktop') && this.classList.contains('sub-list')) {
+        var href = this.getAttribute('href');
+        if (nav[0].classList.contains('desktop') && this.classList.contains('sub-list') &&
+            (e.type !== 'keydown' || (href && href !== '#'))) {
           return;
         }
         e.preventDefault();
