@@ -838,7 +838,9 @@ test('filters and models search matches every word in any order', () => {
   assert.ok(normalizeMatch, 'normalizeKey not found in patterns-filter.html');
   const fnMatch = filterInclude.match(/function showFilterCards\(\) \{[\s\S]*?(?=\nwindow\.applyCatalogFilters = showFilterCards;)/);
   assert.ok(fnMatch, 'showFilterCards not found in patterns-filter.html');
-  const source = `${normalizeMatch[0]}\n${fnMatch[0]}`;
+  const technologiesMatch = filterInclude.match(/function getTechnologies\(card\) \{[\s\S]*?\n  \}/);
+  assert.ok(technologiesMatch, 'getTechnologies not found in patterns-filter.html');
+  const source = `${normalizeMatch[0]}\n${technologiesMatch[0]}\n${fnMatch[0]}`;
   const models = {
     'AWS EC2': 'Provisioning',
     'cert-manager': 'Security & Compliance',
