@@ -399,6 +399,7 @@ $.fn.stellarNav = function(options, width, breakpoint) {
 
       } else {
         // desktop nav
+        var wasMobile = nav.hasClass('mobile');
         nav.addClass('desktop');
         nav.removeClass('mobile');
         $(document).off(navEventNamespace);
@@ -414,8 +415,10 @@ $.fn.stellarNav = function(options, width, breakpoint) {
         }
 
         // hides items that were open on mobile
-        $('li.open').removeClass('open').find('ul:visible').hide();
-        nav.find('.sub-list').attr('aria-expanded', 'false');
+        if (wasMobile) {
+          $('li.open').removeClass('open').find('ul:visible').hide();
+          nav.find('.sub-list').attr('aria-expanded', 'false');
+        }
 
         resetTriggers();
         setTriggers();
