@@ -271,6 +271,7 @@ $.fn.stellarNav = function(options, width, breakpoint) {
           return;
         }
         e.preventDefault();
+        if (e.originalEvent && e.originalEvent.repeat) return;
 
         $(this).parent('li').siblings('.open').removeClass('open').children('ul').stop(true, true).slideUp(settings.openingSpeed);
 
