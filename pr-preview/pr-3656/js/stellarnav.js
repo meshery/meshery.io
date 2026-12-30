@@ -286,10 +286,16 @@ $.fn.stellarNav = function(options, width, breakpoint) {
       closeItem($(this));
     });
 
-    // the hover handlers hide the dropdown, so reset its state too
-    nav.on('mouseleave', 'li.open', function() {
-      if (nav.hasClass('desktop')) setOpen($(this), false);
-    });
+    // mouse hover opens a dropdown, so record that state too
+    function hoverOpen(li) {
+      if (li.children('.sub-list').length) setOpen(li, true);
+    }
+
+    // true while keyboard focus is inside, so the mouse must not close the dropdown
+    function hasKeyboardFocus(li) {
+      var el = document.activeElement;
+      return li[0].contains(el) && el.matches(':focus-visible');
+    }
 
     // expands the dropdown menu on each click of +
     nav.find('li .dd-toggle').on('click', navbarExpand);
@@ -332,26 +338,35 @@ $.fn.stellarNav = function(options, width, breakpoint) {
         if ( $(this).hasClass('mega') ) {
           // mega dropdown
           $(this).on('mouseenter', function(){
+            hoverOpen($(this));
             $(this).find('ul').first().stop(true, true).slideDown(settings.openingSpeed);
           });
           $(this).on('mouseleave', function(){
+            if (hasKeyboardFocus($(this))) return;
+            setOpen($(this), false);
             $(this).find('ul').first().stop(true, true).slideUp(settings.openingSpeed);
           });
         } else {
           // normal dropdown
           // first-level
           $(this).on('mouseenter', function(){
+            hoverOpen($(this));
             $(this).children('ul').stop(true, true).slideDown(settings.openingSpeed);
           });
           $(this).on('mouseleave', function(){
+            if (hasKeyboardFocus($(this))) return;
+            setOpen($(this), false);
             $(this).children('ul').stop(true, true).delay(settings.closingDelay).slideUp(settings.openingSpeed);
           });
 
           // second level and below
           $(this).find('li.has-sub').on('mouseenter', function(){
+            hoverOpen($(this));
             $(this).children('ul').stop(true, true).slideDown(settings.openingSpeed);
           });
           $(this).find('li.has-sub').on('mouseleave', function(){
+            if (hasKeyboardFocus($(this))) return;
+            setOpen($(this), false);
             $(this).children('ul').stop(true, true).delay(settings.closingDelay).slideUp(settings.openingSpeed);
           });
         }
