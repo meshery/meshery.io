@@ -89,10 +89,10 @@ designs = site.catalog %}
               stats bar below still counts the whole catalog.
             {%- endcomment -%}
             {% for pattern in designs limit:4 %} {% assign last=pattern.compatibility | last %}
-                <div class="column column-lg patternCard designs responsive-card" filter="{{ pattern.name }}" type="{{ pattern.type }}"
+                <div class="column column-lg patternCard designs responsive-card" filter="{{ pattern.name | escape }}" type="{{ pattern.type | escape }}"
                 patternType="designs"
-                technology='[{% for item in pattern.compatibility %}"{{ item | downcase | replace: ' ', ' -' }}"{% if
-                item !=last %},{% endif %}{% endfor %}]' status="{{ pattern.Status }}">
+                technology='[{% for item in pattern.compatibility %}"{{ item | downcase | replace: ' ', '-' | escape }}"{% if
+                item !=last %},{% endif %}{% endfor %}]' status="{{ pattern.Status | escape }}">
                 {% include card.html %}
         </div>
         {% endfor %}
