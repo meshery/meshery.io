@@ -23,8 +23,10 @@ module RelatedDesigns
 
   def design(document, index)
     data = document.data
+    name = data["name"].to_s.downcase.split.join(" ")
+    category = data["type"].to_s.strip.downcase
     models = Array(data["compatibility"]).grep(String).map { |model| model.strip.downcase }
-    Design.new(document, index, data["name"].to_s.downcase.split.join(" "), data["type"].to_s, models.reject(&:empty?).uniq)
+    Design.new(document, index, name, category, models.reject(&:empty?).uniq)
   end
 
   def listed?(design)
@@ -44,7 +46,7 @@ module RelatedDesigns
       next if other.name == current.name
 
       score = (current.models & other.models).sum { |model| weights[model] }
-      same_category = other.category == current.category
+      same_category = !current.category.empty? && other.category == current.category
       next unless score.positive? || same_category
 
       [[-score, same_category ? 0 : 1, (other.index - current.index) % total], other]

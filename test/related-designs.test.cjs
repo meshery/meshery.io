@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
+const { Liquid } = require('liquidjs');
 
 const repoRoot = path.join(__dirname, '..');
 const pluginPath = path.join(repoRoot, '_plugins', 'related_designs.rb');
@@ -147,6 +148,32 @@ test('related designs rank rare models first and skip copies and unlisted design
   // Without a shared model, the category decides.
   assert.deepEqual(related.i, ['Current', 'Kubernetes 1']);
   assert.deepEqual(related.j, ['Kubernetes 2', 'Redis']);
+});
+
+test('related designs match categories in any case and ignore missing ones', { skip: !hasRuby }, () => {
+  const related = relatedNames([
+    { patternId: 'a', name: 'Upper', type: 'Deployment', compatibility: ['istio-base'] },
+    { patternId: 'b', name: 'Lower', type: ' deployment ', compatibility: ['redis-operator'] },
+    { patternId: 'c', name: 'None', compatibility: ['mysql-operator'] },
+    { patternId: 'd', name: 'Empty', type: '', compatibility: ['chaos-mesh'] },
+    { patternId: 'e', name: 'Blank', type: ' ', compatibility: ['chaos-mesh'] },
+  ]);
+
+  // Blank and Empty share a model, so they stay related without a category.
+  assert.deepEqual(related, { a: ['Lower'], b: ['Upper'], c: [], d: ['Blank'], e: ['Empty'] });
+});
+
+test('design cards escape the pattern ID', async () => {
+  const engine = new Liquid({ root: path.join(repoRoot, '_includes'), jekyllInclude: true });
+  engine.registerFilter('relative_url', (value) => value);
+  const card = fs.readFileSync(path.join(repoRoot, '_includes', 'partials', 'mini-card.html'), 'utf8');
+
+  // The card shows the third part of an ID, or the whole ID if it has no third part.
+  for (const patternId of ['x9"><b>', 'one-two-x9"><b>-four']) {
+    const html = await engine.parseAndRender(card, { pttrn: { name: 'Design', type: 'deployment', patternId } });
+    assert.doesNotMatch(html, /x9"|<b>/, `unescaped ID in the card for ${patternId}`);
+    assert.equal(html.match(/x9&#34;&gt;&lt;b&gt;/g)?.length, 2, 'the ID is in the image URL and in the text');
+  }
 });
 
 test('related designs hide the same designs as the catalog list', { skip: !hasRuby }, () => {
