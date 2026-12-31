@@ -150,6 +150,29 @@ test('related designs rank rare models first and skip copies and unlisted design
   assert.deepEqual(related.j, ['Kubernetes 2', 'Redis']);
 });
 
+test('related designs treat other names of a model as the same model', { skip: !hasRuby }, () => {
+  const related = relatedNames([
+    { patternId: 'a', name: 'Istio', type: 'deployment', compatibility: ['Istio'] },
+    { patternId: 'b', name: 'Istio base', type: 'security', compatibility: ['istio-base'] },
+    { patternId: 'c', name: 'Rate limit', type: 'scaling', compatibility: ['ISTIO RATE LIMIT OPERATOR'] },
+    { patternId: 'd', name: 'Ratelimit', type: 'resiliency', compatibility: ['istio-ratelimit-operator'] },
+  ]);
+
+  assert.deepEqual(related, { a: ['Istio base'], b: ['Istio'], c: ['Ratelimit'], d: ['Rate limit'] });
+});
+
+test('related designs know the same model names as the compatibility list', { skip: !hasRuby }, () => {
+  const include = fs.readFileSync(path.join(repoRoot, '_includes', 'partials', 'compatibility-model.html'), 'utf8');
+  const aliases = include.matchAll(/if item_slug == "([^"]+)" -%}\s*{%- assign model_slug = "([^"]+)"/g);
+  const plugin = runRubyJson(`
+    require "json"
+    require ${JSON.stringify(pluginPath)}
+    puts JSON.generate(RelatedDesigns::MODEL_ALIASES)
+  `);
+
+  assert.deepEqual(plugin, Object.fromEntries([...aliases].map(([, alias, slug]) => [alias, slug])));
+});
+
 test('related designs match categories in any case and ignore missing ones', { skip: !hasRuby }, () => {
   const related = relatedNames([
     { patternId: 'a', name: 'Upper', type: 'Deployment', compatibility: ['istio-base'] },

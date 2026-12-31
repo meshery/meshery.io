@@ -17,15 +17,29 @@ module RelatedDesigns
   # test/related-designs.test.cjs checks that the two match.
   HIDDEN_NAME_FRAGMENTS = ["untitled design", "e2e test", "publishing test"].freeze
 
+  # Other names for the same model. Same rule as
+  # _includes/partials/compatibility-model.html, and the test checks this too.
+  MODEL_ALIASES = {
+    "istio" => "istio-base",
+    "istio-rate-limit-operator" => "istio-ratelimit-operator"
+  }.freeze
+
   Design = Struct.new(:document, :index, :name, :category, :models)
 
   module_function
+
+  # Like Liquid's slugify filter, so "Azure Kubernetes Service" and
+  # "azure-kubernetes-service" are the same model.
+  def model_slug(name)
+    slug = name.downcase.gsub(/[^\p{M}\p{L}\p{Nd}]+/, "-").gsub(/\A-|-\z/, "")
+    MODEL_ALIASES.fetch(slug, slug)
+  end
 
   def design(document, index)
     data = document.data
     name = data["name"].to_s.downcase.split.join(" ")
     category = data["type"].to_s.strip.downcase
-    models = Array(data["compatibility"]).grep(String).map { |model| model.strip.downcase }
+    models = Array(data["compatibility"]).grep(String).map { |model| model_slug(model) }
     Design.new(document, index, name, category, models.reject(&:empty?).uniq)
   end
 
