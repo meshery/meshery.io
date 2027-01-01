@@ -216,6 +216,8 @@
   data.sort(compare);
 
   // get all empty filter containers
+  // #compatibility-div is only rendered when show_technology is "true", so
+  // container is null on pages that opt out (e.g. /catalog/models/).
   const container = document.getElementById("compatibility-div");
   const categoryContainer = document.getElementById("category-div");
 
@@ -292,7 +294,7 @@
     label.style.height = "20px";
     label.setAttribute("for", cardType[i]);
     inputContainer.appendChild(label);
-    categoryContainer.appendChild(inputContainer);
+    categoryContainer?.appendChild(inputContainer);
   }
 
     // remove duplicate entries of integrations in filter section
@@ -348,7 +350,7 @@
     label.style.height = "20px";
     label.setAttribute("for", data[i].name);
     inputContainer.appendChild(label);
-    container.appendChild(inputContainer);
+    container?.appendChild(inputContainer);
   }
 
   function updateTechnologyList(value) {
@@ -363,7 +365,10 @@
   }
 
   function updateCategoryList(value) {
-    if (document.getElementById(value).checked) {
+    // If the checkbox is not rendered on this page, treat it as unchecked
+    // and drop the value from the selected categories instead of throwing.
+    const checkbox = document.getElementById(value);
+    if (checkbox?.checked) {
       globalCategoryList.push(value);
     } else {
       globalCategoryList = globalCategoryList.filter((item) => item !== value);
