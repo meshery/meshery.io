@@ -23,12 +23,12 @@
 <meta property="og:url" content="https://meshery.io/catalog/" />
 <meta property="og:site_name" content="Meshery" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2027-01-01T09:54:41+00:00" />
-<meta property="article:modified_time" content="2027-01-01T09:54:41+00:00" />
+<meta property="article:published_time" content="2027-01-01T18:40:52+00:00" />
+<meta property="article:modified_time" content="2027-01-01T18:40:52+00:00" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Cloud Native Catalog" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2027-01-01T09:54:41+00:00","datePublished":"2027-01-01T09:54:41+00:00","description":"A hub for sharing and discovering best practices, reusable templates, and operational patterns for Kubernetes and cloud native infrastructure.","headline":"Cloud Native Catalog","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/catalog/"}</script>
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2027-01-01T18:40:52+00:00","datePublished":"2027-01-01T18:40:52+00:00","description":"A hub for sharing and discovering best practices, reusable templates, and operational patterns for Kubernetes and cloud native infrastructure.","headline":"Cloud Native Catalog","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/catalog/"}</script>
 <!-- End Jekyll SEO tag -->
  <link type="application/atom+xml" rel="alternate" href="https://meshery.io/feed.xml" title="Meshery" /> 
     <link
@@ -819,9 +819,17 @@
     background-color: rgba(0,0,0,0.75); /* Backdrop */
   }
 
-  /* Hide scrollbars for WebKit if any appear */
-  ::-webkit-scrollbar { display: none; }
+  /* Hide WebKit scrollbars only inside the help modal */
   .help-modal::-webkit-scrollbar { display: none; }
+
+  .help-modal-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 
 /* Style the tab */
 .tab {
@@ -853,10 +861,36 @@
   background-color: var(--brand-color-secondary);
 }
 
+.tab button:focus-visible,
+.tab button.closed:focus-visible {
+  outline: 2px solid var(--color-secondary-dark);
+  outline-offset: 2px;
+}
+
 /* Create an active/current tablink class */
 .tab button.active {
   background-color: #1E2117;
   color: #fff;
+}
+
+/* The Close Button (overrides `.tab button` and `.tab button:hover`) */
+.tab button.closed {
+  color: black;
+  float: right;
+  font-size: 28px;
+  font-weight: bold;
+  background-color: transparent;
+  border: 0;
+  line-height: 1;
+  padding: 4px 10px;
+}
+
+.tab button.closed:hover,
+.tab button.closed:focus {
+  color: black;
+  background-color: transparent;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 /* Style the tab content */
@@ -888,68 +922,44 @@
   height: auto;
   max-height: 70vh;
 }
-
-/* The Close Button */
-.closed {
-  color: black;
-  float: right;
-  font-size: 28px;
-  font-weight: bold;
-  /* margin-right: 10px; */
-}
-
-.closed:hover,
-.closed:focus {
-  color: black;
-  text-decoration: none;
-  cursor: pointer;
-}
 </style>
 
 
 
-<div id="myModal" class="help-modal">
+<div id="myModal" class="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title" aria-hidden="true" hidden>
     <div class="help-modal-content">
-       
-        <div class="tab">
-            <span class="closed" style=" padding: 4px 10px">&times;</span>
-            <button class="tablinks active" onclick="openTab(event, 'MesheryUI')">Meshery UI</button>
-            <button class="tablinks" onclick="openTab(event, 'MesheryCLI')">Meshery CLI</button>
-          </div>
-          
+        <h2 id="help-modal-title" class="help-modal-sr-only">Import designs and filters</h2>
 
-          <div id="MesheryUI" class="tabcontent">
+        <div class="tab" role="tablist" aria-label="Import methods">
+            <button type="button" class="closed" aria-label="Close help dialog">&times;</button>
+            <button type="button" id="help-tab-ui" class="tablinks active" role="tab" aria-selected="true" aria-controls="MesheryUI" tabindex="0">Meshery UI</button>
+            <button type="button" id="help-tab-cli" class="tablinks" role="tab" aria-selected="false" aria-controls="MesheryCLI" tabindex="-1">Meshery CLI</button>
+          </div>
+
+
+          <div id="MesheryUI" class="tabcontent" role="tabpanel" aria-labelledby="help-tab-ui">
             <h3>Meshery UI</h3>
-            <p>To import designs, visit <a href="https://docs.meshery.io/extensions/importing-a-design" target="_blank">docs</a></p>
-            
-            <!-- <a href="/assets/images/screens/pattern-import.mp4"
-				data-fancybox="images" data-caption="Import your patterns"> -->
-        <div style="text-align: center;">
-          <video class="help-modal__video" preload="metadata" controls>
-            <source src="/assets/images/screens/pattern-import.mp4#t=0.01" type="video/mp4">
-          </video>
-				<!-- <iframe width="98%" height="540" preload="metadata" src="/assets/images/screens/pattern-import.mp4#t=0.01" alt="Import your patterns" 
-        frameborder="0"
-        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-        allowfullscreen	></iframe> -->
+            <p>To import designs, visit <a href="https://docs.meshery.io/extensions/importing-a-design" target="_blank" rel="noopener noreferrer">docs</a></p>
+
+            <div style="text-align: center;">
+              <video class="help-modal__video" preload="metadata" controls>
+                <source src="/assets/images/screens/pattern-import.mp4#t=0.01" type="video/mp4">
+              </video>
+            </div>
           </div>
-          </div>
-          
-          <div id="MesheryCLI" class="tabcontent" style="display: none;">
+          <div id="MesheryCLI" class="tabcontent" role="tabpanel" aria-labelledby="help-tab-cli" style="display: none;" hidden>
             <h3>Meshery CLI</h3>
-            <p>Import using mesheryctl, visit <a href="https://docs.meshery.io/guides/configuration-management/import-export-designs/#import-a-design" target="_blank">docs</a> for steps.</p>
-            
-            <!-- <h3>Meshery CLI</h3> -->
+            <p>Import using mesheryctl, visit <a href="https://docs.meshery.io/guides/configuration-management/import-export-designs/#import-a-design" target="_blank" rel="noopener noreferrer">docs</a> for steps.</p>
+
             <p>1. Import a design file. </p>
-            <div id="start-pattern" class="highlight-code">
+            <div id="start-pattern-design" class="highlight-code">
                 <p class="code-box" style="height: 40px; line-height: 15px; color: white"><code style="position: absolute;">
                     mesheryctl design import -f &lt;path-or-URL&gt;
                  </code></p>
-<!-- copy to clipboard -->
                   <!-- copy to clipboard -->
 <a 
   class="btn tooltip" 
-  data-clipboard-target="#start-pattern"
+  data-clipboard-target="#start-pattern-design"
   data-clipboard-text="mesheryctl design import -f <path-or-URL>"
   onmouseout="resetCopyText(this)" 
   style="position:absolute; top: 0.10rem; right: 0.5rem; font-size: 22px;"
@@ -962,15 +972,14 @@
 
               </div>
             <p>2. Apply a WASM filter file.</p>
-            <div id="start-pattern" class="highlight-code">
+            <div id="start-pattern-filter" class="highlight-code">
                 <p class="code-box" style="height: 40px; line-height: 15px; color: white"><code style="position: absolute;">
                     mesheryctl filter import [file | URL] --wasm-config [filepath|string]
                  </code></p>
-<!-- copy to clipboard -->
                   <!-- copy to clipboard -->
 <a 
   class="btn tooltip" 
-  data-clipboard-target="#start-pattern"
+  data-clipboard-target="#start-pattern-filter"
   data-clipboard-text="mesheryctl filter import [file | URL] --wasm-config [filepath|string]"
   onmouseout="resetCopyText(this)" 
   style="position:absolute; top: 0.10rem; right: 0.5rem; font-size: 22px;"
@@ -980,29 +989,14 @@
     Copy to clipboard
   </span>
 </a>
- 
+
               </div>
           </div>
-          
+
 </div>
 </div>
 
 <script src="/assets/js/help-modal.js"></script>
-<script>
-function openTab(evt, tabName) {
-    var i, tabcontent, tablinks;
-    tabcontent = document.getElementsByClassName("tabcontent");
-    for (i = 0; i < tabcontent.length; i++) {
-      tabcontent[i].style.display = "none";
-    }
-    tablinks = document.getElementsByClassName("tablinks");
-    for (i = 0; i < tablinks.length; i++) {
-      tablinks[i].className = tablinks[i].className.replace(" active", "");
-    }
-    document.getElementById(tabName).style.display = "block";
-    evt.currentTarget.className += " active";
-  }
-</script>
 
 
 
@@ -1903,9 +1897,6 @@ function openTab(evt, tabName) {
 	</div>
 </footer>
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js" integrity="sha384-vk5WoKIaW/vJyUAd9n/wmopsmNhiy+L2Z+SBxGYnUkunIxVxAv/UtMOhba/xskxh" crossorigin="anonymous"></script>
-
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" integrity="sha384-Q8BgkilbsFGYNNiDqJm69hvDS7NCJWOodvfK/cwTyQD4VQA0qKzuPpvqNER1UC0F" crossorigin="anonymous" />
-<script src="https://cdn.jsdelivr.net/gh/fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js" integrity="sha384-Zm+UU4tdcfAm29vg+MTbfu//q5B/lInMbMCr4T8c9rQFyOv6PlfQYpB5wItcXWe7" crossorigin="anonymous"></script>
 
 
 <script src="/js/stellarnav.min.js"></script>
