@@ -114,7 +114,7 @@ test('compatibility partial omits 404 links and missing SVGs for annotation-only
       '<a href="/catalog/custom-models/exoscale-icons"><img class="service-mesh-image" src="/assets/images/custom-integration/exoscale-icons/icons/exoscale-logo.svg"'
     )
   );
-  assert.ok(html.includes('<img class="service-mesh-image" src="/assets/images/traefik-mesh.svg" alt="Traefik"'));
+  assert.ok(html.includes('<img class="service-mesh-image" src="/assets/images/adapters/traefik-mesh.svg" alt="Traefik"'));
 });
 
 test('compatibility-model text mode omits 404 links for models without pages and keeps valid ones', () => {
@@ -161,4 +161,49 @@ test('individual-component MODELS section renders comma-separated models without
   assert.ok(html.includes('<a href="/catalog/models/kubernetes">Kubernetes</a>'));
   assert.ok(html.includes('Meshery-flowchart'));
   assert.ok(html.includes('Meshery-shapes'));
+});
+
+test('compatibility-model literal icon_src paths exist on disk', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const literalPaths = Array.from(
+    compatibilityModelTemplate.matchAll(/assign\s+icon_src\s*=\s*['"]([^'"]+)['"](?!\s*\|\s*append)/g),
+    (match) => match[1]
+  );
+
+  assert.ok(literalPaths.length > 0, 'Expected at least one literal icon_src assignment in compatibility-model.html');
+  for (const iconPath of literalPaths) {
+    assert.ok(
+      iconPath.startsWith('/assets/images/'),
+      `Expected literal icon_src to start with /assets/images/, got: ${iconPath}`
+    );
+    const assetPath = path.join(repoRoot, iconPath.replace(/^\/+/, ''));
+    assert.ok(fs.existsSync(assetPath), `Missing literal icon asset: ${iconPath}`);
+  }
+});
+
+test('compatibility-model dynamic integration icon paths exist on disk', () => {
+  const repoRoot = path.join(__dirname, '..');
+  const engine = createLiquid();
+  const dynamicItems = [
+    'saferwall',
+    'cloudcore',
+    'k8s-config-connector',
+    'keda-http-scaler',
+    'wordpress-operator',
+  ];
+
+  for (const item of dynamicItems) {
+    const html = engine.parseAndRenderSync(compatibilityModelTemplate, {
+      site,
+      include: { item, mode: 'icon' },
+    });
+    const match = html.match(/src="([^"]+)"/);
+    assert.ok(match, `Expected rendered <img> src for ${item}`);
+    assert.ok(
+      match[1].startsWith('/assets/images/'),
+      `Expected rendered icon src for ${item} to start with /assets/images/, got: ${match[1]}`
+    );
+    const assetPath = path.join(repoRoot, match[1].replace(/^\/+/, ''));
+    assert.ok(fs.existsSync(assetPath), `Missing icon asset for ${item}: ${match[1]}`);
+  }
 });

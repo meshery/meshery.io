@@ -3,8 +3,26 @@
 
 
 <!-- modal -->
-{% capture safe_video_url %}{% include safe-url.html url=include.video %}{% endcapture %}
-{% assign safe_video_url = safe_video_url | strip %}
+{%- assign raw_video_url = include.video | default: "" | strip -%}
+{%- assign video_candidate = raw_video_url -%}
+{%- assign video_first_char = video_candidate | slice: 0, 1 -%}
+{%- assign video_first_segment = video_candidate | split: "/" | first -%}
+{%- if video_candidate != "" and video_first_char != "/" -%}
+  {%- unless video_first_segment contains ":" -%}
+    {%- assign video_prefix = video_candidate | slice: 0, 2 -%}
+    {%- if video_prefix == "./" -%}
+      {%- assign video_len = video_candidate | size -%}
+      {%- assign video_candidate = video_candidate | slice: 2, video_len -%}
+    {%- endif -%}
+    {%- assign video_candidate = video_candidate | prepend: "/" -%}
+  {%- endunless -%}
+{%- endif -%}
+{%- capture safe_video_url -%}{% include safe-url.html url=video_candidate %}{%- endcapture -%}
+{%- assign safe_video_url = safe_video_url | strip -%}
+{%- assign safe_video_prefix = safe_video_url | slice: 0, 1 -%}
+{%- if safe_video_url != "" and safe_video_prefix == "/" -%}
+  {%- assign safe_video_url = safe_video_url | relative_url -%}
+{%- endif -%}
 <div id="modal" class="modal-video" role="dialog" aria-modal="true" aria-labelledby="video-modal-title" aria-hidden="true" hidden>
 
   <!-- modal content -->

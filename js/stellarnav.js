@@ -184,6 +184,7 @@ $.fn.stellarNav = function(options, width, breakpoint) {
       }
 
       nav.find('li.open').removeClass('open').children('ul').hide();
+      nav.find('.sub-list').attr('aria-expanded', 'false');
     }
 
     // opens and closes menu
@@ -257,6 +258,45 @@ $.fn.stellarNav = function(options, width, breakpoint) {
       }
     });
 
+    nav.find('li .sub-list').attr('aria-expanded', 'false');
+
+    // keeps the open class and aria-expanded in step
+    function setOpen(li, open) {
+      li.toggleClass('open', open);
+      li.children('.sub-list').attr('aria-expanded', String(open));
+    }
+
+    function closeItem(li) {
+      li.children('ul').stop(true, true).slideUp(settings.openingSpeed);
+      setOpen(li, false);
+    }
+
+    // Escape closes the open desktop dropdown and returns focus to its parent
+    nav.on('keydown', function(e) {
+      if (e.key !== 'Escape' || !nav.hasClass('desktop')) return;
+      var li = $(e.target).closest('li.open');
+      if (!li.length) return;
+      closeItem(li);
+      li.children('.sub-list').trigger('focus');
+    });
+
+    // close a desktop dropdown when focus leaves it, unless the mouse is over it
+    nav.on('focusout', 'li.open', function(e) {
+      if (!nav.hasClass('desktop') || this.contains(e.relatedTarget) || this.matches(':hover')) return;
+      closeItem($(this));
+    });
+
+    // mouse hover opens a dropdown, so record that state too
+    function hoverOpen(li) {
+      if (li.children('.sub-list').length) setOpen(li, true);
+    }
+
+    // true while keyboard focus is inside, so the mouse must not close the dropdown
+    function hasKeyboardFocus(li) {
+      var el = document.activeElement;
+      return li[0].contains(el) && el.matches(':focus-visible');
+    }
+
     // expands the dropdown menu on each click of +
     nav.find('li .dd-toggle').on('click', navbarExpand);
 
@@ -265,15 +305,23 @@ $.fn.stellarNav = function(options, width, breakpoint) {
 
     function navbarExpand(e) {
       if (e.type == 'click' || e.key == "Enter" || e.code == "Space") {
-        if (nav[0].classList.contains('desktop') && this.classList.contains('sub-list')) {
+        var href = this.getAttribute('href');
+        if (nav[0].classList.contains('desktop') && this.classList.contains('sub-list') &&
+            (e.type !== 'keydown' || (href && href !== '#'))) {
           return;
         }
         e.preventDefault();
+        if (e.originalEvent && e.originalEvent.repeat) return;
 
-        $(this).parent('li').siblings('.open').removeClass('open').children('ul').stop(true, true).slideUp(settings.openingSpeed);
+        var li = $(this).parent('li');
+        var open = !li.hasClass('open');
 
-        $(this).parent('li').children('ul').stop(true, true).slideToggle(settings.openingSpeed);
-        $(this).parent('li').toggleClass('open');
+        li.siblings('.open').each(function() {
+          closeItem($(this));
+        });
+
+        li.children('ul').stop(true, true)[open ? 'slideDown' : 'slideUp'](settings.openingSpeed);
+        setOpen(li, open);
       }
     }
 
@@ -290,26 +338,35 @@ $.fn.stellarNav = function(options, width, breakpoint) {
         if ( $(this).hasClass('mega') ) {
           // mega dropdown
           $(this).on('mouseenter', function(){
+            hoverOpen($(this));
             $(this).find('ul').first().stop(true, true).slideDown(settings.openingSpeed);
           });
           $(this).on('mouseleave', function(){
+            if (hasKeyboardFocus($(this))) return;
+            setOpen($(this), false);
             $(this).find('ul').first().stop(true, true).slideUp(settings.openingSpeed);
           });
         } else {
           // normal dropdown
           // first-level
           $(this).on('mouseenter', function(){
+            hoverOpen($(this));
             $(this).children('ul').stop(true, true).slideDown(settings.openingSpeed);
           });
           $(this).on('mouseleave', function(){
+            if (hasKeyboardFocus($(this))) return;
+            setOpen($(this), false);
             $(this).children('ul').stop(true, true).delay(settings.closingDelay).slideUp(settings.openingSpeed);
           });
 
           // second level and below
           $(this).find('li.has-sub').on('mouseenter', function(){
+            hoverOpen($(this));
             $(this).children('ul').stop(true, true).slideDown(settings.openingSpeed);
           });
           $(this).find('li.has-sub').on('mouseleave', function(){
+            if (hasKeyboardFocus($(this))) return;
+            setOpen($(this), false);
             $(this).children('ul').stop(true, true).delay(settings.closingDelay).slideUp(settings.openingSpeed);
           });
         }
@@ -342,6 +399,7 @@ $.fn.stellarNav = function(options, width, breakpoint) {
 
       } else {
         // desktop nav
+        var wasMobile = nav.hasClass('mobile');
         nav.addClass('desktop');
         nav.removeClass('mobile');
         $(document).off(navEventNamespace);
@@ -357,7 +415,10 @@ $.fn.stellarNav = function(options, width, breakpoint) {
         }
 
         // hides items that were open on mobile
-        $('li.open').removeClass('open').find('ul:visible').hide();
+        if (wasMobile) {
+          $('li.open').removeClass('open').find('ul:visible').hide();
+          nav.find('.sub-list').attr('aria-expanded', 'false');
+        }
 
         resetTriggers();
         setTriggers();

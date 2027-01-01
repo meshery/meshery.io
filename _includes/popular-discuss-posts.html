@@ -19,7 +19,7 @@
         {% assign author = "" %}
         {% for user in users %}
           {% if post.posters[0].user_id == user.id %}
-            {% assign author = user.name %}
+            {% assign author = user.name | default: user.username %}
             {% break %}
           {% endif %}
         {% endfor %}

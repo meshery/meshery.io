@@ -315,7 +315,8 @@ published: true
   });
 
   function applyExtensionFilters() {
-    var searchValue = searchInput.value.toLowerCase();
+    // Match every word of the query, in any order, not the query as one phrase.
+    var searchWords = searchInput.value.toLowerCase().split(/\s+/).filter(Boolean);
     var selected = [];
 
     categoryCheckboxes.forEach(function (box) {
@@ -334,7 +335,9 @@ published: true
 
       section.querySelectorAll(".extensionCard").forEach(function (extension) {
         var filterValue = extension.getAttribute("filter").toLowerCase();
-        var visible = inSelected && filterValue.includes(searchValue);
+        var visible = inSelected && searchWords.every(function (word) {
+          return filterValue.includes(word);
+        });
 
         extension.style.display = visible ? "block" : "none";
         if (visible) {

@@ -795,3 +795,112 @@ test('image preview closes on first Escape, keeps extension modal open, and pres
   assert.equal(dom.beta.modal.getAttribute('aria-hidden'), 'false');
   assert.equal(dom.document.activeElement, dom.beta.closeBtn);
 });
+
+test('extensions search matches every word in any order', () => {
+  const page = read('collections', '_pages', 'extensions.html');
+  const match = page.match(/function applyExtensionFilters\(\) \{[\s\S]*?\n {2}\}/);
+  assert.ok(match, 'applyExtensionFilters not found in extensions.html');
+  const [source] = match;
+  const names = ['Istio', 'Kanvas', 'Helm Plugin for Kanvas Snapshot'];
+
+  const search = (value) => {
+    const cards = names.map((name) => ({ name, style: {}, getAttribute: () => name }));
+    const section = { style: {}, getAttribute: () => 'All', querySelectorAll: () => cards };
+    const notFound = { style: {} };
+    vm.runInNewContext(`${source}; applyExtensionFilters();`, {
+      searchInput: { value },
+      categoryCheckboxes: [],
+      categorySections: [section],
+      notFound,
+    });
+    return {
+      visible: cards.filter((card) => card.style.display === 'block').map((card) => card.name),
+      notFound: notFound.style.display === 'block',
+    };
+  };
+
+  for (const text of ['kanvas', 'kanvas ', '  Kanvas']) {
+    assert.deepEqual(search(text), { visible: ['Kanvas', 'Helm Plugin for Kanvas Snapshot'], notFound: false });
+  }
+  for (const text of ['kanvas snap', 'helm kanvas', 'Kanvas   HELM']) {
+    assert.deepEqual(search(text).visible, ['Helm Plugin for Kanvas Snapshot']);
+  }
+  // Every word is needed, and only spaces is the same as no text
+  assert.deepEqual(search('kanvas istio'), { visible: [], notFound: true });
+  assert.deepEqual(search('   ').visible, names);
+  assert.deepEqual(search('unknown'), { visible: [], notFound: true });
+});
+
+// The filters and models pages share the toolbar, and their search runs in showFilterCards()
+test('filters and models search matches every word in any order', () => {
+  const filterInclude = read('_includes', 'patterns-filter.html');
+  const normalizeMatch = filterInclude.match(/const normalizeKey = [^\n]+;/);
+  assert.ok(normalizeMatch, 'normalizeKey not found in patterns-filter.html');
+  const fnMatch = filterInclude.match(/function showFilterCards\(\) \{[\s\S]*?(?=\nwindow\.applyCatalogFilters = showFilterCards;)/);
+  assert.ok(fnMatch, 'showFilterCards not found in patterns-filter.html');
+  const technologiesMatch = filterInclude.match(/function getTechnologies\(card\) \{[\s\S]*?\n  \}/);
+  assert.ok(technologiesMatch, 'getTechnologies not found in patterns-filter.html');
+  const source = `${normalizeMatch[0]}\n${technologiesMatch[0]}\n${fnMatch[0]}`;
+  const models = {
+    'AWS EC2': 'Provisioning',
+    'cert-manager': 'Security & Compliance',
+    'Percona Operator for MongoDB': 'Database',
+    'Percona Operator for MySQL': 'Database',
+  };
+  const names = Object.keys(models);
+
+  const search = (value) => {
+    const cards = names.map((name) => ({
+      name,
+      style: {},
+      getAttribute: (attr) => (attr === 'filter' ? name : attr === 'type' ? models[name] : null),
+    }));
+    const pagination = { style: {} };
+    const pageInfo = { style: {}, textContent: '' };
+    const prevButton = { parentElement: { querySelector: () => pageInfo } };
+    const elements = {
+      search: { value },
+      'not-found': { style: {} },
+      'models-prev': prevButton,
+      'models-next': {},
+    };
+    vm.runInNewContext(`${source}\nshowFilterCards();`, {
+      globalTechnologyList: [],
+      globalCategoryList: [],
+      document: {
+        getElementById: (id) => elements[id] ?? null,
+        querySelector: (sel) => (sel === '.pagination' ? pagination : null),
+        querySelectorAll: (sel) => (sel === '.patternCard' ? cards : []),
+      },
+    });
+    return {
+      visible: cards.filter((card) => card.style.display === 'block').map((card) => card.name),
+      notFound: elements['not-found'].style.display === 'block',
+    };
+  };
+
+  for (const text of ['percona', 'percona ', '  Percona', 'percona oper']) {
+    assert.deepEqual(search(text), { visible: names.slice(2), notFound: false });
+  }
+  for (const text of ['percona mongodb', 'MongoDB   percona']) {
+    assert.deepEqual(search(text).visible, ['Percona Operator for MongoDB']);
+  }
+  // Spaces and hyphens inside a name are still optional
+  for (const text of ['aws ec2', 'ec2 aws', 'aws-ec2', 'awsec2']) {
+    assert.deepEqual(search(text).visible, ['AWS EC2']);
+  }
+  for (const text of ['cert manager', 'cert-manager', 'certmanager']) {
+    assert.deepEqual(search(text).visible, ['cert-manager']);
+  }
+  // Words can match the name and the category, and every word is needed
+  assert.deepEqual(search('mysql database').visible, ['Percona Operator for MySQL']);
+  assert.deepEqual(search('percona ec2'), { visible: [], notFound: true });
+  assert.deepEqual(search('   ').visible, names);
+  assert.deepEqual(search('unknown'), { visible: [], notFound: true });
+});
+
+test('the sort menu and search box have accessible names', () => {
+  const html = read('_includes', 'view-all.html');
+  assert.match(html, /<select id="sort"[^>]* aria-label="[^"]+"/);
+  assert.match(html, /<input[^>]* id="search"[^>]* aria-label="[^"]+"/);
+});

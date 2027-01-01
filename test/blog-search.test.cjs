@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 const { test } = require('node:test');
 
 const {
@@ -611,6 +612,27 @@ test('renderResults shows first page and functional Show More button for >20 res
     assert.equal(list.children.length, 20, 'First page should render exactly 20 items');
   } finally {
     delete global.document;
+  }
+});
+
+test('renderResultItem shows the publish date unchanged in every time zone', () => {
+  // Node may cache the zone at startup, so each zone needs its own process.
+  const script = `
+    const { renderResultItem } = require(${JSON.stringify(require.resolve('../js/blog-search.js'))});
+    console.log(JSON.stringify({
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      html: renderResultItem({ title: 'Post', url: '/blog/post/', date: '2026-11-01' }, 'post'),
+    }));
+  `;
+
+  for (const timeZone of ['America/Los_Angeles', 'UTC', 'Pacific/Auckland']) {
+    const output = execFileSync(process.execPath, ['-e', script], {
+      encoding: 'utf8',
+      env: { ...process.env, TZ: timeZone },
+    });
+    const result = JSON.parse(output);
+    assert.equal(result.timeZone, timeZone, 'TZ did not take effect in the child process');
+    assert.ok(result.html.includes('November 1, 2026'), `wrong date in ${timeZone}`);
   }
 });
 

@@ -1,60 +1,333 @@
 name: Delete Cloud Native Catalog Items
+
 on:
   repository_dispatch:
     types: [delete_catalog]
 
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+  queue: max
+
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   UpdateCloudNativeCatalog:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
+    if: github.repository == 'meshery/meshery.io'
+    defaults:
+      run:
+        shell: bash
     steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
       - name: Checkout Code
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ secrets.GH_ACCESS_TOKEN }}
-      - name: Set env
-        run : |
-          echo "MESHERY_CLOUD_BASE_URL=https://cloud.meshery.io" >> $GITHUB_ENV
-          echo "MESHERY_CATALOG_FILES_DIR=catalog" >> $GITHUB_ENV
-      - name: Delete Catalog Patterns
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Delete catalog items safely
+        env:
+          PAYLOAD_TYPE: ${{ github.event.client_payload.type }}
+          PATTERN_ID: ${{ github.event.client_payload.pattern_id }}
+          FILTER_ID: ${{ github.event.client_payload.filter_id }}
         run: |
-          patternType="${{ github.event.client_payload.type }}"
-          if [[ $patternType == "" ]]; then
-              patternType="Deployment"
-          fi
-          filename="${{ github.event.client_payload.pattern_id }}"
-          if [[ $filename != "" ]]; then
-            rm -rf "$MESHERY_CATALOG_FILES_DIR/$filename"
-            rm -f ./collections/_catalog/"$(echo $patternType | tr '[:upper:]' '[:lower:]')"/$filename.md
-          else
-            echo "No patterns to delete"
+          set -euo pipefail
+
+          uuid_re='^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+          type_re='^[A-Za-z0-9][A-Za-z0-9._ -]{0,63}$'
+
+          # `type` is metadata supplied by the dispatcher. Validate it even
+          # though deletion resolves the UUID against the repository's actual
+          # directory layout (which also supports legacy flat filter records).
+          if [[ -n "$PAYLOAD_TYPE" ]]; then
+            [[ "$PAYLOAD_TYPE" =~ $type_re ]] || {
+              echo '::error::Invalid type; expected a short catalog category name'
+              exit 1
+            }
+            [[ "$PAYLOAD_TYPE" != *'..'* ]] || {
+              echo '::error::Invalid type; consecutive dots are not allowed'
+              exit 1
+            }
           fi
 
-      - name: Delete Catalog Filters
-        run: |
-          filterType="${{ github.event.client_payload.type }}"
-          if [[ $filterType == "" ]]; then
-              filterType="wasm filter"
-          fi
-          filename="${{ github.event.client_payload.filter_id }}"
-          if [[ $filename != "" ]]; then
-            rm -rf "$MESHERY_CATALOG_FILES_DIR/$filename"
-            rm -f ./collections/_catalog/"$(echo $filterType | tr '[:upper:]' '[:lower:]')"/$filename.md
-          else
-            echo "No Filters to delete"
+          pattern_type="${PAYLOAD_TYPE:-Deployment}"
+          filter_type="${PAYLOAD_TYPE:-wasm filter}"
+          echo "Pattern category hint: $pattern_type"
+          echo "Filter category hint: $filter_type"
+
+          workspace_root=$(pwd -P)
+          catalog_base=$(realpath -e catalog)
+          collections_base=$(realpath -e collections)
+          patterns_base=$(realpath -e collections/_catalog)
+          filters_base=$(realpath -e collections/_filters)
+
+          [[ "$catalog_base" == "$workspace_root/catalog" ]] || {
+            echo '::error::catalog root is not the expected repository directory'
+            exit 1
+          }
+          [[ "$collections_base" == "$workspace_root/collections" ]] || {
+            echo '::error::collections root is not the expected repository directory'
+            exit 1
+          }
+          [[ "$patterns_base" == "$collections_base/_catalog" ]] || {
+            echo '::error::_catalog root is not the expected repository directory'
+            exit 1
+          }
+          [[ "$filters_base" == "$collections_base/_filters" ]] || {
+            echo '::error::_filters root is not the expected repository directory'
+            exit 1
+          }
+
+          # Resolve an ID against the repository's actual layout instead of
+          # trusting the dispatcher's category string. Fail closed on duplicates.
+          if [[ -n "$PATTERN_ID" ]]; then
+            [[ "$PATTERN_ID" =~ $uuid_re ]] || {
+              echo '::error::Invalid pattern_id; expected a UUID'
+              exit 1
+            }
+            PATTERN_ID=${PATTERN_ID,,}
+            pattern_docs=()
+            shopt -s nullglob
+
+            for category in "$patterns_base"/*/; do
+              [[ -L "${category%/}" ]] && {
+                echo '::error::Symlinked pattern category directory'
+                exit 1
+              }
+
+              category_real=$(realpath -e "$category")
+              [[ "$category_real" == "$patterns_base/"* ]] || {
+                echo '::error::Pattern category escapes _catalog'
+                exit 1
+              }
+
+              candidate="${category%/}/$PATTERN_ID.md"
+              if [[ -e "$candidate" || -L "$candidate" ]]; then
+                candidate_real=$(realpath -m "$candidate")
+                [[ "$candidate_real" == "$category_real/"* ]] || {
+                  echo '::error::Pattern document escapes its category'
+                  exit 1
+                }
+                pattern_docs+=("$candidate")
+              fi
+            done
+
+            pattern_dir="$catalog_base/$PATTERN_ID"
+            if [[ -L "$pattern_dir" ]]; then
+              echo '::error::Pattern artifact directory must not be a symlink'
+              exit 1
+            fi
+
+            if [[ -e "$pattern_dir" ]]; then
+              pattern_dir_real=$(realpath -e "$pattern_dir")
+              [[ "$pattern_dir_real" == "$catalog_base/"* ]] || {
+                echo '::error::Pattern artifact escapes catalog'
+                exit 1
+              }
+              [[ -d "$pattern_dir_real" ]] || {
+                echo '::error::Pattern artifact is not a directory'
+                exit 1
+              }
+            fi
+
+            (( ${#pattern_docs[@]} <= 1 )) || {
+              echo '::error::Pattern ID occurs in multiple category documents; refusing ambiguous deletion'
+              exit 1
+            }
+
+            if (( ${#pattern_docs[@]} == 1 )); then
+              rm -f -- "${pattern_docs[0]}"
+            fi
+
+            if [[ -d "$pattern_dir" ]]; then
+              rm -rf -- "$pattern_dir"
+            fi
           fi
 
-      - name: Pull changes from remote
-        run: git pull origin master
+          if [[ -n "$FILTER_ID" ]]; then
+            [[ "$FILTER_ID" =~ $uuid_re ]] || {
+              echo '::error::Invalid filter_id; expected a UUID'
+              exit 1
+            }
+            FILTER_ID=${FILTER_ID,,}
+            filter_docs=()
+            shopt -s nullglob
 
-      - name: Commit
-        uses: stefanzweifel/git-auto-commit-action@v4
+            # Legacy flat filter documents.
+            flat_candidate="$filters_base/$FILTER_ID.md"
+            if [[ -e "$flat_candidate" || -L "$flat_candidate" ]]; then
+              flat_real=$(realpath -m "$flat_candidate")
+              [[ "$flat_real" == "$filters_base/"* ]] || {
+                echo '::error::Legacy filter document escapes _filters'
+                exit 1
+              }
+              filter_docs+=("$flat_candidate")
+            fi
+
+            # Categorized filter documents.
+            for category in "$filters_base"/*/; do
+              [[ -L "${category%/}" ]] && {
+                echo '::error::Symlinked filter category directory'
+                exit 1
+              }
+
+              category_real=$(realpath -e "$category")
+              [[ "$category_real" == "$filters_base/"* ]] || {
+                echo '::error::Filter category escapes _filters'
+                exit 1
+              }
+
+              candidate="${category%/}/$FILTER_ID.md"
+              if [[ -e "$candidate" || -L "$candidate" ]]; then
+                candidate_real=$(realpath -m "$candidate")
+                [[ "$candidate_real" == "$category_real/"* ]] || {
+                  echo '::error::Filter document escapes its category'
+                  exit 1
+                }
+                filter_docs+=("$candidate")
+              fi
+            done
+
+            # Filter artifacts are YAML files at catalog/<UUID>.yaml.
+            # Never remove catalog/<UUID>, which is a pattern directory.
+            filter_yaml="$catalog_base/$FILTER_ID.yaml"
+
+            if [[ -L "$filter_yaml" ]]; then
+              filter_yaml_real=$(realpath -m "$filter_yaml")
+              [[ "$filter_yaml_real" == "$catalog_base/"* ]] || {
+                echo '::error::Filter YAML symlink escapes catalog'
+                exit 1
+              }
+            elif [[ -e "$filter_yaml" ]]; then
+              filter_yaml_real=$(realpath -e "$filter_yaml")
+              [[ "$filter_yaml_real" == "$catalog_base/"* ]] || {
+                echo '::error::Filter YAML escapes catalog'
+                exit 1
+              }
+              [[ -f "$filter_yaml_real" ]] || {
+                echo '::error::Filter artifact is not a regular file'
+                exit 1
+              }
+            fi
+
+            (( ${#filter_docs[@]} <= 1 )) || {
+              echo '::error::Filter ID occurs in multiple documents; refusing ambiguous deletion'
+              exit 1
+            }
+
+            if (( ${#filter_docs[@]} == 1 )); then
+              rm -f -- "${filter_docs[0]}"
+            fi
+
+            if [[ -f "$filter_yaml" || -L "$filter_yaml" ]]; then
+              rm -f -- "$filter_yaml"
+            fi
+          fi
+
+          if [[ -z "$PATTERN_ID" && -z "$FILTER_ID" ]]; then
+            echo 'No pattern_id or filter_id supplied; nothing to delete.'
+          fi
+
+      - name: Commit changes locally
+        id: auto-commit
+        uses: stefanzweifel/git-auto-commit-action@04702edda442b2e678b25b537cec683a1493fcb9 # v7.1.0
         with:
-          file_pattern: catalog/* collections/_catalog/*
+          file_pattern: catalog/* collections/_catalog/* collections/_filters/*
+          disable_globbing: true
           commit_user_name: l5io
           commit_user_email: ci@meshery.io
-          commit_author: ${{ github.actor }} <${{ github.actor }}@users.noreply.github.com>
           commit_options: '--signoff'
           commit_message: '[Catalog] Update Catalog items'
+          branch: master
+          skip_fetch: true
+          skip_push: true
+
+      - name: Push rebased changes to master
+        if: steps.auto-commit.outputs.changes_detected == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          [[ -n "${GH_TOKEN:-}" ]] || {
+            echo '::error::GH_ACCESS_TOKEN is not configured'
+            exit 1
+          }
+
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+
+          git config user.name "l5io"
+          git config user.email "ci@meshery.io"
+
+          for attempt in 1 2 3; do
+            fetch_log=$(mktemp)
+
+            if ! git fetch origin master:refs/remotes/origin/master >"$fetch_log" 2>&1; then
+              cat "$fetch_log" >&2
+
+              if grep -Eqi 'authentication failed|permission denied|HTTP 401|HTTP 403|repository not found' "$fetch_log"; then
+                rm -f "$fetch_log"
+                echo '::error::Fetch failed due to authentication or access; not retrying'
+                exit 1
+              fi
+
+              rm -f "$fetch_log"
+              (( attempt < 3 )) || {
+                echo '::error::Fetch failed after three attempts'
+                exit 1
+              }
+
+              sleep $((attempt * 2))
+              continue
+            fi
+
+            rm -f "$fetch_log"
+
+            if ! git rebase origin/master; then
+              git rebase --abort || true
+              echo '::error::Rebase conflict; refusing to overwrite remote changes'
+              exit 1
+            fi
+
+            push_log=$(mktemp)
+
+            if GIT_CONFIG_COUNT=1 \
+              GIT_CONFIG_KEY_0='http.https://github.com/.extraheader' \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+              git push origin HEAD:master >"$push_log" 2>&1; then
+              cat "$push_log"
+              rm -f "$push_log"
+              exit 0
+            fi
+
+            cat "$push_log" >&2
+
+            if grep -Eqi 'protected branch|GH006|GH013|permission to .* denied|write access to repository not granted|authentication failed|HTTP 401|HTTP 403|hook declined|required status check' "$push_log"; then
+              rm -f "$push_log"
+              echo '::error::Push rejected by permissions or branch protection; not retrying'
+              exit 1
+            fi
+
+            if ! grep -Eqi 'non-fast-forward|fetch first|stale info|failed to push some refs|could not resolve host|connection timed out|connection reset|HTTP 5[0-9][0-9]|HTTP 429|returned error: 429|TLS connection' "$push_log"; then
+              rm -f "$push_log"
+              echo '::error::Push failed for an unclassified reason; not retrying'
+              exit 1
+            fi
+
+            rm -f "$push_log"
+
+            (( attempt < 3 )) || {
+              echo '::error::Transient push/race failure persisted after three attempts'
+              exit 1
+            }
+
+            sleep $((attempt * 2))
+          done
