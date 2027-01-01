@@ -17,9 +17,10 @@
 
 
         {% assign raw_download_link = type.downloadLink | append: '' | strip %}
+        {% assign raw_download_link_lc = raw_download_link | downcase %}
         {% assign has_safe_download = true %}
         {% if pattern.filterInfo %}
-          {% if raw_download_link == "" or raw_download_link contains ".." or raw_download_link contains "\\" or raw_download_link contains "//" %}
+          {% if raw_download_link == "" or raw_download_link contains ".." or raw_download_link_lc contains "%2e" or raw_download_link contains "\\" or raw_download_link contains "//" %}
             {% assign has_safe_download = false %}
           {% endif %}
           {% assign download_path = '/catalog/' | append: raw_download_link %}
@@ -48,11 +49,10 @@
           {% capture safe_copy_url %}{% include safe-url.html url=type.URL %}{% endcapture %}
           {% assign safe_copy_url = safe_copy_url | strip %}
           {% if safe_copy_url != "" %}
-          <button type="button" class="btn tooltip-modal" data-clipboard-text="{{ safe_copy_url | escape }}"
-            onmouseout="resetCopyText(this)" style="background: transparent; border: 0; padding: 0;">
-            <span class="import import-brand-tertiary copy-url-btn" style="width: 7rem; display: inline-flex; align-items: center; justify-content: center;">
-              Copy URL
-            </span>
+          <button type="button" class="btn tooltip-modal import import-brand-tertiary copy-url-btn" style="width: 7rem;"
+            data-clipboard-text="{{ safe_copy_url | escape }}"
+            onmouseout="resetCopyText(this)">
+            Copy URL
           </button>
           {% else %}
           <button type="button" class="import-disabled copy-url-btn" style="width: 7rem;" disabled>

@@ -19,8 +19,18 @@ function createLiquid() {
     strictFilters: true,
     jekyllInclude: true,
   });
+  const safeUriAscii = new Set(
+    "!#$&'()*+,-./0123456789:;=?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz~".split('')
+  );
   engine.registerFilter('relative_url', (val) => String(val || ''));
-  engine.registerFilter('uri_escape', (val) => encodeURIComponent(String(val || '')));
+  engine.registerFilter('uri_escape', (val) =>
+    String(val ?? '').replace(/%[0-9A-Fa-f]{2}|[^]/gu, (token) => {
+      if (token.length === 3 && token[0] === '%') return token;
+      const code = token.codePointAt(0);
+      if (code < 0x80 && safeUriAscii.has(token)) return token;
+      return Array.from(Buffer.from(token, 'utf8'), (b) => `%${b.toString(16).toUpperCase().padStart(2, '0')}`).join('');
+    })
+  );
   engine.registerFilter('slugify', (val) =>
     String(val || '')
       .toLowerCase()
@@ -81,22 +91,31 @@ test('individual-component removes stray backtick and wraps snapshot preview in 
 test('copy-and-download blocks downloadLink traversal, avoids nested anchor buttons, and disables fallback buttons', () => {
   const tpl = read('_includes', 'copy-and-download.html');
 
-  const traversalHtml = liquid.parseAndRenderSync(tpl, {
-    pattern: {
-      patternId: 'id-1',
-      name: '../evil/name',
-      publishedVersion: '0.0.1',
-      downloadLink: '../../etc/passwd',
-      URL: 'https://meshery.io/catalog/id-1/design.yml',
-      filterInfo: true,
-    },
-    site: { baseurl: '' },
-  });
-  assert.doesNotMatch(traversalHtml, /etc\/passwd/);
-  assert.match(traversalHtml, /<button type="button" class="import-disabled" disabled>Download<\/button>/);
-  assert.match(traversalHtml, /mode=design&amp;type=catalog&amp;id=id-1/);
-  assert.doesNotMatch(traversalHtml, /<a\b[^>]*>\s*<button\b/);
-  assert.doesNotMatch(traversalHtml, /id="copy-url"/);
+  for (const downloadLink of [
+    '../../etc/passwd',
+    '%2e%2e/%2e%2e/etc/passwd',
+    '%2e./etc/passwd',
+    '.%2e/etc/passwd',
+    '%2E%2E/etc/passwd',
+  ]) {
+    const traversalHtml = liquid.parseAndRenderSync(tpl, {
+      pattern: {
+        patternId: 'id-1',
+        name: '../evil/name',
+        publishedVersion: '0.0.1',
+        downloadLink,
+        URL: 'https://meshery.io/catalog/id-1/design.yml',
+        filterInfo: true,
+      },
+      site: { baseurl: '' },
+    });
+    assert.doesNotMatch(traversalHtml, /etc\/passwd/, `traversal allowed for ${downloadLink}`);
+    assert.match(traversalHtml, /<button type="button" class="import-disabled" disabled>Download<\/button>/);
+    assert.match(traversalHtml, /mode=design&amp;type=catalog&amp;id=id-1/);
+    assert.doesNotMatch(traversalHtml, /<a\b[^>]*>\s*<button\b/);
+    assert.doesNotMatch(traversalHtml, /id="copy-url"/);
+    assert.doesNotMatch(traversalHtml, /data-clipboard-target="#copy-url"/);
+  }
 
   const validHtml = liquid.parseAndRenderSync(tpl, {
     pattern: {
@@ -147,8 +166,7 @@ test('sendCloudTelemetry uses the clicked trigger button before falling back to 
 
 test('related-patterns and mini-card escape metadata, encode IDs, block javascript URLs, and match Jekyll 4.4.1', { skip: !hasJekyll }, () => {
   const tpl = read('_includes', 'related-patterns.html');
-  const catalog = [
-    { type: 'deployment', patternId: 'cur-1', name: 'Current', url: '/catalog/cur' },
+  const relatedDesigns = [
     { type: 'deployment', patternId: 'bad-1', name: 'Evil', url: 'javascript:alert(1)' },
     {
       type: 'deployment',
@@ -156,16 +174,34 @@ test('related-patterns and mini-card escape metadata, encode IDs, block javascri
       name: 'Peer <img src=x onerror=alert(1)>',
       url: '/catalog/deployment/peer',
     },
+    {
+      type: 'deployment',
+      patternId: 'peer-1',
+      name: 'Control Peer',
+      url: '/catalog/deployment/peer-1',
+    },
   ];
+  const pattern = {
+    type: 'deployment',
+    patternId: 'cur-1',
+    name: 'Current',
+    url: '/catalog/cur',
+    related_designs: relatedDesigns,
+  };
+  const extractImgSrcs = (html) =>
+    [...html.matchAll(/<img[^>]*\ssrc="([^"]*)"/g)].map((match) => match[1]);
+
   const html = liquid.parseAndRenderSync(tpl, {
-    pattern: catalog[0],
-    site: { baseurl: '', catalog },
+    pattern,
+    site: { baseurl: '' },
   });
 
   assert.doesNotMatch(html, /javascript:alert\(1\)/);
   assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/);
   assert.match(html, /href="\/catalog\/deployment\/peer"/);
-  assert.match(html, /peer%2F1%3Fx%3D2-light\.png/);
+  assert.match(html, /href="\/catalog\/deployment\/peer-1"/);
+  assert.match(html, /design-assets\/peer\/1\?x=2-light\.png/);
+  assert.match(html, /design-assets\/peer-1-light\.png/);
   assert.match(html, /alt="Peer &lt;img src=x onerror=alert\(1\)&gt;"/);
   assert.match(html, /onerror="this\.onerror=null;/);
 
@@ -179,7 +215,7 @@ test('related-patterns and mini-card escape metadata, encode IDs, block javascri
     site.reset
     parsed = site.liquid_renderer.file("related-patterns.html").parse(payload["tpl"])
     out = parsed.render!(
-      { "site" => { "baseurl" => "", "catalog" => payload["catalog"] }, "pattern" => payload["pattern"] },
+      { "site" => { "baseurl" => "" }, "pattern" => payload["pattern"] },
       :registers => { :site => site },
       :strict_filters => true
     )
@@ -188,11 +224,13 @@ test('related-patterns and mini-card escape metadata, encode IDs, block javascri
   const res = spawnSync('ruby', ['-e', rubyProgram], {
     cwd: root,
     env: rubyEnv,
-    input: JSON.stringify({ root, tpl, catalog, pattern: catalog[0] }),
+    input: JSON.stringify({ root, tpl, pattern }),
     encoding: 'utf8',
   });
   assert.equal(res.status, 0, res.stderr || res.stdout);
   assert.doesNotMatch(res.stdout, /javascript:alert\(1\)/);
   assert.match(res.stdout, /href="\/catalog\/deployment\/peer"/);
+  assert.match(res.stdout, /href="\/catalog\/deployment\/peer-1"/);
   assert.match(res.stdout, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.deepEqual(extractImgSrcs(res.stdout), extractImgSrcs(html));
 });

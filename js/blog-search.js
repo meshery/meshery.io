@@ -477,7 +477,9 @@ function renderResultItem(result, query) {
     categoryHtml += '</span>';
   }
 
-  const formattedDate = date ? new Date(date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+  // The index stores date-only values, which parse as midnight UTC. Format in UTC
+  // too, or readers west of UTC see the previous day.
+  const formattedDate = date ? new Date(date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
   const titleLink = safeUrl
     ? `<a href="${escapeHTML(safeUrl)}">${title}</a>`
     : `<a>${title}</a>`;

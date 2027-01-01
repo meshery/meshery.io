@@ -101,7 +101,7 @@ The mechanics of managing two organizations involve distinct development, testin
 ### Integration Testing
 
 * **Compatibility Testing**: Extensions are tested against multiple core platform versions to ensure compatibility, using guidance for [verifying compatibility](https://docs.meshery.io/extensibility/verify-compatibility) between core platform and extensions.
-* **Automated Pipelines**: GitHub Actions automate testing and snapshot generation, as seen in extensions like [Helm Kanvas Snapshot](https://meshery.io/extensions/helm-kanvas-snapshot).  
+* **Automated Pipelines**: GitHub Actions automate testing and snapshot generation, as seen in extensions like [Helm Kanvas Snapshot](https://meshery.io/extensions/helm-kanvas-snapshot/).  
 * **Performance Testing**: Meshery’s performance management features can be used to benchmark extensions, ensuring they meet efficiency standards.
 
 ### Documentation and Onboarding

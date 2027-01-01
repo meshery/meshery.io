@@ -56,15 +56,27 @@ layout: default
                 <h4>Description:</h4>
                 <p class="program-p">{{ project.description | markdownify }}</p>
 
+                {% if project.outcomes %}
                 <h4>Expected outcomes:</h4>
                 <ol>
                     {% for outcome in project.outcomes %}
-                    <li>{{ outcome }}</li>
+                    <li>{{ outcome | markdownify | remove: '<p>' | remove: '</p>' | strip }}</li>
                     {% endfor %}
                 </ol>
+                {% endif %}
 
                 <ul class="project-list">
+                    {% if project.skills.first %}
+                    <li><b>Recommended Skills:</b>
+                        <ul>
+                            {% for skill in project.skills %}
+                            <li>{{ skill | markdownify | remove: '<p>' | remove: '</p>' | strip }}</li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                    {% else %}
                     <li><b>Recommended Skills:</b> {{ project.skills }}</li>
+                    {% endif %}
                     <li><b>Expected project size:</b> {{ project.size }}</li>
                     <li><b>Mentors:</b>
                         {% for mentor in project.mentors %}

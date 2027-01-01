@@ -1,11 +1,10 @@
-<!-- more conditions will be needed to be added when more patterns are introduced.  -->
-{% for pttrn in site.catalog %}
-    {% if pttrn.type == pattern.type and pttrn.patternId != pattern.patternId %}
-        {% capture safe_pttrn_url %}{% include safe-url.html url=pttrn.url %}{% endcapture %}
-        {% assign safe_pttrn_url = safe_pttrn_url | strip %}
-        {% if safe_pttrn_url != "" %}
-        <a style="text-decoration: none; color:black; width: fit-content;" href="{{ safe_pttrn_url | relative_url | escape }}">{% include partials/mini-card.html %}</a>
-        {% break %}
-        {% endif %}
+{%- comment -%} _plugins/related_designs.rb picks the designs. {%- endcomment -%}
+<div class="related-designs">
+{% for pttrn in pattern.related_designs %}
+    {% capture safe_pttrn_url %}{% include safe-url.html url=pttrn.url %}{% endcapture %}
+    {% assign safe_pttrn_url = safe_pttrn_url | strip %}
+    {% if safe_pttrn_url != "" %}
+    <a style="text-decoration: none; color:black; width: fit-content;" href="{{ safe_pttrn_url | relative_url | escape }}">{% include partials/mini-card.html %}</a>
     {% endif %}
 {% endfor %}
+</div>

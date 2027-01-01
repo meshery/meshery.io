@@ -17,8 +17,8 @@
 							{% endif %}
 					{% endfor %}
 				{% endif %}			
-				<a {% if link.link %}href="{% include relative-src.html src=link.link %}" {% endif %} {% if link.submenu %} {% endif %} class="{{class}}"
-					{% if link.new_window %} target="_blank" {% endif %}>
+				<a {% if link.link and link.link != "" %}href="{% include relative-src.html src=link.link %}" {% else %}href="#" onclick="return false;" {% endif %} {% if link.submenu %} {% endif %} class="{{class}}"
+					{% if link.link and link.link != "" and link.new_window %} target="_blank" {% endif %}>
 					{{ link.name }}
 				</a>
 
