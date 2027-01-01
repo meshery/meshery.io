@@ -195,7 +195,8 @@ test('design cards escape the pattern ID', async () => {
   for (const patternId of ['x9"><b>', 'one-two-x9"><b>-four']) {
     const html = await engine.parseAndRender(card, { pttrn: { name: 'Design', type: 'deployment', patternId } });
     assert.doesNotMatch(html, /x9"|<b>/, `unescaped ID in the card for ${patternId}`);
-    assert.equal(html.match(/x9&#34;&gt;&lt;b&gt;/g)?.length, 2, 'the ID is in the image URL and in the text');
+    assert.match(html, /design-assets\/.*x9%22%3E%3Cb%3E.*-light\.png/, 'the ID is URI-encoded in the image URL');
+    assert.match(html, /<h6 class="modal-pattern-id">[\s\S]*x9&#34;&gt;&lt;b&gt;/, 'the ID is HTML-escaped in the text');
   }
 });
 

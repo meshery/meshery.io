@@ -1,6 +1,10 @@
 {%- comment -%} _plugins/related_designs.rb picks the designs. {%- endcomment -%}
 <div class="related-designs">
 {% for pttrn in pattern.related_designs %}
-    <a style="text-decoration: none; color:black; width: fit-content;" href="{{ pttrn.url | relative_url | escape }}">{% include partials/mini-card.html %}</a>
+    {% capture safe_pttrn_url %}{% include safe-url.html url=pttrn.url %}{% endcapture %}
+    {% assign safe_pttrn_url = safe_pttrn_url | strip %}
+    {% if safe_pttrn_url != "" %}
+    <a style="text-decoration: none; color:black; width: fit-content;" href="{{ safe_pttrn_url | relative_url | escape }}">{% include partials/mini-card.html %}</a>
+    {% endif %}
 {% endfor %}
 </div>
