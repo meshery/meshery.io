@@ -2,8 +2,13 @@ require "cgi"
 
 # Populates Jekyll SEO title and description metadata on catalog design pages
 # from their frontmatter fields (name and URI-encoded patternInfo).
+#
+# The generated frontmatter also sets `image` to an SVG, which jekyll-seo-tag
+# publishes as og:image and twitter:image. Social networks do not show SVG
+# images in link previews, so a PNG is used instead.
 module CatalogPageMetadata
   EMPTY_PLACEHOLDERS = ['""', "''"].freeze
+  SOCIAL_IMAGE = "/assets/images/logos/meshery-gradient.png"
 
   module_function
 
@@ -22,6 +27,7 @@ module CatalogPageMetadata
     return unless document.collection&.label == "catalog"
 
     document.data["title"] = document.data["name"] unless document.data["name"].to_s.empty?
+    document.data["image"] = SOCIAL_IMAGE if document.data["image"].to_s.downcase.end_with?(".svg")
 
     return unless document.data["description"].to_s.strip.empty?
 
