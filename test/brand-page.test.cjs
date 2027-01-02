@@ -108,7 +108,7 @@ test('Brand stylesheet preserves download-button typography and styles h2/h3 hea
   assert.match(brandScss, /\.content-body-section\s+h3(?=\s*(?:,|\{))/);
   assert.match(
     brandScss,
-    /@media\s*\(max-width:\s*768px\)\s*\{\s*h1,\s*\.content-body-section\s+h2\s*\{/
+    /@media\s*\(max-width:\s*768px\)\s*\{\s*h1,\s*\.content-body-section\s+h2\s*\{[^}]*?(?:^|[;\s])font-size:\s*24px;/m
   );
   assert.match(
     brandScss,
