@@ -787,6 +787,23 @@ function renderSearchIndex(posts) {
   return JSON.parse(liquid.parseAndRenderSync(template, { site: { posts } }));
 }
 
+test('search.json keeps words apart where an excerpt has line breaks', () => {
+  const [post] = renderSearchIndex([
+    {
+      id: '/2025/10/31/registry-support',
+      title: 'Registry Support in Meshery UI',
+      url: '/blog/registry-support/',
+      date: new Date('2025-10-31T00:00:00Z'),
+      author: 'Meshery Authors',
+      categories: ['meshery'],
+      excerpt: '<h2>Introduction</h2>\n<p>The Meshery Registry stores\nmodels.</p>\n',
+      content: '<h2>Introduction</h2>\n<p>The Meshery Registry stores\nmodels.</p>\n',
+    },
+  ]);
+
+  assert.equal(post.excerpt, 'Introduction The Meshery Registry stores models.');
+});
+
 test('search.json indexes full post content so words late in a post are found', () => {
   const intro = 'Today, at KubeCon + CloudNativeCon Europe 2026, Meshery maintainers announced v1.0. '.repeat(6);
   const index = renderSearchIndex([
