@@ -67,7 +67,8 @@
         {%- capture design_eligible -%}{%- include catalog-design-eligibility.html -%}{%- endcapture -%}
         {% if design_eligible == "1" %}
         {% assign desc = d.patternInfo | url_decode | strip_html | normalize_whitespace | strip %}
-        {% assign techs = d.compatibility | join: "|" | downcase %}
+        {% assign technologies = d.technologies | default: d.compatibility %}
+        {% assign techs = technologies | join: "|" | downcase %}
         {% assign clean_name = d.name | strip %}
         {% assign clean_name_suffix = clean_name | slice: -4, 4 %}
         {% if clean_name_suffix == ".tgz" %}
@@ -86,8 +87,8 @@
               <h3 class="cstore-name">{{ clean_name | escape }}</h3>
               <p class="cstore-desc">{% if desc != "" %}{{ desc | truncate: 120 | escape }}{% else %}No description provided yet.{% endif %}</p>
               <ul class="cstore-chips" aria-label="Technologies">
-                {% for t in d.compatibility limit: 3 %}<li>{{ t | escape }}</li>{% endfor %}
-                {% if d.compatibility.size > 3 %}<li>+{{ d.compatibility.size | minus: 3 }}</li>{% endif %}
+                {% for t in technologies limit: 3 %}<li>{{ t | escape }}</li>{% endfor %}
+                {% if technologies.size > 3 %}<li>+{{ technologies.size | minus: 3 }}</li>{% endif %}
               </ul>
               <p class="cstore-meta">{% if d.userName %}By {{ d.userName | escape }}{% endif %}{% if d.createdAt %} <span aria-hidden="true">&middot;</span> {{ d.createdAt | date: "%b %-d, %Y" }}{% endif %}</p>
             </div>
