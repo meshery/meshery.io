@@ -7,7 +7,10 @@ layout: default
 <div class="page text-container gsoc-page">
     <div class="program-heading">
         <h1>{{ page.title }}</h1>
+        {% assign subtitle = page.subtitle | default: "" | strip %}
+        {% if subtitle != "" %}
         <h2 class="sub_headings">{{ page.subtitle }}</h2>
+        {% endif %}
     </div>
 
     <div class="program">
@@ -54,7 +57,7 @@ layout: default
                 <h3 class="project-title">{{ project.title }}</h3>
 
                 <h4>Description:</h4>
-                <p class="program-p">{{ project.description | markdownify }}</p>
+                <div class="program-p">{{ project.description | markdownify }}</div>
 
                 {% if project.outcomes %}
                 <h4>Expected outcomes:</h4>
@@ -88,9 +91,7 @@ layout: default
             </div>
             {% endfor %}
         </div>
-        <a href="https://slack.meshery.io">
-            <input type="button" value="Join Slack" class="participate-button" />
-        </a>
+        <a href="https://slack.meshery.io" class="participate-button">Join Slack</a>
     </div>
 </div>
 <a id="button-scroll-to-up" href="#" title="Scroll to top" aria-label="scroll to top" style="text-decoration: none; color: var(--color-white);"></a>
