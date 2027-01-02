@@ -1,7 +1,7 @@
-document.addEventListener("DOMContentLoaded", function () {
+function initCatalogReadMore() {
   const contentElements = document.querySelectorAll(".contentdata");
   contentElements.forEach(content => {
-    const readMore = content.parentElement.querySelector(".read-more");
+    const readMore = content.parentElement && content.parentElement.querySelector(".read-more");
 
     if (!readMore) return;
 
@@ -13,7 +13,15 @@ document.addEventListener("DOMContentLoaded", function () {
       readMore.style.display = 'none';
     }
   });
-});
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initCatalogReadMore);
+  } else {
+    initCatalogReadMore();
+  }
+}
 
 function getNumberOfLines(element) {
   const clone = element.cloneNode(true);
@@ -22,11 +30,15 @@ function getNumberOfLines(element) {
   clone.style.overflow = 'visible';
   document.body.appendChild(clone);
 
-  const lineHeight = parseFloat(window.getComputedStyle(clone).lineHeight);
+  const computed = window.getComputedStyle(clone);
+  let lineHeight = parseFloat(computed.lineHeight);
+  if (!Number.isFinite(lineHeight) || lineHeight <= 0) {
+    const fontSize = parseFloat(computed.fontSize);
+    lineHeight = Number.isFinite(fontSize) && fontSize > 0 ? fontSize * 1.2 : 1;
+  }
   const height = clone.clientHeight;
 
   document.body.removeChild(clone);
 
-  const numberOfLines = Math.round(height / lineHeight);
-  return numberOfLines;
+  return Math.round(height / lineHeight);
 }
