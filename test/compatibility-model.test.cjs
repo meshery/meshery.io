@@ -45,6 +45,7 @@ function createLiquid(baseurl = '') {
   );
   engine.registerFilter('url_decode', (val) => decodeURIComponent(String(val ?? '')));
   engine.registerFilter('markdownify', (val) => String(val ?? ''));
+  engine.registerFilter('safe_markdownify', (val) => String(val ?? ''));
   const safeUriAscii = new Set(
     "!#$&'()*+,-./0123456789:;=?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz~".split('')
   );

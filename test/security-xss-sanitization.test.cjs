@@ -49,6 +49,7 @@ function createLiquid() {
       .replace(/^-+|-+$/g, '')
   );
   engine.registerFilter('markdownify', (str) => String(str ?? ''));
+  engine.registerFilter('safe_markdownify', (str) => String(str ?? ''));
   engine.registerFilter('jsonify', (val) => JSON.stringify(val));
   engine.registerFilter('where', (items, key, value) =>
     Array.isArray(items) ? items.filter((item) => item && item[key] === value) : []
