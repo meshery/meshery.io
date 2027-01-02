@@ -53,7 +53,9 @@ function attr(tag, name) {
 }
 
 function stripBaseUrl(assetPath) {
-  return assetPath.replace(/^(?:\{\{\s*site\.baseurl\s*\}\})?\//, '');
+  const match = assetPath.match(/^(?:\{\{\s*site\.baseurl\s*\}\})?\/(.+)$/);
+  assert.ok(match, `Expected root-relative or site.baseurl-prefixed asset URL, got: ${assetPath}`);
+  return match[1];
 }
 
 test('Brand page avoids duplicate logo-dark-light IDs and uses valid themed dark/light assets', () => {
@@ -92,9 +94,9 @@ test('Brand page download CTAs avoid nested buttons inside anchor links', () => 
 });
 
 test('Brand stylesheet preserves download-button typography and styles h2/h3 headings', () => {
-  assert.match(brandScss, /\.download-button\s*\{[\s\S]*?font-family:\s*"Open Sans"/);
+  assert.match(brandScss, /\.download-button\s*\{[^}]*?font-family:\s*"Open Sans"/);
   assert.match(brandScss, /\.content-body-section\s+h2\b/);
   assert.match(brandScss, /\.content-body-section\s+h3\b/);
   assert.match(brandScss, /\.download-button:focus-visible\b/);
-  assert.match(brandScss, /\.download-button:hover[\s\S]*?color:\s*#000;/);
+  assert.match(brandScss, /\.download-button:hover[^{]*\{[^}]*?color:\s*#000;/);
 });
