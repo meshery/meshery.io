@@ -8,7 +8,8 @@ const path = require('node:path');
 const { test } = require('node:test');
 
 const repoRoot = path.join(__dirname, '..');
-const pluginPath = path.join(repoRoot, '_plugins', 'design_technologies.rb');
+// The plugin uses the other names of models from related_designs.rb.
+const plugins = ['design_technologies.rb', 'related_designs.rb'].map((name) => path.join('_plugins', name));
 
 function buildRubyEnv() {
   const bundleBase = path.join(repoRoot, 'vendor', 'bundle', 'ruby');
@@ -52,7 +53,11 @@ const designs = {
   },
   'names-not-slugs': {
     compatibility: [],
-    file: designFile(component('Kubernetes'), component('Istio Base'), component('istio-base')),
+    file: designFile(component('Kubernetes'), component('AWS'), component('Istio Base'), component('Istio')),
+  },
+  'two-names': {
+    compatibility: ['Istio', 'Kubernetes'],
+    file: designFile(component('kubernetes'), component('istio-base')),
   },
   'custom-model': { compatibility: [], file: designFile(component('my-model')) },
   'yaml-file': {
@@ -78,7 +83,10 @@ function buildSite(t) {
   };
 
   fs.cpSync(path.join(repoRoot, '_includes'), path.join(source, '_includes'), { recursive: true });
-  if (fs.existsSync(pluginPath)) write('_plugins/design_technologies.rb', fs.readFileSync(pluginPath));
+  for (const plugin of plugins) {
+    const file = path.join(repoRoot, plugin);
+    if (fs.existsSync(file)) write(plugin, fs.readFileSync(file));
+  }
   write('_layouts/item.html', '{% include partials/individual-component.html %}');
   write('designs.html', '---\n---\n{% assign designs = site.catalog %}{% include catalog-store.html %}');
 
@@ -139,7 +147,8 @@ test('the catalog lists the models that a design is built from', { skip: !hasJek
   const expected = {
     'wrong-tag': ['aws-ec2-controller', 'kubernetes'],
     'older-file': ['kubernetes', 'aws', 'istio-base'],
-    'names-not-slugs': ['istio-base', 'kubernetes'],
+    'names-not-slugs': ['istio-base', 'aws', 'kubernetes'],
+    'two-names': ['istio-base', 'kubernetes'],
     'custom-model': ['my-model'],
     'yaml-file': ['kubernetes'],
     'odd-components': ['aws'],
@@ -154,15 +163,18 @@ test('the catalog lists the models that a design is built from', { skip: !hasJek
   }
   assert.deepEqual(chips('wrong-tag'), ['aws-ec2-controller', 'kubernetes']);
   assert.deepEqual(chips('older-file'), ['Kubernetes', 'aws', 'istio-base']);
+  assert.deepEqual(chips('two-names'), ['istio-base', 'Kubernetes']);
 
   // The "Compatibility" section still shows only the list from Meshery Cloud.
-  const compatibility = pages['wrong-tag'].match(/<h3>Compatibility:<\/h3>([\s\S]*?)<div class="modal-image-container">/)[1];
-  assert.match(compatibility, /alt="aws-ec2-controller"/);
-  assert.doesNotMatch(compatibility, /alt="kubernetes"/);
+  const compatibility = (id) =>
+    pages[id].match(/<h3>Compatibility:<\/h3>([\s\S]*?)<div class="modal-image-container">/)[1];
+  assert.match(compatibility('wrong-tag'), /alt="aws-ec2-controller"/);
+  assert.doesNotMatch(compatibility('wrong-tag'), /alt="kubernetes"/);
+  assert.match(compatibility('two-names'), /alt="Istio"/);
 
   // A file that cannot be read is reported, and the build goes on.
   for (const id of ['broken-file', 'missing-file', 'missing-version']) {
     assert.match(warnings, new RegExp(`Design Technologies: .*${id}`));
   }
-  assert.doesNotMatch(warnings, /Design Technologies: .*(wrong-tag|older-file|names-not-slugs|custom-model|yaml-file|odd-components)/);
+  assert.doesNotMatch(warnings, /Design Technologies: .*(wrong-tag|older-file|names-not-slugs|two-names|custom-model|yaml-file|odd-components)/);
 });

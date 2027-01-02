@@ -30,13 +30,19 @@ module DesignTechnologies
     YAML.safe_load(text, permitted_classes: [Date, Time], aliases: true)
   end
 
+  # Some names stand for the same model, such as "Istio" and "istio-base". Use the
+  # name of the model page for all of them, so that the filter has one entry.
+  def page_name(name)
+    RelatedDesigns::MODEL_ALIASES.fetch(Jekyll::Utils.slugify(name.to_s), name)
+  end
+
   # Newer design files name the model in "modelReference", older ones in "model".
   # The name is not always a slug, but the model pages and the filter use slugs.
   def model_name(component)
     return unless component.is_a?(Hash)
 
     models = component.values_at("modelReference", "model").grep(Hash)
-    models.map { |model| Jekyll::Utils.slugify(model["name"].to_s) }.find { |name| !name.empty? }
+    models.map { |model| page_name(Jekyll::Utils.slugify(model["name"].to_s)) }.find { |name| !name.empty? }
   end
 
   # The models of the components, the most used ones first.
@@ -63,7 +69,8 @@ module DesignTechnologies
     known = (docs["models"] + docs["custom-models"]).map { |model| model.data["slug"] } - DRAWING_MODELS
 
     docs["catalog"].each do |document|
-      names = Array(document.data["compatibility"]) + (models_in_file(site, document) & known)
+      listed = Array(document.data["compatibility"]).map { |name| page_name(name) }
+      names = listed + (models_in_file(site, document) & known)
       document.data["technologies"] = names.uniq { |name| Jekyll::Utils.slugify(name.to_s) }
     end
   end
