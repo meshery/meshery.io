@@ -102,7 +102,8 @@ jobs:
       # Filter generation remains disabled in the upstream workflow. This
       # workflow therefore does not regenerate or synchronize filter records.
 
-      - name: Sync catalog directories to docs
+      - id: sync_catalog_docs
+        name: Sync catalog directories to docs
         run: |
           set -euo pipefail
 
@@ -110,11 +111,13 @@ jobs:
           rsync -av --delete meshery.io/catalog/ meshery/docs/data/catalog/
 
       # Cross-repository push behavior is intentionally unchanged; see #3506.
-      - name: Pull latest changes from meshery/meshery
+      - id: pull_meshery_docs
+        name: Pull latest changes from meshery/meshery
         working-directory: ./meshery
         run: git pull origin master
 
-      - name: Commit changes to meshery/meshery repo
+      - id: commit_meshery_docs
+        name: Commit changes to meshery/meshery repo
         uses: stefanzweifel/git-auto-commit-action@04702edda442b2e678b25b537cec683a1493fcb9 # v7.1.0
         with:
           repository: ./meshery
@@ -139,7 +142,8 @@ jobs:
           skip_fetch: true
           skip_push: true
 
-      - name: Push rebased changes to meshery.io master
+      - id: push_mesheryio
+        name: Push rebased changes to meshery.io master
         if: steps.auto-commit-mesheryio.outputs.changes_detected == 'true'
         working-directory: ./meshery.io
         env:
@@ -244,7 +248,15 @@ jobs:
             Run        : ${{ github.workflow }} / job ${{ github.job }} (run #${{ github.run_number }})
             Actor      : ${{ github.actor }}
 
-            Review the run logs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-            The attached err.txt contains stderr captured from the Go catalog generator.
+            Step outcomes:
+            - Update Catalog Patterns in Go       : ${{ steps.update_catalog_patterns.outcome }}
+            - Sync catalog directories to docs    : ${{ steps.sync_catalog_docs.outcome }}
+            - Pull latest changes from meshery    : ${{ steps.pull_meshery_docs.outcome }}
+            - Commit changes to meshery/meshery   : ${{ steps.commit_meshery_docs.outcome }}
+            - Commit changes to meshery.io        : ${{ steps.auto-commit-mesheryio.outcome }}
+            - Push rebased changes to meshery.io  : ${{ steps.push_mesheryio.outcome }}
 
-          attachments: ${{ github.workspace }}/err.txt
+            Review the run logs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            ${{ steps.update_catalog_patterns.outcome == 'failure' && 'The attached err.txt contains stderr captured from the Go catalog generator.' || 'Catalog generation did not fail; no err.txt attachment is included.' }}
+
+          attachments: ${{ steps.update_catalog_patterns.outcome == 'failure' && format('{0}/err.txt', github.workspace) || '' }}
