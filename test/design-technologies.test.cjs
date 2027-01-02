@@ -50,6 +50,10 @@ const designs = {
       olderComponent('no-page')
     ),
   },
+  'names-not-slugs': {
+    compatibility: [],
+    file: designFile(component('Kubernetes'), component('Istio Base'), component('istio-base')),
+  },
   'custom-model': { compatibility: [], file: designFile(component('my-model')) },
   'yaml-file': {
     compatibility: null,
@@ -135,6 +139,7 @@ test('the catalog lists the models that a design is built from', { skip: !hasJek
   const expected = {
     'wrong-tag': ['aws-ec2-controller', 'kubernetes'],
     'older-file': ['kubernetes', 'aws', 'istio-base'],
+    'names-not-slugs': ['istio-base', 'kubernetes'],
     'custom-model': ['my-model'],
     'yaml-file': ['kubernetes'],
     'odd-components': ['aws'],
@@ -159,5 +164,5 @@ test('the catalog lists the models that a design is built from', { skip: !hasJek
   for (const id of ['broken-file', 'missing-file', 'missing-version']) {
     assert.match(warnings, new RegExp(`Design Technologies: .*${id}`));
   }
-  assert.doesNotMatch(warnings, /Design Technologies: .*(wrong-tag|older-file|custom-model|yaml-file|odd-components)/);
+  assert.doesNotMatch(warnings, /Design Technologies: .*(wrong-tag|older-file|names-not-slugs|custom-model|yaml-file|odd-components)/);
 });

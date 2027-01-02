@@ -31,10 +31,12 @@ module DesignTechnologies
   end
 
   # Newer design files name the model in "modelReference", older ones in "model".
+  # The name is not always a slug, but the model pages and the filter use slugs.
   def model_name(component)
     return unless component.is_a?(Hash)
 
-    component.values_at("modelReference", "model").grep(Hash).map { |model| model["name"].to_s }.find { |name| !name.empty? }
+    models = component.values_at("modelReference", "model").grep(Hash)
+    models.map { |model| Jekyll::Utils.slugify(model["name"].to_s) }.find { |name| !name.empty? }
   end
 
   # The models of the components, the most used ones first.
