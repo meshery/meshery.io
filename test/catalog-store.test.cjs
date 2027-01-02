@@ -58,7 +58,7 @@ function element(properties = {}) {
   };
 }
 
-function runCatalog(cards, sortBy, query = '') {
+function runCatalog(cards, sortBy, query = '', technology = '') {
   const grid = element();
   let gridCards = cards.slice();
   grid.querySelectorAll = (selector) => (selector === '.cstore-card' ? gridCards.slice() : []);
@@ -107,6 +107,7 @@ function runCatalog(cards, sortBy, query = '') {
   };
   const params = new URLSearchParams({ sort: sortBy });
   if (query) params.set('q', query);
+  if (technology) params.set('technology', technology);
   const location = { search: `?${params}`, pathname: '/catalog' };
   const context = {
     URLSearchParams,
@@ -118,7 +119,7 @@ function runCatalog(cards, sortBy, query = '') {
   };
 
   vm.runInNewContext(catalogScript, context);
-  return { categoryBox: elements['cstore-cats'], grid, sort, root };
+  return { active: elements['cstore-active'], categoryBox: elements['cstore-cats'], grid, sort, root };
 }
 
 function card(name, heading, alt, type = '', text = '') {
@@ -365,6 +366,27 @@ test('Catalog search matches every query word in any order', () => {
 
   // A design missing any one of the words is not shown.
   assert.deepEqual(search('wordpress redis'), []);
+});
+
+test('Catalog links with another name of a model filter by that model', () => {
+  const open = (technology, tech) => {
+    const cards = [card('Match', 'Match', ''), card('Other', 'Other', '')];
+    cards[0].dataset.tech = `kubernetes|${tech}`;
+    cards[1].dataset.tech = 'aws';
+    const { active, grid } = runCatalog(cards, 'az', '', technology);
+    return { shown: shownTitles(grid), filters: active.children.length };
+  };
+  const include = fs.readFileSync(path.join(__dirname, '..', '_includes', 'partials', 'compatibility-model.html'), 'utf8');
+  const aliases = [...include.matchAll(/if item_slug == "([^"]+)" -%}\s*{%- assign model_slug = "([^"]+)"/g)];
+
+  assert.ok(aliases.length > 0, 'no other names found');
+  for (const [, alias, name] of aliases) {
+    assert.deepEqual(open(alias, name), { shown: ['Match'], filters: 1 }, alias);
+    // Both names together are one filter.
+    assert.deepEqual(open(`${alias},${name}`, name), { shown: ['Match'], filters: 1 }, `${alias} and ${name}`);
+  }
+  assert.deepEqual(open('kubernetes', 'istio-base'), { shown: ['Match'], filters: 1 });
+  assert.deepEqual(open('constructor', 'istio-base'), { shown: [], filters: 1 });
 });
 
 test('shortlist comparison checkboxes do not change catalog filtering', () => {

@@ -94,7 +94,8 @@
           <li>
             <p>MODELS</p>
             <div>
-              {% for item in pattern.compatibility %}
+              {% assign models = pattern.technologies | default: pattern.compatibility %}
+              {% for item in models %}
               {% include partials/compatibility-model.html item=item mode="text" %}{% unless forloop.last %}, {% endunless %}
               {% endfor %}
             </div>
