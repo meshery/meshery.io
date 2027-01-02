@@ -126,12 +126,14 @@ test('Programs index and GSoC headings skip empty subtitles and program cards us
   const infoH3Match = programListsInclude.match(infoH3RuleRe);
   assert.ok(infoH3Match, 'Missing .card .info h3 rule in _includes/program-lists.html');
   assert.match(infoH3Match[1], /(?:^|[;\s])font-weight:\s*700;/m);
+  assert.match(infoH3Match[1], /(?:^|[;\s])text-align:\s*center;/m);
   assert.match(infoH3Match[1], /(?:^|[;\s])color:\s*var\(--color-white\);/m);
 
   const cardRuleMatch = programsScss.match(/\.card-div\s*\{[^}]*?\.card\s*\{([^{}]*?)\bh3\s*\{([^}]*)\}/);
   assert.ok(cardRuleMatch, 'Missing nested .card h3 rule in _sass/programs.scss');
   assert.doesNotMatch(programsScss, /\.card-div\s*\{[^}]*?\.card\s*\{[^{}]*?\bh1\b/);
   assert.match(cardRuleMatch[2], /(?:^|[;\s])font-weight:\s*700;/m);
+  assert.match(cardRuleMatch[2], /(?:^|[;\s])text-align:\s*center;/m);
   assert.match(cardRuleMatch[2], /(?:^|[;\s])color:\s*var\(--color-white\);/m);
 });
 
