@@ -39,19 +39,44 @@ test('Brand page has a single h1 and valid heading hierarchy without skips', () 
   }
 });
 
-test('Brand page avoids duplicate logo-dark-light IDs and includes fallback src on theme images', () => {
+const expectedThemePairs = [
+  ['assets/images/brand/rect-left-dark.svg', 'assets/images/brand/rect-left-light.svg'],
+  ['assets/images/brand/rect-mobile-dark-left.svg', 'assets/images/brand/rect-mobile-light-left.svg'],
+  ['assets/images/brand/rect-right-dark.svg', 'assets/images/brand/rect-right-light.svg'],
+  ['assets/images/brand/rect-mobile-dark-right.svg', 'assets/images/brand/rect-mobile-light-right.svg'],
+  ['assets/images/brand/meshery-logo-and-text-dark.svg', 'assets/images/brand/meshery-logo-and-text-light.svg'],
+];
+
+function attr(tag, name) {
+  const match = tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']+)["']`, 'i'));
+  return match ? match[1] : '';
+}
+
+function stripBaseUrl(assetPath) {
+  return assetPath.replace(/^(?:\{\{\s*site\.baseurl\s*\}\})?\//, '');
+}
+
+test('Brand page avoids duplicate logo-dark-light IDs and uses valid themed dark/light assets', () => {
   assert.doesNotMatch(body, /\bid\s*=\s*["']logo-dark-light["']/i);
 
   const themeImgs = [...body.matchAll(/<img\b[^>]*data-logo-for-dark=[^>]*>/gi)].map(
     (match) => match[0]
   );
-  assert.equal(themeImgs.length, 5);
+  assert.equal(themeImgs.length, expectedThemePairs.length);
 
-  for (const tag of themeImgs) {
+  themeImgs.forEach((tag, index) => {
+    const [expectedDark, expectedLight] = expectedThemePairs[index];
+    const src = stripBaseUrl(attr(tag, 'src'));
+    const dark = stripBaseUrl(attr(tag, 'data-logo-for-dark'));
+    const light = stripBaseUrl(attr(tag, 'data-logo-for-light'));
+
     assert.match(tag, /\bclass\s*=\s*["'][^"']*\blogo-dark-light\b[^"']*["']/i);
-    assert.match(tag, /\bsrc\s*=\s*["'][^"']+["']/i);
-    assert.match(tag, /\bdata-logo-for-light\s*=\s*["'][^"']+["']/i);
-  }
+    assert.equal(dark, expectedDark);
+    assert.equal(light, expectedLight);
+    assert.equal(src, expectedDark);
+    assert.ok(fs.existsSync(path.join(repoRoot, dark)), `Missing dark asset: ${dark}`);
+    assert.ok(fs.existsSync(path.join(repoRoot, light)), `Missing light asset: ${light}`);
+  });
 });
 
 test('Brand page download CTAs avoid nested buttons inside anchor links', () => {
@@ -66,7 +91,8 @@ test('Brand page download CTAs avoid nested buttons inside anchor links', () => 
   }
 });
 
-test('Brand stylesheet styles section h2/h3 headings and anchor download-button focus/hover states', () => {
+test('Brand stylesheet preserves download-button typography and styles h2/h3 headings', () => {
+  assert.match(brandScss, /\.download-button\s*\{[\s\S]*?font-family:\s*"Open Sans"/);
   assert.match(brandScss, /\.content-body-section\s+h2\b/);
   assert.match(brandScss, /\.content-body-section\s+h3\b/);
   assert.match(brandScss, /\.download-button:focus-visible\b/);
