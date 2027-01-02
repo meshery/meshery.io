@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 const { Liquid } = require('liquidjs');
+const { rubySkipReason } = require('./helpers/ruby-version.cjs');
 
 const repoRoot = path.join(__dirname, '..');
 const pluginPath = path.join(repoRoot, '_plugins', 'related_designs.rb');
@@ -34,8 +35,8 @@ function runRubyJson(script) {
   return JSON.parse(result.stdout.trim());
 }
 
-const hasRuby = spawnSync('ruby', ['-v'], { encoding: 'utf8' }).status === 0;
-const hasJekyll = hasRuby && runRuby('require "jekyll"').status === 0;
+const skipRuby = rubySkipReason();
+const hasJekyll = !skipRuby && runRuby('require "jekyll"').status === 0;
 
 // Returns the names of the related designs for each design.
 function relatedNames(designs) {
@@ -128,7 +129,7 @@ test('design pages show designs that share a model, not the first one of the cat
   assert.doesNotMatch(pages['9-chaos'], /Related Designs/, 'no heading without cards');
 });
 
-test('related designs rank rare models first and skip copies and unlisted designs', { skip: !hasRuby }, () => {
+test('related designs rank rare models first and skip copies and unlisted designs', { skip: skipRuby }, () => {
   const related = relatedNames([
     { patternId: 'a', name: 'Current', type: 'deployment', compatibility: ['kubernetes', ' Redis-Operator '] },
     { patternId: 'b', name: 'Kubernetes 1', type: 'deployment', compatibility: ['kubernetes'] },
@@ -150,7 +151,7 @@ test('related designs rank rare models first and skip copies and unlisted design
   assert.deepEqual(related.j, ['Kubernetes 2', 'Redis']);
 });
 
-test('related designs treat other names of a model as the same model', { skip: !hasRuby }, () => {
+test('related designs treat other names of a model as the same model', { skip: skipRuby }, () => {
   const related = relatedNames([
     { patternId: 'a', name: 'Istio', type: 'deployment', compatibility: ['Istio'] },
     { patternId: 'b', name: 'Istio base', type: 'security', compatibility: ['istio-base'] },
@@ -161,7 +162,7 @@ test('related designs treat other names of a model as the same model', { skip: !
   assert.deepEqual(related, { a: ['Istio base'], b: ['Istio'], c: ['Ratelimit'], d: ['Rate limit'] });
 });
 
-test('related designs know the same model names as the compatibility list', { skip: !hasRuby }, () => {
+test('related designs know the same model names as the compatibility list', { skip: skipRuby }, () => {
   const include = fs.readFileSync(path.join(repoRoot, '_includes', 'partials', 'compatibility-model.html'), 'utf8');
   const aliases = include.matchAll(/if item_slug == "([^"]+)" -%}\s*{%- assign model_slug = "([^"]+)"/g);
   const plugin = runRubyJson(`
@@ -173,7 +174,7 @@ test('related designs know the same model names as the compatibility list', { sk
   assert.deepEqual(plugin, Object.fromEntries([...aliases].map(([, alias, slug]) => [alias, slug])));
 });
 
-test('related designs match categories in any case and ignore missing ones', { skip: !hasRuby }, () => {
+test('related designs match categories in any case and ignore missing ones', { skip: skipRuby }, () => {
   const related = relatedNames([
     { patternId: 'a', name: 'Upper', type: 'Deployment', compatibility: ['istio-base'] },
     { patternId: 'b', name: 'Lower', type: ' deployment ', compatibility: ['redis-operator'] },
@@ -200,7 +201,7 @@ test('design cards escape the pattern ID', async () => {
   }
 });
 
-test('related designs hide the same designs as the catalog list', { skip: !hasRuby }, () => {
+test('related designs hide the same designs as the catalog list', { skip: skipRuby }, () => {
   const include = fs.readFileSync(path.join(repoRoot, '_includes', 'catalog-design-eligibility.html'), 'utf8');
   const [, fragments] = include.match(/assign hidden_name_fragments = "([^"]+)"/);
   const plugin = runRubyJson(`

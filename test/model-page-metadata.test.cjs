@@ -5,6 +5,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
+const { rubySkipReason } = require('./helpers/ruby-version.cjs');
 
 const repoRoot = path.join(__dirname, '..');
 const pluginPath = path.join(repoRoot, '_plugins', 'model_page_metadata.rb');
@@ -20,9 +21,9 @@ function buildRubyEnv() {
 }
 
 const rubyEnv = buildRubyEnv();
-const hasRuby = spawnSync('ruby', ['-v'], { encoding: 'utf8' }).status === 0;
+const skipRuby = rubySkipReason();
 const hasJekyllGems =
-  hasRuby &&
+  !skipRuby &&
   spawnSync('ruby', ['-'], {
     cwd: repoRoot,
     env: rubyEnv,
@@ -46,7 +47,7 @@ function runRubyJson(script) {
   return JSON.parse(result.stdout.trim());
 }
 
-test('model metadata plugin sets the title from name and builds a description from subtitle and features', { skip: !hasRuby }, () => {
+test('model metadata plugin sets the title from name and builds a description from subtitle and features', { skip: skipRuby }, () => {
   const results = runRubyJson(`
     require "json"
     require ${JSON.stringify(pluginPath)}
