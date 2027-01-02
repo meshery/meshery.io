@@ -22,3 +22,7 @@ end
 gem "fastimage"
 gem "nokogiri"
 gem "reverse_markdown"
+
+group :development do
+  gem 'html-proofer', '~> 5.2.3'
+end

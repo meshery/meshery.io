@@ -96,3 +96,19 @@ lint-fix: lint-prerequisites
 	fi; \
 	echo "Existing CSS/SCSS files are left untouched."; \
 	exit $$status
+
+.PHONY: setup
+setup:
+	bundle install
+	npm ci
+
+.PHONY: test-js
+test-js:
+	npm test
+
+.PHONY: test-html
+test-html: build
+	bundle exec htmlproofer _site --disable-external
+
+.PHONY: test
+test: test-js test-html
