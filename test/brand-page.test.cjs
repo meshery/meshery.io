@@ -95,8 +95,8 @@ test('Brand page download CTAs avoid nested buttons inside anchor links', () => 
 
 test('Brand stylesheet preserves download-button typography and styles h2/h3 headings', () => {
   assert.match(brandScss, /\.download-button\s*\{[^}]*?font-family:\s*"Open Sans"/);
-  assert.match(brandScss, /\.content-body-section\s+h2\b/);
-  assert.match(brandScss, /\.content-body-section\s+h3\b/);
-  assert.match(brandScss, /\.download-button:focus-visible\b/);
-  assert.match(brandScss, /\.download-button:hover[^{]*\{[^}]*?color:\s*#000;/);
+  assert.match(brandScss, /\.content-body-section\s+h2(?=\s*(?:,|\{))/);
+  assert.match(brandScss, /\.content-body-section\s+h3(?=\s*(?:,|\{))/);
+  assert.match(brandScss, /\.download-button:focus-visible(?=\s*(?:,|\{))/);
+  assert.match(brandScss, /\.download-button:hover(?=\s*(?:,|\{))[^{]*\{[^}]*?color:\s*#000;/);
 });
