@@ -6754,13 +6754,20 @@ img.pattern-snapshot:hover {
 }
 
 .download-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  min-height: 44px;
   background-color: #ebc017;
   color: #000;
   border: none;
   border-radius: 10px;
-  padding: 10px 20px;
-  padding-bottom: 15px;
+  padding: 12px 20px;
+  font-family: "Open Sans", sans-serif;
   font-size: 1em;
+  line-height: 1.4;
   cursor: pointer;
   -webkit-transition: 450ms all;
   transition: 450ms all;
@@ -6769,9 +6776,17 @@ img.pattern-snapshot:hover {
 }
 
 .download-button:hover,
-.download-button:focus {
+.download-button:focus,
+.download-button:focus-visible {
   background-color: #ebc017;
+  color: #000;
+  text-decoration: none;
   box-shadow: 0 2px 10px rgba(255, 255, 255, 0.4);
+}
+
+.download-button:focus-visible {
+  outline: 2px solid var(--color-secondary-dark);
+  outline-offset: 2px;
 }
 
 .download-button:active {
@@ -6795,14 +6810,24 @@ img.pattern-snapshot:hover {
   }
 }
 
-.content-body-section h1,
-.content-body-section h2 {
+.content-body-section h2,
+.content-body-section h3 {
   text-align: left;
 }
 
 .content-body-section h2 {
+  font-weight: 300;
+  font-size: 2.3em;
+  margin: 0;
+  color: var(--color-secondary-dark);
+}
+
+.content-body-section h3 {
+  font-weight: 300;
+  margin: 0 0 30px 0;
   margin-top: 0rem !important;
   font-size: 1.5rem;
+  color: var(--color-secondary-medium);
 }
 
 .content-body-section p {
@@ -6921,7 +6946,8 @@ img.pattern-snapshot:hover {
   }
 }
 @media (max-width: 768px) {
-  h1 {
+  h1,
+  .content-body-section h2 {
     font-size: 24px;
   }
   #meshkit-hero {
