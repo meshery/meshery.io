@@ -250,7 +250,6 @@
   });
   // Names whose icon isn't at <slug>/icons/color/<slug>-color.svg; "" means no asset exists.
   var techIconOverrides = {
-    "istio": "istio/istio.svg",
     "exoscale-icons": "",
     "meshery-flowchart": "",
     "meshery-shapes": "",
@@ -277,11 +276,20 @@
     el.textContent = cards.filter(function (c) { return c.dataset.type === cat; }).length;
   });
 
+  // Older links can have another name of a model, such as "istio" for "istio-base".
+  // Same names as in _includes/partials/compatibility-model.html, and a test checks this.
+  var techAliases = new Map([
+    ["istio", "istio-base"],
+    ["istio-rate-limit-operator", "istio-ratelimit-operator"],
+  ]);
+
   // Restore from URL.
   var params = new URLSearchParams(window.location.search);
   state.q = params.get("q") || "";
   state.cats = (params.get("category") || "").toLowerCase().split(",").filter(Boolean);
-  state.techs = (params.get("technology") || "").toLowerCase().split(",").filter(Boolean);
+  state.techs = (params.get("technology") || "").toLowerCase().split(",").filter(Boolean)
+    .map(function (t) { return techAliases.get(t) || t; })
+    .filter(function (t, i, all) { return all.indexOf(t) === i; });
   if (["newest", "oldest", "az", "za"].indexOf(params.get("sort")) > -1) sortSel.value = params.get("sort");
   search.value = state.q;
   document.querySelectorAll(".cstore-filters input[type=checkbox]").forEach(function (i) {
