@@ -135,13 +135,12 @@
 
   .used-by {
     text-align: center;
-    margin-bottom: 10px;
-    font-weight: 600;
-    color: var(--color-grey-light);
-    // color: #868e96;
-    text-decoration: none;
+    margin: 0 0 1.5rem;
+    font-size: .85rem;
+    font-weight: 700;
+    letter-spacing: .12em;
     text-transform: uppercase;
-    font-size:1.6rem;
+    color: var(--color-secondary-dark);
   }
 
   .companies-image {
@@ -240,17 +239,6 @@
     margin: 1.5rem auto 0;
   }
 
-  .hero-actions-link-secondary {
-    background: transparent;
-    border: 1px solid var(--brand-color-primary);
-    color: var(--brand-color-primary);
-
-    &:hover {
-      background: var(--brand-color-primary);
-      color: var(--color-white);
-    }
-  }
-
   .hero-preview-image {
     width: 100%;
     max-width: 750px;
@@ -297,10 +285,9 @@
 }
 
 .reversehero {
-  color: #ffffff;
+  color: var(--color-secondary-dark);
   text-align: center;
-  background:var(--background-grey);
-  padding: 0px;
+  padding: 0 0 3rem;
 
   & > div {
     display: flex;
@@ -316,14 +303,14 @@
   }
 
   .mail-heading {
-    font-family: "Open Sans";
-    margin: 0rem auto 0.2rem auto;
-    font-size: 2em !important;
+    margin: 0 auto 0.5rem;
+    font-size: 1.6rem;
+    font-weight: 600;
   }
 
   .mail-subheading {
-    margin: 0rem auto auto auto;
-    font-size: 1.2rem;
+    margin: 0 auto;
+    font-size: 1.1rem;
   }
   p {
     color: var(--color-grey-light);
@@ -337,50 +324,25 @@
     flex: 0 1 auto;
     // background: var(--background-grey);
   }
-  .button-dev {
-    padding: 18px;
-  }
-  .button-user {
-    padding: 18px;
-  }
-  .button-maintain {
-    padding: 18px;
-  }
-  .button-comm{
-    padding: 18px;
+  .button-alt {
+    margin: 0;
   }
   .button-alt a {
-    border-radius: 3px;
-    color: var(--color-secondary-light);
-    border: 1px solid var(--color-secondary-light);
-    padding: 16px 32px;
-    font-size: 1.5rem !important;
-    font-weight: bold !important;
-    z-index: 3;
+    border-radius: 7px;
+    color: var(--color-secondary-dark);
+    border: 1px solid var(--brand-color-primary);
+    padding: .6rem 1.5rem;
+    font-size: 1rem;
+    font-weight: 600;
     text-decoration: none;
-    transition: all .5s ;
     background: transparent;
-    position: relative;
-    z-index: 1;
+    transition: background-color .2s ease, color .2s ease;
 
-    &::after{
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      background:  linear-gradient(to right bottom, rgba(0, 0, 0, 0.2),rgba(0, 0, 0, 0.2));
-      opacity: 0;
-      width: 100%;
-      height: 100%;
-      transition: all .5s;
-      z-index: -1;
-
-    }
-
-    &:hover{
-      &::after{
-        opacity: 1;
-      }
+    &:hover,
+    &:focus-visible {
+      background: var(--brand-color-primary);
+      color: var(--color-on-brand);
+      text-decoration: none;
     }
   }
 
@@ -396,7 +358,7 @@
     display: flex;
     flex-flow: row;
     flex-wrap: wrap;
-    gap: 2rem;
+    gap: 1rem;
     width: 100%;
     justify-content: space-evenly;
   }
@@ -405,6 +367,8 @@
       flex-direction: column;
     }
     .mailinglist {
+      width: 100%;
+      box-sizing: border-box;
       height: auto;
       justify-content: center;
     }
@@ -419,11 +383,13 @@
     }
     .mail-row {
       flex-direction: column;
-      gap:0px;
+      gap: .75rem;
     }
     .mail-container {
-      gap:0px;
-
+      gap: 0;
+      width: 100%;
+      max-width: 20rem;
+      margin: 0 auto;
     }
   }
   @media (min-width: 1121px) and (max-width: 1194px) {
@@ -517,9 +483,8 @@
 }
 
 .getting-started {
-  color: #ffffff;
+  color: var(--color-secondary-dark);
   text-align: center;
-  background: var(--background-grey);
   // background: linear-gradient(to top, $menu-color -80%, $primary-brand-color 80%) no-repeat #a05fb7;
   padding-top: 50px;
 
@@ -539,9 +504,25 @@
     padding: 0.7rem;
   }
 
+  // Navy Helm mark disappears on the dark page surface; show it as a
+  // silhouette, like the Docker icon's dark-mode variant.
+  .dark-mode & #helm img {
+    filter: var(--image-color);
+  }
+
+  // Platform panels sit under the h3 step headings, so their titles are
+  // h4 and sub-steps h5; sizes match the original h3/h4 look.
   .toggle .innerDiv {
     h4 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 20px 0 10px;
+    }
+
+    h5 {
       font-size: 1.5em;
+      font-weight: 700;
+      margin: 1.33em 0;
     }
 
     .platform-desc {
