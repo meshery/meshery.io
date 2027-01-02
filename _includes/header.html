@@ -185,6 +185,13 @@
           }
         });
 
+        // Handle back-button navigation (bfcache restoration)
+        window.addEventListener("pageshow", (event) => {
+          if (event.persisted) {
+            applyTheme(getResolvedTheme());
+          }
+        });
+
 
         document.addEventListener("DOMContentLoaded", function() {
           const banner = document.querySelector(".sitewide-banner");
