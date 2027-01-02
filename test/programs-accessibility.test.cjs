@@ -4,8 +4,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
+const { Liquid } = require('liquidjs');
 
 const repoRoot = path.join(__dirname, '..');
+const engine = new Liquid();
 
 function readRepoFile(...segments) {
   return fs.readFileSync(path.join(repoRoot, ...segments), 'utf8');
@@ -85,11 +87,33 @@ test('GSoC project descriptions wrap markdownify output in <div class="program-p
   );
 });
 
-test('Programs index skips empty subtitle h2 and program cards use h3 with white bold typography', () => {
-  const guardedSubtitleRe =
-    /\{%\s*if\s+[^%]*subtitle[^%]*%\}\s*<h2\b[^>]*>\s*\{\{\s*page\.subtitle\s*\}\}\s*<\/h2>\s*\{%\s*endif\s*%\}/;
-  assert.match(programsLayout, guardedSubtitleRe);
-  assert.match(gsocLayout, guardedSubtitleRe);
+test('Programs index and GSoC headings skip empty subtitles and program cards use h3 with white bold typography', () => {
+  const programsTemplate = programsLayout.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+  const gsocHeadingMatch = gsocLayout.match(/<div class="program-heading">[\s\S]*?<\/div>/);
+  assert.ok(gsocHeadingMatch, 'Missing .program-heading container in _layouts/gsoc.html');
+
+  for (const [name, template] of [
+    ['_layouts/programs.html', programsTemplate],
+    ['_layouts/gsoc.html', gsocHeadingMatch[0]],
+  ]) {
+    for (const emptySubtitle of [undefined, '', '   ']) {
+      const page = { title: 'Programs' };
+      if (emptySubtitle !== undefined) page.subtitle = emptySubtitle;
+      const rendered = engine.parseAndRenderSync(template, { page, content: '' });
+      assert.doesNotMatch(
+        rendered,
+        /<h2\b/i,
+        `${name} rendered an <h2> for empty subtitle ${JSON.stringify(emptySubtitle)}`
+      );
+    }
+
+    const populated = engine.parseAndRenderSync(template, {
+      page: { title: 'Programs', subtitle: 'Open Source Internships' },
+      content: '',
+    });
+    assert.match(populated, /<h1>Programs<\/h1>/);
+    assert.match(populated, /<h2\b[^>]*>Open Source Internships<\/h2>/);
+  }
 
   const cardMarkup = stripNonMarkup(programListsInclude);
   assert.doesNotMatch(cardMarkup, /<h1\b/i);
