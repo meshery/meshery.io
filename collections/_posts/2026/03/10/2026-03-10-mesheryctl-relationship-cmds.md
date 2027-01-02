@@ -313,6 +313,8 @@ mesheryctl relationship view kubernetes --output-format json --save
     --spreadsheet-id spreadsheet-id \
     --spreadsheet-cred $CRED
 Relationships data generated in docs/_data/RelationshipsData.json
+```
+
 ---
 
 ## Conclusion
