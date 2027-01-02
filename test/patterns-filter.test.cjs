@@ -127,3 +127,92 @@ test('patterns-filter.html renders category and technology labels safely via DOM
   assert.equal(badgeDiv.className, 'badge');
   assert.equal(badgeDiv.textContent, '2');
 });
+
+test('Patterns filter toggle preserves restored filters and updates the active count', () => {
+  const filterToggle = createElement('button');
+  const filterLabel = createElement('span');
+  const categoryContainer = createElement('div');
+  const technologyContainer = createElement('div');
+
+  let clickListener;
+  filterToggle.setAttribute('aria-expanded', 'false');
+  filterToggle.addEventListener = (event, listener) => {
+    if (event === 'click') clickListener = listener;
+  };
+
+  const first = createElement('div');
+  first.setAttribute('type', 'deployment');
+  first.setAttribute('technology', '["kubernetes"]');
+
+  const second = createElement('div');
+  second.setAttribute('type', 'observability');
+
+  const cards = [first, second];
+  const pageKey = '/catalog/models/';
+  const storage = new Map([
+    [`selected_categories_${pageKey}`, '["deployment"]'],
+    [`selected_technologies_${pageKey}`, '["kubernetes"]'],
+  ]);
+
+  const elements = {
+    'catalog-filter-toggle': filterToggle,
+    'catalog-filter-toggle-label': filterLabel,
+    'category-div': categoryContainer,
+    'compatibility-div': technologyContainer,
+  };
+
+  const source = extractBlock(
+    template,
+    '  const filterToggle =',
+    '</script>'
+  ).replace(/^[ \t]*import data from [^\n]+;\n/m, '');
+
+  vm.runInNewContext(source, {
+    data: [{
+      name: 'kubernetes',
+      color: '../assets/kubernetes.svg',
+      white: '../assets/kubernetes.svg',
+    }],
+    window: { location: { pathname: pageKey } },
+    sessionStorage: {
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+    },
+    document: {
+      readyState: 'complete',
+      createElement,
+      getElementById: id => elements[id] ??
+        [...categoryContainer.children, ...technologyContainer.children]
+          .map(row => row.children[0])
+          .find(input => input.id === id) ?? null,
+      querySelector: () => null,
+      querySelectorAll: selector => selector === '.patternCard' ? cards : [],
+    },
+  });
+
+  const visible = () => cards.filter(card => card.style.display === 'block');
+
+  assert.equal(filterLabel.textContent, 'Filters (2)');
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'false');
+  assert.deepEqual(visible(), [first]);
+
+  clickListener();
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(visible(), [first]);
+
+  clickListener();
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(filterLabel.textContent, 'Filters (2)');
+  assert.deepEqual(visible(), [first]);
+
+  const category = categoryContainer.children[0].children[0];
+  category.checked = false;
+  category.onclick();
+  assert.equal(filterLabel.textContent, 'Filters (1)');
+
+  const technology = technologyContainer.children[0].children[0];
+  technology.checked = false;
+  technology.onclick();
+  assert.equal(filterLabel.textContent, 'Filters');
+  assert.deepEqual(visible(), cards);
+});

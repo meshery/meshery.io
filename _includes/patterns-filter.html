@@ -7,6 +7,7 @@
     align-items: center;
     width: 100%;
     text-indent: unset;
+    height: 20px;
   }
 
   #compatibility-div input,
@@ -124,46 +125,84 @@
     font-size: 10px;
     line-height: 1;
   }
+  @media (max-width: 770px) {
+    #category-div label,
+    #compatibility-div label {
+      height: auto;
+      min-height: 44px;
+    }
+
+    #category-div .input-container,
+    #compatibility-div .input-container {
+      margin: 0;
+    }
+
+    #category-div .input-container .name,
+    #compatibility-div .input-container .name {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    #compatibility-div {
+      max-height: none;
+      overflow: visible;
+    }
+  }
 </style>
 
 <div class="filter-wrap">
-  {% if show_technology=="true"%}
-  <p id="compatibility-para" class="compatibility-para">
-    <span class="filter-heading">
-      <strong>Technologies:</strong>
-      <button
-        type="button"
-        class="sort-btn"
-        id="compatibility-sort"
-        data-order="none"
-        title="Sort by count"
-        aria-label="Sort technologies by count"
-      >
-        Count <span class="sort-arrow" aria-hidden="true">⇅</span>
-      </button>
-    </span>
-  </p>
-  <div id="compatibility-div" class="compatibility-div"></div>
-  {% endif %}
-  <p id="category-para" class="category-para">
-    <span class="filter-heading">
-      <strong>Categories:</strong>
-      <button
-        type="button"
-        class="sort-btn"
-        id="category-sort"
-        data-order="none"
-        title="Sort by count"
-        aria-label="Sort categories by count"
-      >
-        Count <span class="sort-arrow" aria-hidden="true">⇅</span>
-      </button>
-    </span>
-  </p>
-  <div id="category-div" class="category-div" style="padding-right: 1.25rem;"></div>
+  <button type="button"
+    class="catalog-filter-toggle"
+    id="catalog-filter-toggle"
+    aria-expanded="false"
+    aria-controls="catalog-filter-panel">
+    <span id="catalog-filter-toggle-label">Filters</span> <span aria-hidden="true">▾</span>
+  </button>
+  <div id="catalog-filter-panel" class="catalog-filter-panel">
+    {% if show_technology=="true"%}
+    <p id="compatibility-para" class="compatibility-para">
+      <span class="filter-heading">
+        <strong>Technologies:</strong>
+        <button
+          type="button"
+          class="sort-btn"
+          id="compatibility-sort"
+          data-order="none"
+          title="Sort by count"
+          aria-label="Sort technologies by count"
+        >
+          Count <span class="sort-arrow" aria-hidden="true">⇅</span>
+        </button>
+      </span>
+    </p>
+    <div id="compatibility-div" class="compatibility-div"></div>
+    {% endif %}
+    <p id="category-para" class="category-para">
+      <span class="filter-heading">
+        <strong>Categories:</strong>
+        <button
+          type="button"
+          class="sort-btn"
+          id="category-sort"
+          data-order="none"
+          title="Sort by count"
+          aria-label="Sort categories by count"
+        >
+          Count <span class="sort-arrow" aria-hidden="true">⇅</span>
+        </button>
+      </span>
+    </p>
+    <div id="category-div" class="category-div" style="padding-right: 1.25rem;"></div>
+  </div>
 </div>
 
 <script type="module">
+  const filterToggle = document.getElementById("catalog-filter-toggle");
+  filterToggle.addEventListener("click", () => {
+    const expanded = filterToggle.getAttribute("aria-expanded") === "true";
+    filterToggle.setAttribute("aria-expanded", String(!expanded));
+  });
+
   const pageKey = window.location.pathname;
 
   function loadFilter(name) {
@@ -289,7 +328,6 @@
     badgeDiv.textContent = String(count);
     label.appendChild(nameDiv);
     label.appendChild(badgeDiv);
-    label.style.height = "20px";
     label.setAttribute("for", cardType[i]);
     inputContainer.appendChild(label);
     categoryContainer.appendChild(inputContainer);
@@ -345,7 +383,6 @@
     label.appendChild(img);
     label.appendChild(nameDiv);
     label.appendChild(badgeDiv);
-    label.style.height = "20px";
     label.setAttribute("for", data[i].name);
     inputContainer.appendChild(label);
     container.appendChild(inputContainer);
@@ -375,6 +412,10 @@
   }
 
 function showFilterCards() {
+  const activeFilterCount = globalCategoryList.length + globalTechnologyList.length;
+  document.getElementById("catalog-filter-toggle-label").textContent =
+    activeFilterCount ? `Filters (${activeFilterCount})` : "Filters";
+
   const patternCards = Array.from(document.querySelectorAll('.patternCard'));
   const customCard = document.querySelector('.custom-design-card');
   const itemsPerPage = 11;

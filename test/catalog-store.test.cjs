@@ -36,6 +36,9 @@ function element(properties = {}) {
     hidden: false,
     style: {},
     ...properties,
+    getAttribute(name) {
+      return this.attributes[name] ?? null;
+    },
     setAttribute(name, value) {
       this.attributes[name] = value;
     },
@@ -58,7 +61,7 @@ function element(properties = {}) {
   };
 }
 
-function runCatalog(cards, sortBy, query = '') {
+function runCatalog(cards, sortBy, query = '', filters = {}) {
   const grid = element();
   let gridCards = cards.slice();
   grid.querySelectorAll = (selector) => (selector === '.cstore-card' ? gridCards.slice() : []);
@@ -74,6 +77,10 @@ function runCatalog(cards, sortBy, query = '') {
   const sort = element({ value: 'newest' });
   const more = element({ parentNode: element() });
   const elements = {
+    'cstore-filter-toggle': element({
+      attributes: { 'aria-expanded': 'false' },
+    }),
+    'cstore-filter-toggle-label': element(),
     'cstore-grid': grid,
     'cstore-search': element({ value: '' }),
     'cstore-sort': sort,
@@ -105,7 +112,7 @@ function runCatalog(cards, sortBy, query = '') {
       return { nodeType: 3, textContent: text };
     },
   };
-  const params = new URLSearchParams({ sort: sortBy });
+  const params = new URLSearchParams({ sort: sortBy, ...filters });
   if (query) params.set('q', query);
   const location = { search: `?${params}`, pathname: '/catalog' };
   const context = {
@@ -118,7 +125,13 @@ function runCatalog(cards, sortBy, query = '') {
   };
 
   vm.runInNewContext(catalogScript, context);
-  return { categoryBox: elements['cstore-cats'], grid, sort, root };
+  return {
+    categoryBox: elements['cstore-cats'],
+    filterToggle: elements['cstore-filter-toggle'],
+    filterLabel: elements['cstore-filter-toggle-label'],
+    clear: elements['cstore-clear'],
+    grid, sort, root,
+  };
 }
 
 function card(name, heading, alt, type = '', text = '') {
@@ -373,4 +386,51 @@ test('shortlist comparison checkboxes do not change catalog filtering', () => {
   const before = shownTitles(grid);
   root.dispatchEvent({ type: 'change', target: { type: 'checkbox', name: '', value: 'on', checked: true } });
   assert.deepEqual(shownTitles(grid), before);
+});
+
+test('Catalog filter toggle updates its expanded state', () => {
+  const { filterToggle, grid } = runCatalog(renderCatalogCards(designs), 'az');
+  const before = shownTitles(grid);
+
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'false');
+
+  filterToggle.dispatchEvent({ type: 'click' });
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'true');
+
+  filterToggle.dispatchEvent({ type: 'click' });
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'false');
+
+  assert.deepEqual(shownTitles(grid), before);
+});
+
+test('Catalog filter toggle displays and updates active filter counts', () => {
+  const first = card('First', 'First', '', 'deployment');
+  first.dataset.tech = 'kubernetes';
+  const second = card('Second', 'Second', '', 'observability');
+
+  const { filterToggle, filterLabel, grid, root, clear } = runCatalog(
+    [first, second], 'az', '',
+    { category: 'deployment', technology: 'kubernetes' }
+  );
+
+  assert.equal(filterLabel.textContent, 'Filters (2)');
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'false');
+  assert.deepEqual(shownTitles(grid), ['First']);
+
+  filterToggle.dispatchEvent({ type: 'click' });
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'true');
+
+  filterToggle.dispatchEvent({ type: 'click' });
+  assert.equal(filterToggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(filterLabel.textContent, 'Filters (2)');
+
+  root.dispatchEvent({
+    type: 'change',
+    target: { type: 'checkbox', name: 'category', value: 'deployment', checked: false },
+  });
+  assert.equal(filterLabel.textContent, 'Filters (1)');
+
+  clear.onclick();
+  assert.equal(filterLabel.textContent, 'Filters');
+  assert.deepEqual(shownTitles(grid), ['First', 'Second']);
 });

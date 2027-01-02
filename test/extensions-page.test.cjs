@@ -861,6 +861,7 @@ test('filters and models search matches every word in any order', () => {
     const elements = {
       search: { value },
       'not-found': { style: {} },
+      'catalog-filter-toggle-label': { textContent: '' },
       'models-prev': prevButton,
       'models-next': {},
     };
