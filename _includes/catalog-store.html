@@ -26,6 +26,10 @@
       <svg aria-hidden="true" viewBox="0 0 24 24" class="cstore-search-icon"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
       <input id="cstore-search" type="search" placeholder="Search by name, technology, author, or description" autocomplete="off">
     </div>
+    <div class="cstore-share">
+      <button type="button" class="cstore-share-button" id="cstore-copy-link">Copy link</button>
+      <p id="cstore-copy-feedback" class="cstore-copy-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+    </div>
   </div>
 
   <div class="cstore-layout">
@@ -116,6 +120,11 @@
 .cstore-title{font-size:2.4rem;margin:0 0 .5rem;color:var(--cs-text)}
 .cstore-lede{max-width:720px;margin:0 auto 1.5rem;color:var(--cs-muted);font-size:1.05rem}
 .cstore-searchbar{position:relative;max-width:720px;margin:0 auto}
+.cstore-share{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.cstore-share-button{min-height:44px;padding:.5rem 1rem;border:1px solid var(--brand-color-secondary);border-radius:8px;background:var(--color-primary-light);color:var(--color-secondary-dark);font-weight:600;cursor:pointer}
+.cstore-share-button:hover{background:var(--cs-chip)}
+.cstore-share-button:focus-visible{outline:3px solid var(--color-secondary-dark);outline-offset:2px}
+.cstore-copy-feedback{margin:0;color:var(--color-secondary-dark);font-size:.9rem}
 .cstore-search-icon{position:absolute;left:16px;top:50%;width:22px;height:22px;transform:translateY(-50%);fill:var(--cs-muted)}
 #cstore-search{width:100%;box-sizing:border-box;padding:16px 18px 16px 50px;font-size:1.05rem;border:2px solid var(--cs-border);border-radius:999px;background:var(--cs-card);color:var(--cs-text)}
 #cstore-search:focus,.cstore-tech-search:focus,#cstore-sort:focus{outline:none;border-color:var(--cs-accent);box-shadow:0 0 0 3px rgba(0,179,159,.25)}
@@ -222,8 +231,16 @@
   var techBox = document.getElementById("cstore-techs");
   var techSearch = document.getElementById("cstore-tech-search");
   var categoryBox = document.getElementById("cstore-cats");
+  var copyLink = document.getElementById("cstore-copy-link");
+  var copyFeedback = document.getElementById("cstore-copy-feedback");
   var shown = PAGE;
   var state = { q: "", cats: [], techs: [] };
+  var copyVersion = 0;
+
+  function clearCopyFeedback() {
+    copyVersion++;
+    copyFeedback.textContent = "";
+  }
 
   // Build categories from the same eligible cards used by search and filters.
   var categoryCounts = {};
@@ -329,6 +346,7 @@
       b.setAttribute("aria-label", "Remove filter " + v);
       b.textContent = v.replace(/-/g, " ") + " \u00d7";
       b.onclick = function () {
+        clearCopyFeedback();
         state.cats = state.cats.filter(function (x) { return x !== v; });
         state.techs = state.techs.filter(function (x) { return x !== v; });
         document.querySelectorAll(".cstore-filters input[type=checkbox]").forEach(function (i) { if (i.value === v) i.checked = false; });
@@ -352,13 +370,36 @@
 
   var t;
   search.addEventListener("input", function () {
+    clearCopyFeedback();
     clearTimeout(t);
     t = setTimeout(function () { state.q = search.value.trim(); shown = PAGE; render(); }, 150);
   });
-  sortSel.addEventListener("change", function () { render(); });
+  copyLink.addEventListener("click", async function () {
+    // Include text typed immediately before clicking, before the search debounce runs.
+    clearTimeout(t);
+    var query = search.value.trim();
+    if (query !== state.q) {
+      state.q = query;
+      shown = PAGE;
+      render();
+    }
+    clearCopyFeedback();
+    var version = copyVersion;
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+        throw new Error("Clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(window.location.href);
+      if (version === copyVersion) copyFeedback.textContent = "Link copied.";
+    } catch (error) {
+      if (version === copyVersion) copyFeedback.textContent = "Could not copy the link. Copy the URL from your browser’s address bar.";
+    }
+  });
+  sortSel.addEventListener("change", function () { clearCopyFeedback(); render(); });
   document.querySelector(".cstore").addEventListener("change", function (e) {
     var i = e.target;
     if (i.type !== "checkbox" || (i.name !== "category" && i.name !== "technology")) return;
+    clearCopyFeedback();
     var arr = i.name === "category" ? state.cats : state.techs;
     var idx = arr.indexOf(i.value);
     if (i.checked && idx === -1) arr.push(i.value);
@@ -372,6 +413,7 @@
     });
   });
   function clearAll() {
+    clearCopyFeedback();
     state = { q: "", cats: [], techs: [] };
     search.value = ""; techSearch.value = "";
     techBox.querySelectorAll("label").forEach(function (l) { l.hidden = false; });
