@@ -82,7 +82,16 @@ test('Brand page avoids duplicate logo-dark-light IDs and uses valid themed dark
 });
 
 test('Brand page download CTAs avoid nested buttons inside anchor links', () => {
-  assert.doesNotMatch(body, /<a\b[\s\S]*?<button\b/i);
+  const anchors = [...body.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)];
+  assert.ok(anchors.length >= 5);
+
+  for (const match of anchors) {
+    assert.doesNotMatch(
+      match[1],
+      /<button\b/i,
+      `Nested <button> found inside anchor: ${match[0].slice(0, 80)}`
+    );
+  }
 
   const ctaLinks = [...body.matchAll(/<a\b[^>]*\bdownload-button\b[^>]*>([\s\S]*?)<\/a>/gi)];
   assert.equal(ctaLinks.length, 5);
@@ -97,6 +106,20 @@ test('Brand stylesheet preserves download-button typography and styles h2/h3 hea
   assert.match(brandScss, /\.download-button\s*\{[^}]*?font-family:\s*"Open Sans"/);
   assert.match(brandScss, /\.content-body-section\s+h2(?=\s*(?:,|\{))/);
   assert.match(brandScss, /\.content-body-section\s+h3(?=\s*(?:,|\{))/);
-  assert.match(brandScss, /\.download-button:focus-visible(?=\s*(?:,|\{))/);
-  assert.match(brandScss, /\.download-button:hover(?=\s*(?:,|\{))[^{]*\{[^}]*?color:\s*#000;/);
+  assert.match(
+    brandScss,
+    /@media\s*\(max-width:\s*768px\)\s*\{\s*h1,\s*\.content-body-section\s+h2\s*\{/
+  );
+  assert.match(
+    brandScss,
+    /(?:^|})\s*\.download-button:focus-visible\s*\{[^}]*?(?:^|[;\s])outline:\s*(?!none\b|0(?:[a-z%]|\s|;|$))[^;]+;/m
+  );
+  assert.doesNotMatch(
+    brandScss,
+    /\.download-button:focus-visible\s*\{[^}]*?(?:^|[;\s])outline:\s*(?:none\b|0(?:[a-z%]|\s|;|$))/m
+  );
+  assert.match(
+    brandScss,
+    /\.download-button:hover(?=\s*(?:,|\{))[^{]*\{[^}]*?(?:^|[;\s])color:\s*#000;/m
+  );
 });
