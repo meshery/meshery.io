@@ -68,10 +68,11 @@ function el(tag, text, className) {
   if (className) node.className = className;
   return node;
 }
-function render() {
+function render(preserveComparison) {
   var focused = document.activeElement;
   var restoreFocus = focused && list.contains(focused);
   var replacement;
+  var selectedCount = selected.size;
   selected.forEach(function (id) {
     if (ids.indexOf(id) === -1) selected.delete(id);
   });
@@ -114,9 +115,12 @@ function render() {
     item.append(label, link, remove); list.appendChild(item);
   });
   compare.disabled = selected.size < 2;
-  table.hidden = true; comparison.hidden = true;
+  var keepComparisonOpen = preserveComparison && !comparison.hidden && selected.size === selectedCount;
+  if (!keepComparisonOpen) {
+    table.hidden = true; comparison.hidden = true;
+  }
   if (restoreFocus) (replacement || document.getElementById('shortlist-toggle')).focus();
-  else if (focused && comparison.contains(focused)) (compare.disabled ? document.getElementById('shortlist-toggle') : compare).focus();
+  else if (!keepComparisonOpen && focused && comparison.contains(focused)) (compare.disabled ? document.getElementById('shortlist-toggle') : compare).focus();
 }
 function toggle(id) {
   if (!designs.has(id)) return;
@@ -185,7 +189,7 @@ window.addEventListener('storage', function (event) {
   var previous = JSON.stringify(ids);
   ids = read(); reconcile();
   if (JSON.stringify(ids) !== previous) {
-    render(); live.textContent = 'Saved designs updated from another tab.';
+    render(true); live.textContent = 'Saved designs updated from another tab.';
   }
 });
 ids = read(); reconcile(); render();
