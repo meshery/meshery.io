@@ -17,7 +17,7 @@ function setup(initial, options = {}) {
   const elements = {};
   ['shortlist-notice','shortlist-list','shortlist-count','shortlist-empty','shortlist-compare','shortlist-table','shortlist-feedback','shortlist-toggle','shortlist-panel','shortlist-comparison'].forEach(k => elements[k] = node());
   elements['shortlist-panel'].hidden = true;
-  const cards = ['a', 'b'].map(id => { const c = node(); c.dataset = { designId: id, name: id, type: 'deployment', tech: 'kubernetes', description: 'description' }; c.button = node('button'); c.link = node('a'); c.link.attributes.href = '/' + id; c.querySelector = q => q === '.shortlist-save' ? c.button : c.link; return c; });
+  const cards = (options.designIds || ['a', 'b']).map(id => { const c = node(); c.dataset = { designId: id, name: id, type: 'deployment', tech: 'kubernetes', description: 'description' }; c.button = node('button'); c.link = node('a'); c.link.attributes.href = '/' + id; c.querySelector = q => q === '.shortlist-save' ? c.button : c.link; return c; });
   const root = { querySelectorAll: () => cards };
   let stored = initial;
   const storage = { getItem() { if (options.readFailure) throw new Error('blocked'); return stored; }, setItem(k, v) { if (options.writeFailure) throw new Error('blocked'); stored = v; } };
@@ -139,4 +139,36 @@ test('removal uses the displayed intent even when another tab already removed it
   const app = setup('["a"]'); app.stored = '["b"]';
   app.cards[0].button.fire('click');
   assert.deepEqual(JSON.parse(app.stored), ['b']);
+});
+
+test('cross-tab save preserves a comparison until a selected design is removed', () => {
+  const app = setup('["a","b"]', { designIds: ['a', 'b', 'c'] });
+  const elements = app.elements;
+  for (const item of elements['shortlist-list'].children) {
+    const checkbox = item.children[0].children[0];
+    checkbox.checked = true;
+    checkbox.fire('change');
+  }
+
+  elements['shortlist-compare'].fire('click');
+  const comparison = elements['shortlist-comparison'];
+  const table = elements['shortlist-table'];
+  const originalCaption = table.children[0];
+  assert.equal(comparison.hidden, false);
+  assert.equal(app.document.activeElement, comparison);
+
+  app.stored = '["a","b","c"]';
+  app.events.storage({ key: 'meshery.catalog.shortlist.v1', storageArea: app.storage });
+  assert.equal(elements['shortlist-count'].textContent, '3');
+  assert.equal(comparison.hidden, false);
+  assert.equal(table.hidden, false);
+  assert.equal(table.children[0], originalCaption);
+  assert.equal(app.document.activeElement, comparison);
+
+  app.stored = '["b","c"]';
+  app.events.storage({ key: 'meshery.catalog.shortlist.v1', storageArea: app.storage });
+  assert.equal(comparison.hidden, true);
+  assert.equal(table.hidden, true);
+  assert.equal(elements['shortlist-compare'].disabled, true);
+  assert.equal(app.document.activeElement, elements['shortlist-toggle']);
 });
